@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:run": "vitest run",
     "format:files": "prettier",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "api:generate": "node scripts/openapi/generate.mjs",
+    "api:check": "node scripts/openapi/generate.mjs --check"
   },
   "dependencies": {
     "@fontsource/manrope": "5.3.0",

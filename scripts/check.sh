@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 npm run lint
+npm run api:check
 npm run typecheck
 npm run test:run
 npm run build

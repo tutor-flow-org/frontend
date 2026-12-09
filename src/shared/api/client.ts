@@ -1,3 +1,4 @@
+import type { Schema } from "./schema";
 /** Единый HTTP-клиент: cookie-сессия, CSRF и Problem Details. */
 export const API_BASE = "/api/v1";
 
@@ -98,7 +99,7 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 async function ensureCsrf(): Promise<string> {
-  if (!csrfToken) csrfToken = (await request<{ csrf_token: string }>("/auth/csrf")).csrf_token;
+  if (!csrfToken) csrfToken = (await request<Schema<"CsrfView">>("/auth/csrf")).csrf_token;
   return csrfToken;
 }
 

@@ -30,7 +30,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
+            scripts/openapi/package-lock.json
       - run: npm ci
+      - run: npm --prefix scripts/openapi ci
       - run: uvx --from pre-commit==4.7.0 pre-commit run --all-files
       - run: scripts/check.sh
   integration:
