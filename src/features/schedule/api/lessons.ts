@@ -196,12 +196,14 @@ async function unavailable<T>(...args: unknown[]): Promise<T> {
 }
 
 export const lessonsApi = {
-  list: async (from: string, to: string): Promise<LiveLesson[]> => {
+  list: async (from: string, to: string, signal?: AbortSignal): Promise<LiveLesson[]> => {
     const results: LiveLesson[] = [];
     let after: LessonPage["next_after"] = null;
     do {
+      signal?.throwIfAborted();
       const page: LessonPage = await readResponse(
         api.GET("/api/v1/lessons", {
+          signal,
           params: {
             query: {
               from,

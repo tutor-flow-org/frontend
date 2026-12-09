@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSessionQuery } from "../../../../shared/api/query";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiContextEpoch } from "../../../../shared/api/client";
 import { studentsApi, type TeacherCard } from "../../api/students";
 
 export type TeacherStudents = { active: TeacherCard[]; archived: TeacherCard[] };
@@ -15,34 +17,29 @@ export function placeCard(data: TeacherStudents, card: TeacherCard): TeacherStud
 }
 
 export function useTeacherStudents() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-
-  const load = useCallback(async () => {
-    try {
-      const cards = await studentsApi.cards();
-      const active = cards.filter((card) => card.status === "active");
-      const archived = cards.filter((card) => card.status === "archived");
-      setState({ kind: "ready", data: { active, archived } });
-    } catch {
-      setState((current) => (current.kind === "ready" ? current : { kind: "failed" }));
-    }
-  }, []);
-
-  useEffect(() => {
-    // Список — внешний источник; состояние выставляется после ответа сервера.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
-
-  const retry = () => {
-    setState({ kind: "loading" });
-    void load();
+  const client = useQueryClient();
+  const key = ["teacher", "students"] as const;
+  const epoch = apiContextEpoch();
+  const query = useSessionQuery(key, async (signal) => {
+    const cards = await studentsApi.cards(signal);
+    return {
+      active: cards.filter((card) => card.status === "active"),
+      archived: cards.filter((card) => card.status === "archived"),
+    };
+  });
+  const state: State = query.data
+    ? { kind: "ready", data: query.data }
+    : query.isError
+      ? { kind: "failed" }
+      : { kind: "loading" };
+  const reload = async () => {
+    await query.refetch();
   };
-
-  const update = (change: (data: TeacherStudents) => TeacherStudents) =>
-    setState((current) =>
-      current.kind === "ready" ? { kind: "ready", data: change(current.data) } : current,
+  const update = (change: (data: TeacherStudents) => TeacherStudents) => {
+    if (epoch !== apiContextEpoch()) return;
+    client.setQueryData<TeacherStudents>(["session", epoch, ...key], (data) =>
+      data ? change(data) : data,
     );
-
-  return { state, reload: load, retry, update };
+  };
+  return { state, reload, retry: () => void reload(), update };
 }

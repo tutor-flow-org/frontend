@@ -1,6 +1,6 @@
 import { StudentWorksPage } from "../../features/workshop/ui/works/StudentWorksPage";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSessionQuery } from "../../shared/api/query";
 import { useSearch } from "../../app/router";
 import { routes } from "../../config/routes";
 import {
@@ -22,25 +22,14 @@ const text = learner.cards;
 
 type Load<T> = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; value: T };
 
-function useLoad<T>(load: () => Promise<T>, key: string) {
-  const [state, setState] = useState<Load<T>>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    // Новая загрузка при смене карточки или повторе; ответ сервера — внешний источник состояния.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ kind: "loading" });
-    load().then(
-      (value) => !cancelled && setState({ kind: "ready", value }),
-      () => !cancelled && setState({ kind: "failed" }),
-    );
-    return () => {
-      cancelled = true;
-    };
-    // load пересоздаётся на каждый рендер; загрузку определяет key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt]);
-  return { state, retry: () => setAttempt((count) => count + 1) };
+function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string) {
+  const query = useSessionQuery(["learner", "cards", key], load);
+  const state: Load<T> = query.isError
+    ? { kind: "failed" }
+    : query.data !== undefined
+      ? { kind: "ready", value: query.data }
+      : { kind: "loading" };
+  return { state, retry: () => void query.refetch() };
 }
 
 const Loading = () => (
@@ -67,7 +56,7 @@ function Facts({ card }: { card: CabinetCard }) {
 }
 
 function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
-  const { state } = useLoad(() => studentsApi.myCard(role, id), `${role}:${id}`);
+  const { state } = useLoad((signal) => studentsApi.myCard(role, id, signal), `${role}:${id}`);
   const back = (
     <CabinetLink
       href={role === "parent" ? routes.parentCabinet : routes.studentCabinet}
@@ -108,7 +97,7 @@ function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
 }
 
 function CardList({ role, timezone }: { role: CabinetRole; timezone: string }) {
-  const { state, retry } = useLoad(() => studentsApi.myCards(role), role);
+  const { state, retry } = useLoad((signal) => studentsApi.myCards(role, signal), role);
   return (
     <>
       <Heading title={role === "parent" ? text.parentTitle : text.studentTitle} />

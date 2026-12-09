@@ -48,14 +48,17 @@ export function editBody(
   return Object.keys(body).length ? body : null;
 }
 export const studentsApi = {
-  cards: async () =>
+  cards: async (signal?: AbortSignal) =>
     (
-      await allPages((page) =>
-        readResponse(
-          api.GET("/api/v1/students/cards", {
-            params: { query: { ...page, ...{ include_archived: true } } },
-          }),
-        ),
+      await allPages(
+        (page) =>
+          readResponse(
+            api.GET("/api/v1/students/cards", {
+              signal,
+              params: { query: { ...page, include_archived: true } },
+            }),
+          ),
+        signal,
       )
     ).map(toCard),
   card: async (id: string) =>
@@ -179,14 +182,17 @@ export const studentsApi = {
     );
     return { role, cardId: result.card_id };
   },
-  myCards: async (role: CabinetRole): Promise<CabinetCard[]> =>
+  myCards: async (role: CabinetRole, signal?: AbortSignal): Promise<CabinetCard[]> =>
     (
-      await allPages((page) =>
-        readResponse(
-          api.GET(role === "parent" ? "/api/v1/me/students" : "/api/v1/me/teachers", {
-            params: { query: page },
-          }),
-        ),
+      await allPages(
+        (page) =>
+          readResponse(
+            api.GET(role === "parent" ? "/api/v1/me/students" : "/api/v1/me/teachers", {
+              signal,
+              params: { query: page },
+            }),
+          ),
+        signal,
       )
     ).map((view) => ({
       id: view.card_id,
@@ -200,16 +206,19 @@ export const studentsApi = {
       archived: view.archived,
       subject: null,
     })),
-  myCard: async (role: CabinetRole, id: string): Promise<CabinetCard> => {
-    const card = (await studentsApi.myCards(role)).find((item) => item.id === id);
+  myCard: async (role: CabinetRole, id: string, signal?: AbortSignal): Promise<CabinetCard> => {
+    const card = (await studentsApi.myCards(role, signal)).find((item) => item.id === id);
     if (!card) throw new ApiError(404, "student_card_not_found");
     if (role === "parent") {
-      const profiles = await allPages((page) =>
-        readResponse(
-          api.GET("/api/v1/me/students/{card_id}/profiles", {
-            params: { path: { card_id: id }, query: page },
-          }),
-        ),
+      const profiles = await allPages(
+        (page) =>
+          readResponse(
+            api.GET("/api/v1/me/students/{card_id}/profiles", {
+              signal,
+              params: { path: { card_id: id }, query: page },
+            }),
+          ),
+        signal,
       );
       return {
         ...card,

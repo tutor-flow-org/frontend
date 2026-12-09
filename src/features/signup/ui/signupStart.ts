@@ -1,3 +1,5 @@
+import { navigate } from "../../../app/router";
+
 export const SIGNUP_SECTION_ID = "signup";
 export const SIGNUP_START_ID = "signup-start";
 /** Адрес формы входа на главной: сюда кабинет отправляет без сессии. */
@@ -11,5 +13,8 @@ export function focusSignupStart() {
 
 export function scrollToSignup() {
   document.getElementById(SIGNUP_SECTION_ID)?.scrollIntoView({ block: "start" });
-  window.history.replaceState(null, "", `#${SIGNUP_SECTION_ID}`);
+  navigate(window.location.pathname + window.location.search + `#${SIGNUP_SECTION_ID}`, {
+    replace: true,
+    scroll: false,
+  });
 }

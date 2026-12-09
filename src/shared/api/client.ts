@@ -54,6 +54,7 @@ type Problem = {
 let csrfToken: string | undefined;
 let csrfPending: Promise<string> | undefined;
 let sessionEpoch = 0;
+let sessionInvalid = false;
 const responseEpochs = new WeakMap<Response, number>();
 const contextListeners = new Set<() => void>();
 
@@ -66,7 +67,12 @@ export function subscribeApiContext(listener: () => void): () => void {
   return () => contextListeners.delete(listener);
 }
 
-export function clearApiContext(): void {
+export function apiSessionInvalid(): boolean {
+  return sessionInvalid;
+}
+
+export function clearApiContext(invalid = false): void {
+  sessionInvalid = invalid;
   sessionEpoch += 1;
   csrfToken = undefined;
   csrfPending = undefined;
@@ -98,7 +104,8 @@ async function toApiError(response: Response, epoch: number): Promise<ApiError> 
   if (media === "application/problem+json") {
     const problem = (await response.json().catch(() => null)) as Problem | null;
     if (problem && typeof problem.code === "string" && problem.status === response.status) {
-      if (sessionEpoch === epoch && CONTEXT_RESET_CODES.has(problem.code)) clearApiContext();
+      if (sessionEpoch === epoch && CONTEXT_RESET_CODES.has(problem.code))
+        clearApiContext(problem.code === "authentication_required");
       const message = typeof problem.detail === "string" ? problem.detail : undefined;
       return new ApiError(
         response.status,
@@ -110,7 +117,7 @@ async function toApiError(response: Response, epoch: number): Promise<ApiError> 
       );
     }
   }
-  if (sessionEpoch === epoch && response.status === 401) clearApiContext();
+  if (sessionEpoch === epoch && response.status === 401) clearApiContext(true);
   return new ApiError(response.status, "request_failed", undefined, [], retryAfter, requestId);
 }
 
@@ -166,7 +173,7 @@ async function send(request: Request): Promise<Response> {
     )
       csrfToken = payload.csrf_token;
   } else if (path === "/auth/session" && request.method === "DELETE") {
-    clearApiContext();
+    clearApiContext(true);
   }
   responseEpochs.set(response, sessionEpoch);
   return response;
