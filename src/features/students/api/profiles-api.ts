@@ -26,14 +26,17 @@ function toProfile(view: Schema<"ProfileView">): LearningProfile {
   };
 }
 export const profilesApi = {
-  list: async (id: string) =>
+  list: async (id: string, signal?: AbortSignal) =>
     (
-      await allPages((page) =>
-        readResponse(
-          api.GET("/api/v1/students/cards/{card_id}/profiles", {
-            params: { path: { card_id: id }, query: page },
-          }),
-        ),
+      await allPages(
+        (page) =>
+          readResponse(
+            api.GET("/api/v1/students/cards/{card_id}/profiles", {
+              signal,
+              params: { path: { card_id: id }, query: page },
+            }),
+          ),
+        signal,
       )
     ).map(toProfile),
   create: async (id: string, input: ProfileInput) =>

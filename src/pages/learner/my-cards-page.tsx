@@ -1,5 +1,6 @@
 import { StudentWorksPage } from "../../features/assignments/ui/works/student-works-page";
 import { ChevronRight } from "lucide-react";
+import { keys } from "../../shared/api/query-keys";
 import { useSessionQuery } from "../../shared/api/query";
 import { useSearch } from "../../app/router";
 import { routes } from "../../config/routes";
@@ -22,8 +23,8 @@ const text = learner.cards;
 
 type Load<T> = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; value: T };
 
-function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string) {
-  const query = useSessionQuery(["learner", "cards", key], load);
+function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: readonly unknown[]) {
+  const query = useSessionQuery(key, load);
   const state: Load<T> = query.isError
     ? { kind: "failed" }
     : query.data !== undefined
@@ -56,7 +57,10 @@ function Facts({ card }: { card: CabinetCard }) {
 }
 
 function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
-  const { state } = useLoad((signal) => studentsApi.myCard(role, id, signal), `${role}:${id}`);
+  const { state } = useLoad(
+    (signal) => studentsApi.myCard(role, id, signal),
+    keys.learnerCard(role, id),
+  );
   const back = (
     <CabinetLink
       href={role === "parent" ? routes.parentCabinet : routes.studentCabinet}
@@ -97,7 +101,10 @@ function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
 }
 
 function CardList({ role, timezone }: { role: CabinetRole; timezone: string }) {
-  const { state, retry } = useLoad((signal) => studentsApi.myCards(role, signal), role);
+  const { state, retry } = useLoad(
+    (signal) => studentsApi.myCards(role, signal),
+    keys.learnerCards(role),
+  );
   return (
     <>
       <Heading title={role === "parent" ? text.parentTitle : text.studentTitle} />

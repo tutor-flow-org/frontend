@@ -328,13 +328,16 @@ export const lessonsApi = {
     ),
   resetAttendance: unavailable<LiveLesson>,
   recordCompleted: unavailable<LiveLesson>,
-  history: async (id: string): Promise<LessonChange[]> => {
-    const rows = await allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/lessons/{lesson_id}/history", {
-          params: { path: { lesson_id: id }, query: page },
-        }),
-      ),
+  history: async (id: string, signal?: AbortSignal): Promise<LessonChange[]> => {
+    const rows = await allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/lessons/{lesson_id}/history", {
+            params: { path: { lesson_id: id }, query: page },
+            signal,
+          }),
+        ),
+      signal,
     );
     return rows.map((row) => ({
       version: row.lesson.version,

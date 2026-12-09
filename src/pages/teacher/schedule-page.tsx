@@ -166,7 +166,7 @@ export function SchedulePage() {
       <CabinetDetails title="Подробнее: личные блоки и запись">
         <CalendarBlocks timezone={timezone} />
         <div className="m-4">
-          <TeacherAvailability timezone={timezone} onChanged={() => void reload()} />
+          <TeacherAvailability timezone={timezone} />
         </div>
       </CabinetDetails>
       <Button

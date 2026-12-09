@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   participantSchedule as api,
   type Slot,
@@ -6,6 +6,8 @@ import {
   type Hours,
 } from "../../scheduling/api/participant-schedule";
 import type { CabinetRole } from "../../students/api/students";
+import { useSessionCache, useSessionQuery } from "../../../shared/api/query";
+import { keys } from "../../../shared/api/query-keys";
 import { describeError } from "../../../shared/api/client";
 import { Button } from "../../../shared/cabinet/ui/button";
 import { displayTime, localInstant } from "./model";
@@ -31,43 +33,37 @@ export function AvailabilityPanel({
   zone: string;
   from: string;
   to: string;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [bookings, setBookings] = useState<Booking[] | null>(null);
-  const [hours, setHours] = useState<Hours | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<{ slot: Slot; requestId: string } | null>(null);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [kind, setKind] = useState<"free" | "busy">("free");
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    Promise.all([
-      api.slots(role, cardId, from, to),
-      api.bookings(role, cardId),
-      api.hours(role, cardId),
-    ]).then(
-      ([nextSlots, nextBookings, nextHours]) => {
-        if (active) {
-          setSlots(nextSlots);
-          setBookings(nextBookings);
-          setHours(nextHours);
-        }
-      },
-      (caught) => {
-        if (active) setError(describeError(caught));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [open, role, cardId, from, to, attempt]);
+  const cache = useSessionCache();
+  const slotsQuery = useSessionQuery(
+    keys.learnerSlots(role, cardId, from, to),
+    (signal) => api.slots(role, cardId, from, to, signal),
+    open,
+  );
+  const bookingsQuery = useSessionQuery(
+    keys.learnerBookings(role, cardId),
+    (signal) => api.bookings(role, cardId, signal),
+    open,
+  );
+  const hoursQuery = useSessionQuery(
+    keys.learnerHours(role, cardId),
+    (signal) => api.hours(role, cardId, signal),
+    open,
+  );
+  const slots = slotsQuery.data;
+  const bookings = bookingsQuery.data;
+  const hours = hoursQuery.data;
+  const queryError = slotsQuery.error ?? bookingsQuery.error ?? hoursQuery.error;
+  const error = commandError || (queryError ? describeError(queryError) : "");
   const run = async (operation: () => Promise<string>) => {
     if (busy) return;
     setBusy(true);
@@ -75,8 +71,7 @@ export function AvailabilityPanel({
     setMessage("");
     try {
       setMessage(await operation());
-      setAttempt((n) => n + 1);
-      onChanged();
+      await onChanged();
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -85,7 +80,7 @@ export function AvailabilityPanel({
   };
   const saveHours = (next: Hours) =>
     run(async () => {
-      setHours(await api.saveHours(role, next, zone));
+      await cache.set(keys.learnerHours(role, cardId), await api.saveHours(role, next, zone));
       return "Удобные часы сохранены.";
     });
   const add = () => {
@@ -267,7 +262,7 @@ export function AvailabilityPanel({
             disabled={busy}
             onClick={() => {
               setError("");
-              setAttempt((n) => n + 1);
+              void onChanged();
             }}
           >
             Обновить данные

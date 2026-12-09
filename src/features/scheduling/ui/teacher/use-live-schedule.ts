@@ -1,6 +1,5 @@
-import { useSessionQuery } from "../../../../shared/api/query";
-import { useQueryClient } from "@tanstack/react-query";
-import { apiContextEpoch } from "../../../../shared/api/client";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { lessonsApi, type LiveLesson } from "../../api/lessons";
 import { studentsApi, type TeacherCard } from "../../../students/api/students";
 import { addDays } from "../../../../shared/dates/dates";
@@ -33,35 +32,35 @@ export function mergeLessons(current: LiveLesson[], changed: LiveLesson[]): Live
  */
 export function useLiveSchedule(range: DateRange, timeZone: string) {
   const { from, to } = windowOf(range, timeZone);
-  const client = useQueryClient();
-  const key = ["teacher", "schedule", from, to] as const;
-  const epoch = apiContextEpoch();
-  const query = useSessionQuery(key, async (signal) => {
-    const [lessons, cards] = await Promise.all([
-      lessonsApi.list(from, to, signal),
-      studentsApi.cards(signal),
-    ]);
-    return { lessons, cards };
-  });
-  const state: LiveScheduleState = query.data
-    ? { kind: "ready", ...query.data }
-    : query.isError
+  const cache = useSessionCache();
+  const key = keys.lessons(from, to);
+  const lessons = useSessionQuery(key, (signal) => lessonsApi.list(from, to, signal));
+  const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
+  const state: LiveScheduleState =
+    lessons.isError || cards.isError
       ? { kind: "failed" }
-      : { kind: "loading" };
+      : lessons.data && cards.data
+        ? { kind: "ready", lessons: lessons.data, cards: cards.data }
+        : { kind: "loading" };
   const reload = async () => {
-    await query.refetch();
+    await cache.invalidate(keys.schedule, keys.teacherCards, keys.learner);
   };
   const apply = (changed: LiveLesson[]) => {
-    if (epoch !== apiContextEpoch()) return;
-    client.setQueryData<{ lessons: LiveLesson[]; cards: TeacherCard[] }>(
-      ["session", epoch, ...key],
-      (data) => (data ? { ...data, lessons: mergeLessons(data.lessons, changed) } : data),
-    );
-    // Other cached windows may contain the same lesson.
-    void client.invalidateQueries({
-      queryKey: ["session", epoch, "teacher", "schedule"],
-      refetchType: "none",
-    });
+    // Update the visible window immediately with confirmed responses only.
+    void cache
+      .set<LiveLesson[]>(key, (data) => {
+        if (!data) return data;
+        const ids = new Set(changed.map((lesson) => lesson.id));
+        return mergeLessons(
+          data.filter((lesson) => !ids.has(lesson.id)),
+          changed.filter(
+            (lesson) =>
+              Date.parse(lesson.startsAt) >= Date.parse(from) &&
+              Date.parse(lesson.startsAt) < Date.parse(to),
+          ),
+        );
+      })
+      .then(() => cache.invalidate(keys.schedule, keys.learner));
   };
   return { state, reload, retry: () => void reload(), apply };
 }

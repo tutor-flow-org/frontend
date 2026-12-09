@@ -164,9 +164,14 @@ async function send(request: Request): Promise<Response> {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "network_failed", FALLBACK_NETWORK);
   }
+  request.signal.throwIfAborted();
   if (!invitationPreview && epoch !== sessionEpoch)
     throw new DOMException("Session changed", "AbortError");
-  if (!response.ok) throw await toApiError(response, invitationPreview ? -1 : epoch);
+  if (!response.ok)
+    throw await toApiError(
+      response,
+      request.method === "POST" && PUBLIC_POST_PATHS.has(path) ? -1 : epoch,
+    );
   if (!invitationPreview && epoch !== sessionEpoch)
     throw new DOMException("Session changed", "AbortError");
   if (request.method === "POST" && isSessionStart(path)) {

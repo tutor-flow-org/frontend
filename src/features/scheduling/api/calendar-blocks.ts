@@ -1,26 +1,22 @@
 import type { Schema } from "../../../shared/api/schema";
-import { api, readResponse } from "../../../shared/api/client";
+import { allPages, api, readResponse } from "../../../shared/api/client";
 export type CalendarBlock = Schema<"BlockView">;
 export const calendarBlocksApi = {
-  list: async () => {
-    const result: CalendarBlock[] = [];
-    let after: CalendarBlock | undefined;
-    for (;;) {
-      const page = await readResponse(
+  list: (signal?: AbortSignal) =>
+    allPages(async (query) => {
+      const items = await readResponse(
         api.GET("/api/v1/me/calendar-blocks", {
-          params: {
-            query: {
-              limit: 100,
-              ...(after ? { after_start: after.starts_at, after_id: after.id } : {}),
-            },
-          },
+          params: { query },
+          signal,
         }),
       );
-      result.push(...page);
-      if (page.length < 100) return result;
-      after = page.at(-1);
-    }
-  },
+      const last = items.at(-1);
+      return {
+        items,
+        next_after:
+          items.length === query.limit && last ? { starts_at: last.starts_at, id: last.id } : null,
+      };
+    }, signal),
   create: (local_start: string, duration_minutes: number, request_id: string) =>
     readResponse(
       api.POST("/api/v1/me/calendar-blocks", {

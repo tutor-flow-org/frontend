@@ -70,7 +70,7 @@ export function StudentsPage() {
     setError("");
     try {
       const card = await studentsApi.create(name);
-      update((data) => placeCard(data, card));
+      await update((data) => placeCard(data, card));
       setCreating(false);
       setName("");
       go({ tab: "active", studentId: card.id });
@@ -248,9 +248,9 @@ export function StudentsPage() {
         card={selected}
         onClose={() => go({ studentId: null })}
         onCloseAutoFocus={restoreFocus}
-        onChanged={(card) => update((current) => placeCard(current, card))}
+        onChanged={(card) => void update((current) => placeCard(current, card))}
         onDeleted={(id) => {
-          update((current) => ({
+          void update((current) => ({
             active: current.active.filter((card) => card.id !== id),
             archived: current.archived.filter((card) => card.id !== id),
           }));

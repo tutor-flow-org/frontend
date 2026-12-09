@@ -66,17 +66,18 @@ function windowInput(window: HoursWindow) {
   };
 }
 export const participantSchedule = {
-  account: () => readResponse(api.GET("/api/v1/me")),
-  lessons: (role: CabinetRole, cardId: string, from: string, to: string) =>
-    allPages((page) =>
-      readResponse(
-        api.GET(
-          role === "parent"
-            ? "/api/v1/me/students/{card_id}/lessons"
-            : "/api/v1/me/teachers/{card_id}/lessons",
-          { params: { path: { card_id: cardId }, query: { ...page, ...{ from, to } } } },
+  lessons: (role: CabinetRole, cardId: string, from: string, to: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET(
+            role === "parent"
+              ? "/api/v1/me/students/{card_id}/lessons"
+              : "/api/v1/me/teachers/{card_id}/lessons",
+            { signal, params: { path: { card_id: cardId }, query: { ...page, ...{ from, to } } } },
+          ),
         ),
-      ),
+      signal,
     ),
   reply: (role: CabinetRole, item: OwnLesson, answer: Answer) =>
     readResponse(
@@ -93,13 +94,13 @@ export const participantSchedule = {
         },
       ),
     ),
-  series: (role: CabinetRole, cardId: string, seriesId: string) =>
+  series: (role: CabinetRole, cardId: string, seriesId: string, signal?: AbortSignal) =>
     readResponse(
       api.GET(
         role === "parent"
           ? "/api/v1/me/students/{card_id}/lesson-series/{series_id}"
           : "/api/v1/me/teachers/{card_id}/lesson-series/{series_id}",
-        { params: { path: { card_id: cardId, series_id: seriesId } } },
+        { signal, params: { path: { card_id: cardId, series_id: seriesId } } },
       ),
     ),
   replySeries: (role: CabinetRole, cardId: string, item: OwnSeries, answer: Answer) =>
@@ -117,16 +118,21 @@ export const participantSchedule = {
         },
       ),
     ),
-  changes: (role: CabinetRole, item: OwnLesson) =>
-    allPages((page) =>
-      readResponse(
-        api.GET(
-          role === "parent"
-            ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/change-requests"
-            : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/change-requests",
-          { params: { path: { card_id: item.card_id, lesson_id: item.id }, query: page } },
+  changes: (role: CabinetRole, item: OwnLesson, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET(
+            role === "parent"
+              ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/change-requests"
+              : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/change-requests",
+            {
+              signal,
+              params: { path: { card_id: item.card_id, lesson_id: item.id }, query: page },
+            },
+          ),
         ),
-      ),
+      signal,
     ),
   change: (
     role: CabinetRole,
@@ -163,25 +169,27 @@ export const participantSchedule = {
         },
       ),
     ),
-  slots: (role: CabinetRole, cardId: string, from: string, to: string) =>
+  slots: (role: CabinetRole, cardId: string, from: string, to: string, signal?: AbortSignal) =>
     readResponse(
       api.GET(
         role === "parent"
           ? "/api/v1/me/students/{card_id}/available-slots"
           : "/api/v1/me/teachers/{card_id}/available-slots",
-        { params: { path: { card_id: cardId }, query: { from, to } } },
+        { signal, params: { path: { card_id: cardId }, query: { from, to } } },
       ),
     ),
-  bookings: (role: CabinetRole, cardId: string) =>
-    allPages((page) =>
-      readResponse(
-        api.GET(
-          role === "parent"
-            ? "/api/v1/me/students/{card_id}/bookings"
-            : "/api/v1/me/teachers/{card_id}/bookings",
-          { params: { path: { card_id: cardId }, query: page } },
+  bookings: (role: CabinetRole, cardId: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET(
+            role === "parent"
+              ? "/api/v1/me/students/{card_id}/bookings"
+              : "/api/v1/me/teachers/{card_id}/bookings",
+            { signal, params: { path: { card_id: cardId }, query: page } },
+          ),
         ),
-      ),
+      signal,
     ),
   book: (role: CabinetRole, cardId: string, slot: Slot, requestId: string) =>
     readResponse(
@@ -209,13 +217,13 @@ export const participantSchedule = {
         { params: { path: { card_id: cardId, booking_id: bookingId } } },
       ),
     ),
-  hours: (role: CabinetRole, cardId: string) =>
+  hours: (role: CabinetRole, cardId: string, signal?: AbortSignal) =>
     readResponse(
       api.GET(
         role === "parent"
           ? "/api/v1/me/students/{card_id}/availability"
           : "/api/v1/me/teachers/{card_id}/availability",
-        { params: { path: { card_id: cardId } } },
+        { signal, params: { path: { card_id: cardId } } },
       ),
     ),
   saveHours: (role: CabinetRole, hours: Hours, timezone: string) =>

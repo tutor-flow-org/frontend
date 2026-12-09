@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { worksApi, type StudentWork, type StudentWorkDetail } from "../../api/works";
+import { useState } from "react";
+import { worksApi } from "../../api/works";
+import { useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { WorkContent } from "./work-content";
@@ -11,37 +13,20 @@ export function StudentWorksPage({ cardId }: { cardId: string }) {
 
 function StudentWorks({ cardId }: { cardId: string }) {
   const [now] = useState(() => Date.now());
-  const [rows, setRows] = useState<StudentWork[] | null>(null);
-  const [detail, setDetail] = useState<StudentWorkDetail | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    worksApi.studentList(cardId).then(
-      (value) => {
-        if (alive) setRows(value);
-      },
-      (caught) => {
-        if (alive) setError(describeError(caught));
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [cardId, attempt]);
-  const open = async (id: string) => {
-    setBusy(true);
-    setError("");
-    setDetail(null);
-    try {
-      setDetail(await worksApi.studentDetail(cardId, id));
-    } catch (caught) {
-      setError(describeError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [workId, setWorkId] = useState<string | null>(null);
+  const list = useSessionQuery(keys.studentWorks(cardId), (signal) =>
+    worksApi.studentList(cardId, signal),
+  );
+  const detailQuery = useSessionQuery(
+    keys.studentWork(cardId, workId ?? ""),
+    (signal) => worksApi.studentDetail(cardId, workId ?? "", signal),
+    workId !== null,
+  );
+  const rows = list.data;
+  const detail = workId ? detailQuery.data : undefined;
+  const queryError = list.error ?? (workId ? detailQuery.error : null);
+  const error = queryError ? describeError(queryError) : "";
+  const busy = workId !== null && detailQuery.isPending;
   return (
     <section className="grid gap-3 rounded-2xl border bg-card p-4">
       <h2 className="text-xl font-bold">Учебные работы</h2>
@@ -50,8 +35,8 @@ function StudentWorks({ cardId }: { cardId: string }) {
           <p>{error}</p>
           <Button
             onClick={() => {
-              setError("");
-              setAttempt((n) => n + 1);
+              void list.refetch();
+              if (workId) void detailQuery.refetch();
             }}
           >
             Повторить загрузку
@@ -68,7 +53,7 @@ function StudentWorks({ cardId }: { cardId: string }) {
             {item.archived && " · Карточка в архиве"}
           </span>
           <div>
-            <Button disabled={busy} onClick={() => void open(item.id)}>
+            <Button disabled={busy} onClick={() => setWorkId(item.id)}>
               Открыть работу
             </Button>
           </div>
@@ -97,7 +82,7 @@ function StudentWorks({ cardId }: { cardId: string }) {
             ))
           )}
           <div>
-            <Button onClick={() => setDetail(null)}>Закрыть</Button>
+            <Button onClick={() => setWorkId(null)}>Закрыть</Button>
           </div>
         </section>
       )}

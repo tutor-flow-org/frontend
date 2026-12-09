@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   studentsApi,
   studentsErrorCode,
-  type ParentAccess,
-  type Invitation,
   type TeacherCard,
   type CabinetRole,
 } from "../../api/students";
@@ -13,40 +11,32 @@ import { useNotifier } from "../../../../shared/cabinet/ui/notifications";
 import { StudentEmpty, StudentSection } from "../student-section";
 import { LinkField } from "./link-field";
 import { formatInstant } from "../../../../shared/dates/instant";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { useSession } from "../../../../shared/cabinet/session/session-context";
 
 const text = cabinet.teacher.live;
 const parents = text.sheet.parents;
-type Data = { access: ParentAccess[]; invitations: Invitation[] };
 
 export function ParentsSection({ card }: { card: TeacherCard }) {
   const { notify } = useNotifier();
   const { timezone } = useSession();
-  const [data, setData] = useState<Data | null>(null);
-  const [failed, setFailed] = useState(false);
+  const cache = useSessionCache();
+  const query = useSessionQuery(keys.cardParents(card.id), async (signal) => {
+    const [access, invitations] = await Promise.all([
+      studentsApi.parentAccess(card.id, signal),
+      studentsApi.adultInvitations(card.id, signal),
+    ]);
+    return { access, invitations };
+  });
+  const data = query.data;
+  const failed = query.isError;
   const [link, setLink] = useState<{ role: CabinetRole; url: string; expiresAt: string } | null>(
     null,
   );
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const [access, invitations] = await Promise.all([
-        studentsApi.parentAccess(card.id),
-        studentsApi.adultInvitations(card.id),
-      ]);
-      setData({ access, invitations });
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [card.id]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
-
+  const load = () => cache.invalidate(keys.cardParents(card.id), keys.learner);
   const run = async (operation: () => Promise<unknown>, done?: string) => {
     if (busy) return;
     setBusy(true);

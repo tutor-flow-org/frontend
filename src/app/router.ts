@@ -12,6 +12,10 @@ export function usePathname() {
   return useLocation().pathname;
 }
 
+export function useHash() {
+  return useLocation().hash;
+}
+
 export function useSearch() {
   return useLocation().search;
 }
@@ -19,8 +23,9 @@ export function useSearch() {
 /** replace не оставляет в истории ссылку-приглашение с секретом. */
 export function navigate(path: string, options: { scroll?: boolean; replace?: boolean } = {}) {
   const { scroll = true, replace = false } = options;
-  if (path === window.location.pathname + window.location.search + window.location.hash) return;
   if (!router) throw new Error("Router is not initialized");
+  const { pathname, search, hash } = router.state.location;
+  if (path === pathname + search + hash) return;
   void router.navigate(path, { replace }).then(() => {
     if (scroll) window.scrollTo(0, 0);
   });

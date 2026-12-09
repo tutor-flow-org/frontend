@@ -1,29 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { rubPrice } from "../../../groups/api/groups";
-import { teachingSettingsApi, type TeachingSettings } from "../api/teaching-settings";
+import { teachingSettingsApi } from "../api/teaching-settings";
 import { Button } from "../../../../shared/cabinet/ui/button";
 
 export function TeachingSettingsSection() {
-  const [settings, setSettings] = useState<TeachingSettings | null>(null);
+  const cache = useSessionCache();
+  const settingsQuery = useSessionQuery(keys.teachingSettings, teachingSettingsApi.get);
+  const settings = settingsQuery.data;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [status, setStatus] = useState("");
-  const load = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      setSettings(await teachingSettingsApi.get());
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setBusy(false);
-    }
-  };
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, []);
+  const error = commandError || (settingsQuery.isError ? describeError(settingsQuery.error) : "");
+  const load = () => settingsQuery.refetch();
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!settings || busy) return;
@@ -39,12 +30,11 @@ export function TeachingSettingsSection() {
     setError("");
     setStatus("");
     try {
-      setSettings(
-        await teachingSettingsApi.update({
-          ...(price?.amount !== settings.default_price?.amount ? { default_price: price } : {}),
-          ...(duration !== settings.duration_minutes ? { duration_minutes: duration } : {}),
-        }),
-      );
+      const next = await teachingSettingsApi.update({
+        ...(price?.amount !== settings.default_price?.amount ? { default_price: price } : {}),
+        ...(duration !== settings.duration_minutes ? { duration_minutes: duration } : {}),
+      });
+      await cache.set(keys.teachingSettings, next);
       setStatus("Настройки занятий сохранены.");
     } catch (reason) {
       setError(describeError(reason));
@@ -58,8 +48,8 @@ export function TeachingSettingsSection() {
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
       {!settings ? (
-        <Button disabled={busy} onClick={() => void load()}>
-          {busy ? "Загрузка…" : "Загрузить настройки занятий"}
+        <Button disabled={busy || settingsQuery.isFetching} onClick={() => void load()}>
+          {settingsQuery.isFetching ? "Загрузка…" : "Загрузить настройки занятий"}
         </Button>
       ) : (
         <form

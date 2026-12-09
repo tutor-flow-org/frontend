@@ -1,13 +1,10 @@
 import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { apiSessionInvalid, subscribeApiContext } from "../../api/client";
+import { useEffect, useState, type ReactNode } from "react";
+import { useSessionCache } from "../../api/query";
+import { keys } from "../../api/query-keys";
+import { useAccount } from "../../../features/identity/auth/use-account";
 import { routes } from "../../../config/routes";
-import {
-  authApi,
-  AuthError,
-  type Cabinets,
-  type Profile,
-} from "../../../features/identity/auth/api";
+import { authApi, AuthError } from "../../../features/identity/auth/api";
 import { LOGIN_HASH } from "../../../features/identity/signup/ui/signup-start";
 import { cabinet } from "../content/cabinet.ru";
 import { Button } from "../ui/button";
@@ -16,12 +13,6 @@ import { StatusPanel } from "../ui/status-panel";
 import { SessionContext, type CabinetSession } from "./session-context";
 
 const text = cabinet.session;
-
-type State =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | { kind: "noTeacher"; profile: Profile; cabinets: Cabinets }
-  | { kind: "ready"; profile: Profile; cabinets: Cabinets };
 
 const toLogin = () => window.location.assign(`${routes.home}${LOGIN_HASH}`);
 
@@ -42,37 +33,16 @@ function Centered({ children }: { children: ReactNode }) {
  * без сессии — на форму входа.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
-  const invalid = useSyncExternalStore(subscribeApiContext, apiSessionInvalid);
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const { state, reload } = useAccount();
+  const cache = useSessionCache();
   const [enabling, setEnabling] = useState(false);
   const [enableFailed, setEnableFailed] = useState(false);
 
-  const load = useCallback(async () => {
-    setState({ kind: "loading" });
-    try {
-      const [profile, cabinets] = await Promise.all([authApi.profile(), authApi.cabinets()]);
-      setState(
-        cabinets.teacherEnabled
-          ? { kind: "ready", profile, cabinets }
-          : { kind: "noTeacher", profile, cabinets },
-      );
-    } catch (error) {
-      if (error instanceof AuthError && error.code === "unauthenticated") toLogin();
-      else setState({ kind: "failed" });
-    }
-  }, []);
-
   useEffect(() => {
-    // Загрузка сессии — внешний источник; состояние выставляется после ответа сервера.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    if (state.kind === "anonymous") toLogin();
+  }, [state.kind]);
 
-  useEffect(() => {
-    if (invalid) toLogin();
-  }, [invalid]);
-
-  if (invalid || state.kind === "loading") {
+  if (state.kind === "anonymous" || state.kind === "loading") {
     return (
       <Centered>
         <StatusPanel tone="loading" title={text.loading} />
@@ -86,22 +56,19 @@ export function SessionGate({ children }: { children: ReactNode }) {
           tone="error"
           icon={<PhCloudSlash size={28} />}
           title={text.failed}
-          action={<Button onClick={() => void load()}>{text.retry}</Button>}
+          action={<Button onClick={() => void reload()}>{text.retry}</Button>}
         />
       </Centered>
     );
   }
-  if (state.kind === "noTeacher") {
+  const { profile, cabinets } = state.account;
+  if (!cabinets.teacherEnabled) {
     const enable = async () => {
       setEnabling(true);
       setEnableFailed(false);
       try {
         await authApi.enableTeacherCabinet();
-        setState({
-          kind: "ready",
-          profile: state.profile,
-          cabinets: { ...state.cabinets, teacherEnabled: true },
-        });
+        await cache.invalidate(keys.account);
       } catch (error) {
         if (error instanceof AuthError && error.code === "unauthenticated") toLogin();
         else setEnableFailed(true);
@@ -124,12 +91,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
               <Button variant="primary" loading={enabling} onClick={() => void enable()}>
                 {text.enable}
               </Button>
-              {state.cabinets.studentAvailable && (
+              {cabinets.studentAvailable && (
                 <Button onClick={() => window.location.assign(routes.studentCabinet)}>
                   Кабинет ученика
                 </Button>
               )}
-              {state.cabinets.parentAvailable && (
+              {cabinets.parentAvailable && (
                 <Button onClick={() => window.location.assign(routes.parentCabinet)}>
                   Кабинет взрослого
                 </Button>
@@ -144,12 +111,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   const session: CabinetSession = {
     demo: false,
-    displayName: state.profile.displayName || "Репетитор",
-    timezone: state.profile.timezone,
-    cabinets: state.cabinets,
+    displayName: profile.displayName || "Репетитор",
+    timezone: profile.timezone,
+    cabinets: cabinets,
     logout: () => void logout(),
-    updateProfile: (profile) =>
-      setState((current) => (current.kind === "ready" ? { ...current, profile } : current)),
   };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }

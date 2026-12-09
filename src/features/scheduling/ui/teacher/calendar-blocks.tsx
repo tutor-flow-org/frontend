@@ -1,35 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { calendarBlocksApi, type CalendarBlock } from "../../api/calendar-blocks";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { zonedParts } from "../../../../shared/dates/zoned";
 export function CalendarBlocks({ timezone }: { timezone: string }) {
-  const [blocks, setBlocks] = useState<CalendarBlock[] | null>(null);
+  const cache = useSessionCache();
+  const query = useSessionQuery(keys.calendarBlocks, calendarBlocksApi.list);
+  const blocks = query.data ?? null;
   const [editing, setEditing] = useState<CalendarBlock | null>(null);
-  const [pending, setPending] = useState(true);
-  const [error, setError] = useState("");
+  const [busy, setPending] = useState(false);
+  const pending = busy || query.isPending;
+  const [commandError, setError] = useState("");
   const [status, setStatus] = useState("");
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  const load = () => calendarBlocksApi.list().then(setBlocks);
-  useEffect(() => {
-    let alive = true;
-    void calendarBlocksApi
-      .list()
-      .then(
-        (data) => {
-          if (alive) setBlocks(data);
-        },
-        (reason) => {
-          if (alive) setError(describeError(reason));
-        },
-      )
-      .finally(() => {
-        if (alive) setPending(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const error = commandError || (query.error ? describeError(query.error) : "");
+  const load = () => cache.invalidate(keys.schedule, keys.learner);
   async function run(action: () => Promise<void>) {
     setPending(true);
     setError("");

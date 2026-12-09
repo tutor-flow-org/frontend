@@ -41,12 +41,18 @@ export type ChangeResult = Schema<"WorkChangeView">;
 export type CancelResult = Schema<"WorkCancelView">;
 
 export const worksApi = {
-  list: (filters: { card_id?: string; batch_id?: string } = {}) =>
-    allPages((page) =>
-      readResponse(api.GET("/api/v1/works", { params: { query: { ...page, ...filters } } })),
+  list: (filters: { card_id?: string; batch_id?: string } = {}, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/works", { signal, params: { query: { ...page, ...filters } } }),
+        ),
+      signal,
     ),
-  detail: (workId: string) =>
-    readResponse(api.GET("/api/v1/works/{work_id}", { params: { path: { work_id: workId } } })),
+  detail: (workId: string, signal?: AbortSignal) =>
+    readResponse(
+      api.GET("/api/v1/works/{work_id}", { signal, params: { path: { work_id: workId } } }),
+    ),
   create: (input: WorkInput) => readResponse(api.POST("/api/v1/works", { body: input })),
   deadline: (batchId: string, cardIds: string[], dueAt: string | null, allowLate: boolean) =>
     readResponse(
@@ -76,23 +82,32 @@ export const worksApi = {
         body: { card_ids: cardIds },
       }),
     ),
-  groups: () =>
-    allPages((page) => readResponse(api.GET("/api/v1/groups", { params: { query: page } }))),
-  tests: () =>
-    allPages((page) =>
-      readResponse(api.GET("/api/v1/assignment-tests", { params: { query: page } })),
+  groups: (signal?: AbortSignal) =>
+    allPages(
+      (page) => readResponse(api.GET("/api/v1/groups", { signal, params: { query: page } })),
+      signal,
     ),
-  studentList: (cardId: string) =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/me/teachers/{card_id}/works", {
-          params: { path: { card_id: cardId }, query: page },
-        }),
-      ),
+  tests: (signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(api.GET("/api/v1/assignment-tests", { signal, params: { query: page } })),
+      signal,
     ),
-  studentDetail: (cardId: string, workId: string) =>
+  studentList: (cardId: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/me/teachers/{card_id}/works", {
+            signal,
+            params: { path: { card_id: cardId }, query: page },
+          }),
+        ),
+      signal,
+    ),
+  studentDetail: (cardId: string, workId: string, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/me/teachers/{card_id}/works/{work_id}", {
+        signal,
         params: { path: { card_id: cardId, work_id: workId } },
       }),
     ),

@@ -1,14 +1,16 @@
 import { teacherRoutes } from "../../config/routes";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { ClipboardList, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   interactiveTestsApi,
   type InteractiveTest,
 } from "../../features/assignments/api/interactive-tests";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { describeError } from "../../shared/api/client";
 import { Button } from "../../shared/cabinet/ui/button";
-import { inputClass, labelClass } from "../../features/assignments/ui/tests/field-styles";
+import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
 import { RouteLoading } from "../../app/route-loading";
 
 const TestEditor = lazy(() =>
@@ -19,32 +21,22 @@ const TestEditor = lazy(() =>
 
 /** UC-012: личный конструктор тестов преподавателя. */
 export function TestsPage() {
-  const [items, setItems] = useState<InteractiveTest[]>([]);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<InteractiveTest | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const loadSequence = useRef(0);
-  const refresh = useCallback(async () => {
-    const sequence = ++loadSequence.current;
-    setLoading(true);
+  const cache = useSessionCache();
+  const list = useSessionQuery(keys.testList(query), (signal) =>
+    interactiveTestsApi.list(query, signal),
+  );
+  const items = list.data ?? [];
+  const loading = list.isPending;
+  const error = commandError ?? (list.error ? describeError(list.error) : null);
+  const refresh = async () => {
     setError(null);
-    try {
-      const result = await interactiveTestsApi.list(query);
-      if (sequence === loadSequence.current) setItems(result);
-    } catch (reason) {
-      if (sequence === loadSequence.current) setError(describeError(reason));
-    } finally {
-      if (sequence === loadSequence.current) setLoading(false);
-    }
-  }, [query]);
-  useEffect(() => {
-    // Запрос внешних данных.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh();
-  }, [refresh]);
+    await cache.invalidate(keys.tests);
+  };
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -56,11 +48,18 @@ export function TestsPage() {
       setBusy(false);
     }
   };
-  const onSaved = useCallback((test: InteractiveTest) => {
-    setItems((previous) => previous.map((item) => (item.id === test.id ? test : item)));
-  }, []);
+  const onSaved = useCallback(
+    (test: InteractiveTest) => {
+      void cache.set(keys.test(test.id), test).then(() => cache.invalidate(keys.testLists));
+    },
+    [cache],
+  );
   const open = (test: InteractiveTest) =>
-    void run(async () => setEditing(await interactiveTestsApi.get(test.id)));
+    void run(async () =>
+      setEditing(
+        await cache.fetch(keys.test(test.id), (signal) => interactiveTestsApi.get(test.id, signal)),
+      ),
+    );
   const create = () =>
     void run(async () => {
       const test = await interactiveTestsApi.create({

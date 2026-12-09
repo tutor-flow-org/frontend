@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "../../../../shared/cabinet/ui/button";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys as queryKeys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import {
   profilesApi,
@@ -112,27 +114,20 @@ function ProfileForm({
   );
 }
 export function ProfilesSection({ cardId, archived }: { cardId: string; archived: boolean }) {
-  const [items, setItems] = useState<LearningProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cache = useSessionCache();
+  const query = useSessionQuery(queryKeys.cardProfiles(cardId), (signal) =>
+    profilesApi.list(cardId, signal),
+  );
+  const items = query.data ?? [];
+  const loading = query.isPending;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [editor, setEditor] = useState<LearningProfile | "new" | null>(null);
-  const load = useCallback(async () => {
-    setLoading(true);
+  const error = commandError ?? (query.error ? describeError(query.error) : null);
+  const load = async () => {
     setError(null);
-    try {
-      setItems(await profilesApi.list(cardId));
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, [cardId]);
-  useEffect(() => {
-    // Состояние загружается из внешнего источника.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    await cache.invalidate(queryKeys.cardProfiles(cardId), queryKeys.learner, queryKeys.schedule);
+  };
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -198,9 +193,7 @@ export function ProfilesSection({ cardId, archived }: { cardId: string; archived
                     if (window.confirm("Удалить учебный профиль?"))
                       void run(async () => {
                         await profilesApi.remove(cardId, item.id);
-                        setItems((previous) =>
-                          previous.filter((profile) => profile.id !== item.id),
-                        );
+                        await load();
                       });
                   }}
                 >
@@ -222,14 +215,9 @@ export function ProfilesSection({ cardId, archived }: { cardId: string; archived
           }}
           onSave={(input) =>
             void run(async () => {
-              const result =
-                editor === "new"
-                  ? await profilesApi.create(cardId, input)
-                  : await profilesApi.update(cardId, editor.id, input);
-              setItems((previous) => [
-                result,
-                ...previous.filter((profile) => profile.id !== result.id),
-              ]);
+              if (editor === "new") await profilesApi.create(cardId, input);
+              else await profilesApi.update(cardId, editor.id, input);
+              await load();
               setEditor(null);
             })
           }

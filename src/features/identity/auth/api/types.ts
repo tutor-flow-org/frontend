@@ -54,10 +54,10 @@ export interface AuthApi {
   login(contact: LoginContact, password: string): Promise<void>;
   startPasswordReset(contact: Contact): Promise<string>;
   completePasswordReset(input: PasswordResetInput): Promise<void>;
-  cabinets(): Promise<Cabinets>;
+  cabinets(signal?: AbortSignal): Promise<Cabinets>;
   enableTeacherCabinet(): Promise<void>;
   /** Профиль вошедшего; без сессии — AuthError("unauthenticated"). */
-  profile(): Promise<Profile>;
+  profile(signal?: AbortSignal): Promise<Profile>;
   updateProfile(profile: Partial<Profile>): Promise<Profile>;
   logout(): Promise<void>;
 }

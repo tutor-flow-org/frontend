@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   seriesOperationsApi,
   changeRecurrence,
@@ -8,6 +8,8 @@ import {
   type SeriesCommand,
   type Frequency,
 } from "../../api/series-operations";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { zonedParts, zonedToUtc } from "../../../../shared/dates/zoned";
 import { Button } from "../../../../shared/cabinet/ui/button";
@@ -243,37 +245,28 @@ function SeriesEditor({
   timeZone: string;
   onDone: () => void;
 }) {
-  const [series, setSeries] = useState<SeriesOperation | null>(null);
-  const [observedAt, setObservedAt] = useState(() => Date.now());
-  const [loading, setLoading] = useState(true);
+  const cache = useSessionCache();
+  const key = keys.teacherSeries(seriesId);
+  const query = useSessionQuery(key, (signal) => seriesOperationsApi.get(seriesId, signal));
+  const series = query.data;
+  const observedAt = query.dataUpdatedAt;
+  const loading = query.isPending;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<"update" | "pause" | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [consent, setConsent] = useState(false);
   const [resumeId, setResumeId] = useState<string | null>(null);
   const lock = useRef(false);
-  const load = useCallback(async () => {
-    setLoading(true);
+  const error = commandError || (query.error ? describeError(query.error) : null);
+  const load = async () => {
     setError(null);
     setPreview(null);
     setMode(null);
     setResumeId(null);
-    try {
-      setSeries(await seriesOperationsApi.get(seriesId));
-      setObservedAt(Date.now());
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, [seriesId]);
-  useEffect(() => {
-    // Загрузка внешнего состояния.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    await cache.invalidate(key);
+  };
   const run = async (operation: () => Promise<void>) => {
     if (lock.current) return;
     lock.current = true;
@@ -297,9 +290,8 @@ function SeriesEditor({
       const result = await seriesOperationsApi.execute(seriesId, command, true);
       setPreview({ command, result });
     });
-  const applied = (result: SeriesOperation) => {
-    setSeries(result);
-    setObservedAt(Date.now());
+  const applied = async (result: SeriesOperation) => {
+    await cache.set(key, result);
     setPreview(null);
     setMode(null);
     setResumeId(null);
@@ -311,7 +303,7 @@ function SeriesEditor({
     void run(async () => {
       const command = preview.command;
       const result = await seriesOperationsApi.execute(seriesId, command, false, consent);
-      applied(result);
+      await applied(result);
     });
   };
   const disabled = busy || loading || !!preview || !!resumeId;

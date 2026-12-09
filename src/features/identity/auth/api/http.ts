@@ -1,6 +1,12 @@
 import type { Schema } from "../../../../shared/api/schema";
 import { ApiError, api, readResponse } from "../../../../shared/api/client";
-import { AuthError, type AuthApi, type AuthErrorCode, type LoginContact } from "./types";
+import {
+  AuthError,
+  type AuthApi,
+  type AuthErrorCode,
+  type Cabinets,
+  type LoginContact,
+} from "./types";
 
 const loginContact = (contact: LoginContact) => ({
   login_contact: { type: contact.type, value: contact.value },
@@ -29,6 +35,7 @@ async function call<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new AuthError(toAuthErrorCode(error));
   }
 }
@@ -42,6 +49,17 @@ const toProfile = (view: ProfileView) => ({
 const resetUnavailable = async (): Promise<never> => {
   throw new AuthError("unavailable");
 };
+
+export const readAccount = (signal?: AbortSignal) =>
+  call(() => readResponse(api.GET("/api/v1/me", { signal })));
+
+export function cabinetsOf({ roles }: Awaited<ReturnType<typeof readAccount>>): Cabinets {
+  return {
+    teacherEnabled: roles.includes("teacher"),
+    studentAvailable: roles.includes("student"),
+    parentAvailable: roles.includes("adult"),
+  };
+}
 
 export const httpAuthApi: AuthApi = {
   startRegistration: (contact, token, kind) =>
@@ -90,22 +108,15 @@ export const httpAuthApi: AuthApi = {
   startPasswordReset: resetUnavailable,
   completePasswordReset: resetUnavailable,
 
-  cabinets: () =>
-    call(async () => {
-      const { roles } = await readResponse(api.GET("/api/v1/me"));
-      return {
-        teacherEnabled: roles.includes("teacher"),
-        studentAvailable: roles.includes("student"),
-        parentAvailable: roles.includes("adult"),
-      };
-    }),
+  cabinets: async (signal) => cabinetsOf(await readAccount(signal)),
 
   enableTeacherCabinet: () =>
     call(async () => {
       await readResponse(api.POST("/api/v1/me/roles/teacher"));
     }),
 
-  profile: () => call(async () => toProfile(await readResponse(api.GET("/api/v1/me/profile")))),
+  profile: (signal) =>
+    call(async () => toProfile(await readResponse(api.GET("/api/v1/me/profile", { signal })))),
 
   updateProfile: ({ displayName, timezone }) =>
     call(async () =>

@@ -1,0 +1,59 @@
+// Prefixes are also invalidation scopes. Include every server filter in a read key.
+export const keys = {
+  account: ["account"] as const,
+  profile: ["account", "profile"] as const,
+  accountIdentity: ["account", "identity"] as const,
+  teacherCards: ["teacher", "students"] as const,
+  cardProfiles: (id: string) => ["teacher", "students", id, "profiles"] as const,
+  cardParents: (id: string) => ["teacher", "students", id, "parents"] as const,
+  groups: ["teacher", "groups"] as const,
+  groupList: ["teacher", "groups", "list"] as const,
+  group: (id: string) => ["teacher", "groups", id] as const,
+  groupMembers: (id: string) => ["teacher", "groups", id, "members"] as const,
+  teachingSettings: ["teacher", "teaching-settings"] as const,
+  schedule: ["teacher", "schedule"] as const,
+  lessons: (from: string, to: string) => ["teacher", "schedule", "lessons", from, to] as const,
+  calendarBlocks: ["teacher", "schedule", "blocks"] as const,
+  publications: ["teacher", "schedule", "publications"] as const,
+  bookings: ["teacher", "schedule", "bookings"] as const,
+  teacherSeries: (id: string) => ["teacher", "schedule", "series", id] as const,
+  teacherRequests: (id: string) => ["teacher", "schedule", "requests", id] as const,
+  lessonHistory: (id: string) => ["teacher", "schedule", "history", id] as const,
+  materials: ["teacher", "materials"] as const,
+  materialList: (query = "", collectionId = "") =>
+    ["teacher", "materials", "list", query.trim(), collectionId] as const,
+  collections: ["teacher", "collections"] as const,
+  tests: ["teacher", "tests"] as const,
+  testLists: ["teacher", "tests", "list"] as const,
+  testList: (query = "") => ["teacher", "tests", "list", query.trim()] as const,
+  test: (id: string) => ["teacher", "tests", "detail", id] as const,
+  questions: ["teacher", "questions"] as const,
+  questionList: (query = "") => ["teacher", "questions", query.trim()] as const,
+  works: ["teacher", "works"] as const,
+  workList: (filters: { card_id?: string; batch_id?: string } = {}) =>
+    ["teacher", "works", "list", filters] as const,
+  workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
+  work: (id: string) => ["teacher", "works", "detail", id] as const,
+  workGroups: ["teacher", "groups", "work-choices"] as const,
+  learner: ["learner"] as const,
+  learnerCards: (role: "student" | "parent") => ["learner", role, "cards"] as const,
+  learnerCard: (role: "student" | "parent", id: string) => ["learner", role, "cards", id] as const,
+  learnerSchedule: (role: "student" | "parent") => ["learner", role, "schedule"] as const,
+  ownLessons: (role: "student" | "parent", ids: string[], from: string, to: string) =>
+    ["learner", role, "schedule", "lessons", [...ids].sort(), from, to] as const,
+  learnerChanges: (role: "student" | "parent", cardId: string, lessonId: string) =>
+    ["learner", role, "schedule", "changes", cardId, lessonId] as const,
+  learnerSeries: (role: "student" | "parent", cardId: string, seriesId: string) =>
+    ["learner", role, "schedule", "series", cardId, seriesId] as const,
+  learnerSlots: (role: "student" | "parent", cardId: string, from: string, to: string) =>
+    ["learner", role, "schedule", "slots", cardId, from, to] as const,
+  learnerBookings: (role: "student" | "parent", cardId: string) =>
+    ["learner", role, "schedule", "bookings", cardId] as const,
+  learnerHours: (role: "student" | "parent", cardId: string) =>
+    ["learner", role, "schedule", "hours", cardId] as const,
+  learnerWorks: (role: "student" | "parent", ids: string[]) =>
+    ["learner", role, "works", "all", [...ids].sort()] as const,
+  studentWorks: (cardId: string) => ["learner", "student", "works", cardId] as const,
+  studentWork: (cardId: string, workId: string) =>
+    ["learner", "student", "works", cardId, workId] as const,
+};

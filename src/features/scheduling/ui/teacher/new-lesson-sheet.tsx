@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { lessonsApi, lessonWarning, type LiveLesson } from "../../api/lessons";
-import { groupsApi, rubPrice, type Group } from "../../../groups/api/groups";
+import { groupsApi, rubPrice } from "../../../groups/api/groups";
 import { teachingSettingsApi } from "../../../identity/settings/api/teaching-settings";
+import { useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
-import { profilesApi, type LearningProfile } from "../../../students/api/profiles-api";
+import { profilesApi } from "../../../students/api/profiles-api";
 import type { TeacherCard } from "../../../students/api/students";
 import { cabinet } from "../../../../shared/cabinet/content/cabinet.ru";
 import {
@@ -81,7 +83,7 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
   // Карточка ученика существует независимо от регистрации его аккаунта (UC-005).
   const linked = cards.filter((card) => card.status === "active");
   const { today, now } = nowIn(timeZone);
-  const [draft, setDraft] = useState<LiveDraft>({
+  const [draftInput, setDraft] = useState<LiveDraft>({
     cardId: linked.some((card) => card.id === seed.cardId)
       ? (seed.cardId ?? null)
       : linked.length === 1
@@ -96,54 +98,29 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
     count: DEFAULT_COUNT,
   });
   const [price, setPrice] = useState("");
-  const [defaultPrice, setDefaultPrice] = useState<string | null>(null);
-  const [groups, setGroups] = useState<Group[]>([]);
   const [groupId, setGroupId] = useState("");
-  const [profiles, setProfiles] = useState<LearningProfile[]>([]);
   const [profileId, setProfileId] = useState("");
-  const [lookupError, setLookupError] = useState("");
-  const durationTouched = useRef(false);
+  const [durationTouched, setDurationTouched] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void teachingSettingsApi.get().then(
-      (settings) => {
-        if (!alive) return;
-        setDefaultPrice(settings.default_price?.amount ?? null);
-        if (!durationTouched.current)
-          setDraft((current) => ({ ...current, durationMin: settings.duration_minutes }));
-      },
-      (error) => {
-        if (alive) setLookupError(describeError(error));
-      },
-    );
-    void groupsApi.list().then(
-      (items) => {
-        if (alive) setGroups(items.filter((group) => !group.archived));
-      },
-      (error) => {
-        if (alive) setLookupError(describeError(error));
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (!draft.cardId || groupId) return;
-    let alive = true;
-    void profilesApi.list(draft.cardId).then(
-      (items) => {
-        if (alive) setProfiles(items);
-      },
-      (error) => {
-        if (alive) setLookupError(describeError(error));
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [draft.cardId, groupId]);
+  const settings = useSessionQuery(keys.teachingSettings, teachingSettingsApi.get);
+  const groupQuery = useSessionQuery(keys.groupList, groupsApi.list);
+  const cardId = draftInput.cardId ?? "";
+  const profileQuery = useSessionQuery(
+    keys.cardProfiles(cardId),
+    (signal) => profilesApi.list(cardId, signal),
+    !!cardId && !groupId,
+  );
+  const defaultPrice = settings.data?.default_price?.amount ?? null;
+  const groups = (groupQuery.data ?? []).filter((group) => !group.archived);
+  const profiles = groupId ? [] : (profileQuery.data ?? []);
+  const draft = {
+    ...draftInput,
+    durationMin: durationTouched
+      ? draftInput.durationMin
+      : (settings.data?.duration_minutes ?? draftInput.durationMin),
+  };
+  const lookupFailure = settings.error ?? groupQuery.error ?? profileQuery.error;
+  const lookupError = lookupFailure ? describeError(lookupFailure) : "";
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -282,7 +259,6 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
                 value={draft.cardId ?? ""}
                 onValueChange={(cardId) => {
                   setProfileId("");
-                  setProfiles([]);
                   update({ cardId });
                 }}
               >
@@ -391,7 +367,7 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
             value={draft.durationMin || ""}
             aria-invalid={Boolean(errorOf("duration"))}
             onChange={(event) => {
-              durationTouched.current = true;
+              setDurationTouched(true);
               update({ durationMin: Number(event.target.value) });
             }}
           />

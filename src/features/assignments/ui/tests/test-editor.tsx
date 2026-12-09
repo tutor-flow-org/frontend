@@ -3,14 +3,15 @@ import { Plus, Save, BookOpen, Eye } from "lucide-react";
 import {
   interactiveTestsApi,
   type InteractiveTest,
-  type BankQuestion,
   type QuestionSpec,
   type TestPreview,
 } from "../../api/interactive-tests";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { QuestionEditor } from "./question-editor";
-import { inputClass, labelClass } from "./field-styles";
+import { inputClass, labelClass } from "../field-styles";
 import {
   answerLabels,
   blankQuestion,
@@ -38,7 +39,14 @@ export function TestEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [bank, setBank] = useState<BankQuestion[] | null>(null);
+  const cache = useSessionCache();
+  const [bankOpen, setBankOpen] = useState(false);
+  const bankQuery = useSessionQuery(
+    keys.questionList(),
+    (signal) => interactiveTestsApi.listQuestions("", signal),
+    bankOpen,
+  );
+  const bank = bankQuery.data ?? [];
   const [bankSearch, setBankSearch] = useState("");
   const [preview, setPreview] = useState<TestPreview | null>(null);
   const lock = useRef(false);
@@ -220,7 +228,8 @@ export function TestEditor({
                     void operation(async () => {
                       await interactiveTestsApi.saveItemToBank(initial.id, item.id!);
                       setNotice("Вопрос добавлен в личный банк.");
-                      setBank(null);
+                      setBankOpen(false);
+                      await cache.invalidate(keys.questions);
                     })
                   }
                 >
@@ -243,17 +252,13 @@ export function TestEditor({
             type="button"
             icon={BookOpen}
             disabled={draft.items.length >= MAX_QUESTIONS}
-            onClick={() =>
-              bank
-                ? setBank(null)
-                : void operation(async () => setBank(await interactiveTestsApi.listQuestions()))
-            }
+            onClick={() => setBankOpen((open) => !open)}
           >
             {" "}
-            {bank ? "Скрыть банк" : "Выбрать из банка"}
+            {bankOpen ? "Скрыть банк" : "Выбрать из банка"}
           </Button>
         </div>
-        {bank && (
+        {bankOpen && (
           <div className="grid gap-2 rounded-xl border p-3">
             <label className={labelClass}>
               Поиск вопросов
@@ -263,7 +268,14 @@ export function TestEditor({
                 onChange={(e) => setBankSearch(e.target.value)}
               />
             </label>
-            {bank.length === 0 && (
+            {bankQuery.isPending && <p role="status">Загружаем вопросы…</p>}
+            {bankQuery.error && (
+              <p role="alert">
+                {describeError(bankQuery.error)}{" "}
+                <Button onClick={() => void bankQuery.refetch()}>Повторить</Button>
+              </p>
+            )}
+            {bankQuery.isSuccess && bank.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 В банке пока нет вопросов. Сохраните готовый вопрос из теста.
               </p>

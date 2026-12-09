@@ -1,11 +1,10 @@
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
+import { useAccountIdentity } from "../identity/auth/use-account";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { type CabinetCard, type CabinetRole } from "../students/api/students";
-import {
-  participantSchedule,
-  type OwnLesson,
-  type LessonState,
-} from "../scheduling/api/participant-schedule";
+import { participantSchedule, type LessonState } from "../scheduling/api/participant-schedule";
 import { LessonActions } from "./schedule/lesson-actions";
 import { AvailabilityPanel } from "./schedule/availability-panel";
 import { lessonsText } from "../scheduling/content/lessons.ru";
@@ -32,14 +31,14 @@ export async function listOwnLessons(
   cardIds: string[],
   from: string,
   to: string,
+  signal?: AbortSignal,
 ) {
   const pages = await Promise.all(
-    cardIds.map((id) => participantSchedule.lessons(role, id, from, to)),
+    cardIds.map((id) => participantSchedule.lessons(role, id, from, to, signal)),
   );
   return pages.flat().sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
-type Load = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; lessons: OwnLesson[] };
 export function LearnerSchedule({
   role,
   cards,
@@ -52,41 +51,17 @@ export function LearnerSchedule({
   const [nowMs] = useState(() => Date.now());
   const today = nowIn(timezone, nowMs).today;
   const [week, setWeek] = useState(() => mondayOf(today));
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [accountId, setAccountId] = useState<string | null>(null);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void participantSchedule.account().then(
-      (account) => {
-        if (active) setAccountId(account.id);
-      },
-      () => {},
-    );
-    return () => {
-      active = false;
-    };
-  }, [role]);
-  const ids = JSON.stringify(cards.map((card) => card.id));
+  const cache = useSessionCache();
+  const account = useAccountIdentity();
+  const accountId = account.data?.id ?? null;
+  const ids = cards.map((card) => card.id);
   const names = new Map(cards.map((card) => [card.id, card.name]));
-  useEffect(() => {
-    let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoad((current) => (current.kind === "ready" && refresh > 0 ? current : { kind: "loading" }));
-    void listOwnLessons(
-      role,
-      JSON.parse(ids) as string[],
-      zonedDayStart(week, timezone),
-      zonedDayStart(addDays(week, 7), timezone),
-    ).then(
-      (lessons) => active && setLoad({ kind: "ready", lessons }),
-      () => active && setLoad({ kind: "failed" }),
-    );
-    return () => {
-      active = false;
-    };
-  }, [role, ids, week, timezone, attempt, refresh]);
+  const from = zonedDayStart(week, timezone);
+  const to = zonedDayStart(addDays(week, 7), timezone);
+  const lessons = useSessionQuery(keys.ownLessons(role, ids, from, to), (signal) =>
+    listOwnLessons(role, ids, from, to, signal),
+  );
+  const onChanged = () => cache.invalidate(keys.learnerSchedule(role), keys.schedule);
 
   return (
     <section className="grid gap-3" aria-label={text.family.title}>
@@ -98,7 +73,6 @@ export function LearnerSchedule({
           <Button
             aria-label={text.family.prev}
             onClick={() => {
-              setRefresh(0);
               setWeek(addDays(week, -7));
             }}
           >
@@ -106,7 +80,6 @@ export function LearnerSchedule({
           </Button>
           <Button
             onClick={() => {
-              setRefresh(0);
               setWeek(mondayOf(today));
             }}
           >
@@ -115,7 +88,6 @@ export function LearnerSchedule({
           <Button
             aria-label={text.family.next}
             onClick={() => {
-              setRefresh(0);
               setWeek(addDays(week, 7));
             }}
           >
@@ -126,19 +98,20 @@ export function LearnerSchedule({
       <p className="text-sm text-muted-foreground">
         {formatLongDay(week)} — {formatLongDay(addDays(week, 6))} · {timezone}
       </p>
-      {load.kind === "loading" && <p role="status">{learner.loading}</p>}
-      {load.kind === "failed" && (
+      {lessons.isPending && <p role="status">{learner.loading}</p>}
+      {lessons.isError && (
         <div>
           <p role="alert">{learner.failed}</p>
-          <Button onClick={() => setAttempt((n) => n + 1)}>{learner.retry}</Button>
+          <Button onClick={() => void lessons.refetch()}>{learner.retry}</Button>
         </div>
       )}
-      {load.kind === "ready" &&
-        (load.lessons.length === 0 ? (
+      {lessons.data &&
+        !lessons.isError &&
+        (lessons.data.length === 0 ? (
           <p>{text.family.empty}</p>
         ) : (
           <ol className="m-0 grid list-none gap-2 p-0">
-            {load.lessons.map((lesson) => {
+            {lessons.data.map((lesson) => {
               const start = zonedParts(lesson.starts_at, timezone);
               return (
                 <li
@@ -161,7 +134,7 @@ export function LearnerSchedule({
                     lesson={lesson}
                     zone={timezone}
                     accountId={accountId}
-                    onChanged={() => setRefresh((n) => n + 1)}
+                    onChanged={onChanged}
                   />
                 </li>
               );
@@ -180,7 +153,7 @@ export function LearnerSchedule({
             zone={timezone}
             from={zonedDayStart(week, timezone)}
             to={zonedDayStart(addDays(week, 7), timezone)}
-            onChanged={() => setRefresh((n) => n + 1)}
+            onChanged={onChanged}
           />
         </div>
       ))}

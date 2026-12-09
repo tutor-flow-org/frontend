@@ -7,7 +7,7 @@ import { routes } from "../../config/routes";
 import { LOGIN_HASH } from "../../features/identity/signup/ui/signup-start";
 import { LearnerFrame, Panel } from "../../features/learner/learner-frame";
 import { learner } from "../../features/learner/learner.ru";
-import { useAccount } from "../../features/learner/use-account";
+import { useAccount } from "../../features/identity/auth/use-account";
 import { Button } from "../../shared/cabinet/ui/button";
 import { NotificationsProvider } from "../../shared/cabinet/ui/notifications";
 
