@@ -8,6 +8,7 @@ React, TypeScript и Vite. Веб-приложение включает ленд
 
 ```bash
 npm ci
+npm --prefix scripts/openapi ci
 npm run dev:preview
 ```
 
@@ -31,13 +32,19 @@ npm run build
 ## Организация кода
 
 - `src/features/auth`, `src/features/signup` — вход, регистрация, роли и работа с сессией;
-- `src/cabinet/pages` — кабинет преподавателя и рабочие страницы;
-- `src/cabinet/api` — адаптеры преподавательских API и тесты HTTP-контрактов;
-- `src/learner` — приглашения и разрешённые данные ученика и взрослого;
+- `src/app` — входные точки, маршрутизация и композиция кабинетов; страницы загружаются по мере переходов;
+- `src/pages/teacher`, `src/pages/learner` — рабочие страницы преподавателя, ученика, взрослого и приглашений;
+- `src/features/<домен>/{api,model,ui}` — адаптеры, модели и компоненты соответствующей области; тесты рядом с кодом;
+- `src/shared/cabinet` — оболочка, общие модели и компоненты кабинетов; `src/shared/api` — HTTP-клиент и сгенерированный контракт;
+- `src/demo` — отдельная точка входа демо, тестовые данные, состояние и демонстрационные страницы.
 - `src/shared/ui/kit`, `src/styles`, `src/content` — компоненты, дизайн-система, стили и русские тексты;
 - `src/config/env.ts` — разделение рабочего режима и демо.
 
 Правила области — [AGENTS.md](AGENTS.md); продуктовые сценарии — [docs/use-cases](https://github.com/tutor-flow-org/docs/tree/main/use-cases), бизнес-правила — [docs/modules](https://github.com/tutor-flow-org/docs/tree/main/modules), архитектурные решения — [docs/decisions](https://github.com/tutor-flow-org/docs/tree/main/decisions).
+
+## Контракт API
+
+Точный снимок OpenAPI находится в `scripts/openapi/openapi.json`; `source.json` фиксирует репозиторий, commit и SHA-256 исходного файла. Генератор установлен отдельно (его TypeScript 5 не меняет TypeScript 6 приложения). После обновления контракта в backend скопируйте `openapi.json` из конкретного коммита, обновите commit и SHA-256 в `source.json`, выполните `npm run api:generate` и проверьте адаптеры и тесты. CI проверяет воспроизводимость через `npm run api:check`, без доступа к соседнему репозиторию. Сгенерированный `src/shared/api/contract.gen.ts` вручную не редактируется; адаптеры используют `Schema<...>`, оставляя собственные модели представления.
 
 ## Текущая интеграция и недостающие действия
 

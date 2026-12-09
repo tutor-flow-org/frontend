@@ -1,18 +1,27 @@
 import { IconContext } from "@phosphor-icons/react";
 import { lazy, Suspense, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app/App";
 import { legalDocOf } from "./app/legal";
-import { LegalPage } from "./app/LegalPage";
 import { usePathname } from "./app/router";
-import { CabinetApp, isCabinetPath } from "./cabinet/CabinetApp";
-import { env } from "./config/env";
-import { LearnerApp, learnerPageOf } from "./learner/LearnerApp";
 import "./styles/fonts";
 // Стили уведомлений файлом из сборки: свой <style> sonner вставить не может — его режет CSP.
 import "sonner/dist/styles.css";
 import "./styles/global.css";
 import "./styles/tailwind.css";
+
+import { isCabinetPath, learnerPageOf } from "./app/routePaths";
+import { RouteLoading } from "./app/RouteLoading";
+
+const App = lazy(() => import("./app/App").then((m) => ({ default: m.App })));
+const LegalPage = lazy(() => import("./app/LegalPage").then((m) => ({ default: m.LegalPage })));
+const CabinetApp =
+  import.meta.env.VITE_DEMO === "1" &&
+  !(import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1")
+    ? lazy(() => import("./demo/DemoCabinetApp").then((m) => ({ default: m.DemoCabinetApp })))
+    : lazy(() => import("./app/cabinet/CabinetApp").then((m) => ({ default: m.CabinetApp })));
+const LearnerApp = lazy(() =>
+  import("./app/learner/LearnerApp").then((m) => ({ default: m.LearnerApp })),
+);
 
 const PreviewTools =
   import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1"
@@ -22,7 +31,11 @@ const PreviewTools =
 function Root() {
   const pathname = usePathname().replace(/(.)\/$/, "$1");
   // Рабочая сборка: приглашения и кабинеты ученика и родителя по API; в демо /student — тестовый кабинет.
-  const learnerPage = env.demo ? null : learnerPageOf(pathname);
+  const learnerPage =
+    import.meta.env.VITE_DEMO === "1" &&
+    !(import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1")
+      ? null
+      : learnerPageOf(pathname);
   if (learnerPage) return <LearnerApp pathname={pathname} page={learnerPage} />;
   if (isCabinetPath(pathname)) return <CabinetApp pathname={pathname} />;
   const legalDoc = legalDocOf(pathname);
@@ -36,7 +49,9 @@ const application = (
   <StrictMode>
     {/* Иконки Phosphor — двухтоновые по умолчанию (VIBE-15). */}
     <IconContext.Provider value={{ weight: "duotone" }}>
-      <Root />
+      <Suspense fallback={<RouteLoading />}>
+        <Root />
+      </Suspense>
       {PreviewTools && (
         <Suspense fallback={null}>
           <PreviewTools />

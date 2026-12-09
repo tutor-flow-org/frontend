@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { zonedToUtc } from "../../src/cabinet/model/zoned.ts";
-import type { OwnLesson } from "../../src/cabinet/api/participantSchedule";
+import { zonedToUtc } from "../../src/shared/cabinet/model/zoned.ts";
+import type { OwnLesson } from "../../src/features/schedule/api/participantSchedule";
 
 export type PreviewRole = "teacher" | "student" | "adult";
 export type Scenario = "data" | "empty" | "error" | "slow";

@@ -1,7 +1,7 @@
+import type { Schema } from "../../../shared/api/schema";
 import { ApiError, clearApiContext, request } from "../../../shared/api/client";
 import {
   AuthError,
-  type AccountRole,
   type AuthApi,
   type AuthErrorCode,
   type InvitationKind,
@@ -41,8 +41,8 @@ async function call<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-type AccountView = { roles: AccountRole[] };
-type ProfileView = { display_name: string | null; timezone: string | null };
+type AccountView = Schema<"AccountView">;
+type ProfileView = Schema<"PublicProfileView">;
 
 const toProfile = (view: ProfileView) => ({
   displayName: view.display_name ?? "",

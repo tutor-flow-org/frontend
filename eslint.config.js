@@ -16,7 +16,7 @@ export default tseslint.config(
   },
   {
     // Браузерные сценарии и конфиги выполняются в Node.
-    files: ["tests/**/*.mjs", "*.config.mjs", "vite/**/*.ts"],
+    files: ["tests/**/*.mjs", "scripts/**/*.mjs", "*.config.mjs", "vite/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
   {
