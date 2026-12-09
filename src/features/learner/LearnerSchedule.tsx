@@ -10,7 +10,7 @@ import { LessonActions } from "./schedule/LessonActions";
 import { AvailabilityPanel } from "./schedule/AvailabilityPanel";
 import { lessonsText } from "../schedule/content/lessons.ru";
 import { addDays, formatLongDay } from "../../shared/cabinet/model/dates";
-import { nowIn, zonedParts, zonedToUtc } from "../../shared/cabinet/model/zoned";
+import { nowIn, zonedParts, zonedDayStart } from "../../shared/cabinet/model/zoned";
 import { Button } from "../../shared/cabinet/ui/Button";
 import { learner } from "./learner.ru";
 
@@ -77,8 +77,8 @@ export function LearnerSchedule({
     void listOwnLessons(
       role,
       JSON.parse(ids) as string[],
-      zonedToUtc(week, "00:00", timezone),
-      zonedToUtc(addDays(week, 7), "00:00", timezone),
+      zonedDayStart(week, timezone),
+      zonedDayStart(addDays(week, 7), timezone),
     ).then(
       (lessons) => active && setLoad({ kind: "ready", lessons }),
       () => active && setLoad({ kind: "failed" }),
@@ -178,8 +178,8 @@ export function LearnerSchedule({
             role={role}
             cardId={card.id}
             zone={timezone}
-            from={zonedToUtc(week, "00:00", timezone)}
-            to={zonedToUtc(addDays(week, 7), "00:00", timezone)}
+            from={zonedDayStart(week, timezone)}
+            to={zonedDayStart(addDays(week, 7), timezone)}
             onChanged={() => setRefresh((n) => n + 1)}
           />
         </div>

@@ -18,7 +18,7 @@ import {
   type LiveDraftError,
 } from "../../model/liveLesson";
 import { TIME_STEP_MIN } from "../../model/newLesson";
-import { nowIn, zonedParts, zonedToUtc } from "../../../../shared/cabinet/model/zoned";
+import { nowIn, zonedToUtc } from "../../../../shared/cabinet/model/zoned";
 import { Button } from "../../../../shared/cabinet/ui/Button";
 import { useNotifier } from "../../../../shared/cabinet/ui/Notifications";
 import { Input } from "@/shared/ui/kit/input";
@@ -172,10 +172,11 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
   const submit = async () => {
     setTried(true);
     if (errors.length > 0 || busy || !priceValid || createdSeries) return;
-    const startsAt = zonedToUtc(draft.date, draft.start, timeZone);
-    const local = zonedParts(startsAt, timeZone);
-    if (local.date !== draft.date || local.time !== draft.start) {
-      setFailure("Такого местного времени нет. Выберите другое время.");
+    let startsAt: string;
+    try {
+      startsAt = zonedToUtc(draft.date, draft.start, timeZone);
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "Проверьте время.");
       return;
     }
     const recipients = groupId

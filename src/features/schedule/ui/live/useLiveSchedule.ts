@@ -3,7 +3,7 @@ import { lessonsApi, type LiveLesson } from "../../api/lessons";
 import { studentsApi, type TeacherCard } from "../../../students/api/students";
 import { addDays } from "../../../../shared/cabinet/model/dates";
 import type { DateRange } from "../../model/scheduleRange";
-import { zonedToUtc } from "../../../../shared/cabinet/model/zoned";
+import { zonedDayStart } from "../../../../shared/cabinet/model/zoned";
 
 export type LiveScheduleState =
   | { kind: "loading" }
@@ -13,8 +13,8 @@ export type LiveScheduleState =
 /** Окно календаря: от начала первого дня до начала дня после последнего — на часах зоны профиля. */
 export function windowOf(range: DateRange, timeZone: string): { from: string; to: string } {
   return {
-    from: zonedToUtc(range.from, "00:00", timeZone),
-    to: zonedToUtc(addDays(range.to, 1), "00:00", timeZone),
+    from: zonedDayStart(range.from, timeZone),
+    to: zonedDayStart(addDays(range.to, 1), timeZone),
   };
 }
 

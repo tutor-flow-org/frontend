@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nowIn, zonedParts, zonedToUtc } from "./zoned";
+import { LocalTimeError, nowIn, zonedDayStart, zonedParts, zonedToUtc } from "./zoned";
 
 describe("zoned", () => {
   it("момент UTC — дата и время в зоне профиля, через полночь", () => {
@@ -24,6 +24,21 @@ describe("zoned", () => {
     expect(zonedParts(zonedToUtc("2026-03-29", "12:00", "Europe/Berlin"), "Europe/Berlin")).toEqual(
       { date: "2026-03-29", time: "12:00" },
     );
+  });
+
+  it.each([
+    ["2026-03-29", "02:30", "Europe/Berlin"],
+    ["2026-10-25", "02:30", "Europe/Berlin"],
+    ["2026-03-29", "03:30", "Europe/Helsinki"],
+    ["2026-02-30", "12:00", "Europe/Moscow"],
+  ])("не нормализует недопустимое или неоднозначное время %s %s %s", (date, time, zone) => {
+    expect(() => zonedToUtc(date, time, zone)).toThrow(LocalTimeError);
+  });
+
+  it("границы календарного дня учитывают переход часов", () => {
+    expect(zonedDayStart("2026-03-29", "Europe/Berlin")).toBe("2026-03-28T23:00:00Z");
+    expect(zonedDayStart("2026-03-30", "Europe/Berlin")).toBe("2026-03-29T22:00:00Z");
+    expect(zonedDayStart("2018-11-04", "America/Sao_Paulo")).toBe("2018-11-04T03:00:00Z");
   });
 
   it("сегодня и сейчас — в зоне профиля", () => {

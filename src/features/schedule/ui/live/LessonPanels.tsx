@@ -17,7 +17,7 @@ import { cabinet } from "../../../../shared/cabinet/content/cabinet.ru";
 import { lessonsText } from "../../content/lessons.ru";
 import { formatLongDay } from "../../../../shared/cabinet/model/dates";
 import { MIN_LIVE_DURATION, MAX_LIVE_DURATION } from "../../model/liveLesson";
-import { zonedParts, zonedToUtc } from "../../../../shared/cabinet/model/zoned";
+import { LocalTimeError, zonedParts, zonedToUtc } from "../../../../shared/cabinet/model/zoned";
 import { Button } from "../../../../shared/cabinet/ui/Button";
 import { cx } from "../../../../shared/cabinet/ui/cx";
 import { useNotifier } from "../../../../shared/cabinet/ui/Notifications";
@@ -302,7 +302,7 @@ export function LessonPanels({
 
   const fail = (error: unknown) => {
     const code = lessonsErrorCode(error);
-    notify(describeError(error));
+    notify(error instanceof LocalTimeError ? error.message : describeError(error));
     if (code === "versionConflict" || code === "stateConflict" || code === "precondition")
       onReload();
   };

@@ -16,13 +16,13 @@
     "test": "vitest run",
     "test:run": "vitest run",
     "format:files": "prettier",
-    "e2e": "playwright test",
     "api:generate": "node scripts/openapi/generate.mjs",
     "api:check": "node scripts/openapi/generate.mjs --check"
   },
   "dependencies": {
     "@fontsource/manrope": "5.3.0",
     "@fontsource/unbounded": "5.3.0",
+    "@js-temporal/polyfill": "0.5.1",
     "@phosphor-icons/react": "2.1.10",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -39,7 +39,6 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
