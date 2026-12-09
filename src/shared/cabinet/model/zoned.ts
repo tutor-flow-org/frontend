@@ -1,7 +1,9 @@
 /**
  * Время в часовом поясе профиля (docs/api/lessons.md): API принимает и отдаёт UTC, интерфейс показывает
- * и принимает дату и время в зоне профиля. Без библиотек — через Intl.
+ * и принимает дату и время в зоне профиля.
  */
+
+import { Temporal } from "@js-temporal/polyfill";
 
 export type ZonedParts = { date: string; time: string };
 
@@ -39,13 +41,6 @@ function wallClock(ms: number, timeZone: string) {
   };
 }
 
-/** Смещение зоны в момент ms, в миллисекундах (Новосибирск: +7 ч). */
-function offsetAt(ms: number, timeZone: string): number {
-  const wall = wallClock(ms, timeZone);
-  const asUtc = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute);
-  return asUtc - Math.floor(ms / 60_000) * 60_000;
-}
-
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Момент из API — дата и время на часах зоны. */
@@ -57,15 +52,32 @@ export function zonedParts(iso: string | number, timeZone: string): ZonedParts {
   };
 }
 
-/** Дата и время на часах зоны — момент UTC до минуты, как ждёт API: 2026-11-23T10:00:00Z. */
+/** Пользовательский ввод не должен молча менять местное время. */
+export class LocalTimeError extends Error {
+  constructor() {
+    super("Местное время неоднозначно или не существует. Выберите другое время.");
+    this.name = "LocalTimeError";
+  }
+}
+
 export function zonedToUtc(date: string, time: string, timeZone: string): string {
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  const [hour = 0, minute = 0] = time.split(":").map(Number);
-  const guess = Date.UTC(year, month - 1, day, hour, minute);
-  // Второй проход уточняет смещение рядом с переходом на летнее время.
-  let ms = guess - offsetAt(guess, timeZone);
-  ms = guess - offsetAt(ms, timeZone);
-  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+  try {
+    return Temporal.PlainDateTime.from(`${date}T${time}`, { overflow: "reject" })
+      .toZonedDateTime(timeZone, { disambiguation: "reject" })
+      .toInstant()
+      .toString({ smallestUnit: "second" });
+  } catch (error) {
+    if (error instanceof RangeError) throw new LocalTimeError();
+    throw error;
+  }
+}
+
+/** Начало календарного дня, а не произвольное время, введённое пользователем. */
+export function zonedDayStart(date: string, timeZone: string): string {
+  return Temporal.PlainDate.from(date)
+    .toZonedDateTime(timeZone)
+    .toInstant()
+    .toString({ smallestUnit: "second" });
 }
 
 /** «Сегодня» и «сейчас» на часах зоны профиля. */

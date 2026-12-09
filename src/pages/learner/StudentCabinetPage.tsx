@@ -9,7 +9,7 @@ import {
 import { worksApi, type StudentWork } from "../../features/workshop/api/works";
 import type { OwnLesson } from "../../features/schedule/api/participantSchedule";
 import { addDays } from "../../shared/cabinet/model/dates";
-import { nowIn, zonedParts, zonedToUtc } from "../../shared/cabinet/model/zoned";
+import { nowIn, zonedParts, zonedDayStart } from "../../shared/cabinet/model/zoned";
 import { StudentHomeView } from "../../features/learning/ui/StudentHomeView";
 import { StudentAssignmentsPage } from "./StudentAssignmentsPage";
 import { Button } from "../../shared/cabinet/ui/Button";
@@ -48,8 +48,8 @@ export function StudentCabinetPage({
         listOwnLessons(
           role,
           cards.map((card) => card.id),
-          zonedToUtc(today, "00:00", timezone),
-          zonedToUtc(addDays(today, 8), "00:00", timezone),
+          zonedDayStart(today, timezone),
+          zonedDayStart(addDays(today, 8), timezone),
         ),
         role === "student"
           ? Promise.all(cards.map((card) => worksApi.studentList(card.id))).then((pages) =>

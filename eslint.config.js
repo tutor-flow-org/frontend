@@ -5,7 +5,16 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules"] },
+  {
+    ignores: [
+      "dist",
+      "node_modules",
+      ".artifacts",
+      "coverage",
+      "playwright-report",
+      "test-results",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
@@ -15,8 +24,8 @@ export default tseslint.config(
     rules: { "jsx-a11y/heading-has-content": "off" },
   },
   {
-    // Браузерные сценарии и конфиги выполняются в Node.
-    files: ["tests/**/*.mjs", "scripts/**/*.mjs", "*.config.mjs", "vite/**/*.ts"],
+    // Служебные скрипты и конфиги выполняются в Node.
+    files: ["scripts/**/*.mjs", "*.config.mjs", "vite/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
   {
