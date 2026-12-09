@@ -5,7 +5,6 @@ React, TypeScript и Vite. Веб-приложение включает ленд
 ## Локальный запуск и проверки
 
 ```bash
-cd frontend
 npm ci
 VITE_DEMO=1 npm run dev
 ```
@@ -19,7 +18,7 @@ npm run test:run
 npm run build
 ```
 
-Браузерные сценарии находятся в `../tests/e2e/*.spec.ts`, настройки — в `../tests/e2e/playwright.config.ts`. После сборки фронтенда запустите из корня репозитория `npm --prefix tests/e2e run test:e2e`: Playwright запускает тестовый backend с изолированной PostgreSQL и Vite preview. Общие команды репозитория смотрите в `../scripts/dev.sh --help`.
+Полная локальная проверка: `scripts/check.sh`. Сквозные сценарии и общий тестовый стенд находятся в соседнем ops: `../ops/scripts/check.sh` (запускайте из ops). Playwright использует изолированные PostgreSQL и Vite preview. Демо предназначено только для визуального просмотра; рабочая сборка использует реальные API.
 
 ## Организация кода
 
@@ -30,7 +29,7 @@ npm run build
 - `src/shared/ui/kit`, `src/styles`, `src/content` — компоненты, дизайн-система, стили и русские тексты;
 - `src/config/env.ts` — разделение рабочего режима и демо.
 
-Правила области — [AGENTS.md](AGENTS.md); продуктовые сценарии — [docs/use-cases](../docs/use-cases), бизнес-правила — [docs/modules](../docs/modules), архитектурные решения — [docs/decisions](../docs/decisions).
+Правила области — [AGENTS.md](AGENTS.md); продуктовые сценарии — [docs/use-cases](https://github.com/tutor-flow-org/docs/tree/main/use-cases), бизнес-правила — [docs/modules](https://github.com/tutor-flow-org/docs/tree/main/modules), архитектурные решения — [docs/decisions](https://github.com/tutor-flow-org/docs/tree/main/decisions).
 
 ## Текущая интеграция и недостающие действия
 
