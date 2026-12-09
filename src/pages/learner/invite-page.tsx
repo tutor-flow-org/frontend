@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { navigate } from "../../app/router";
+import { navigate, useHash } from "../../app/router";
 import { routes } from "../../config/routes";
 import { authApi } from "../../features/identity/auth/api";
 import { SignupWizard } from "../../features/identity/signup/ui/signup-wizard";
@@ -14,7 +14,7 @@ import { formatInstant } from "../../shared/dates/instant";
 import { Button } from "../../shared/cabinet/ui/button";
 import { Heading, Panel } from "../../features/learner/learner-frame";
 import { learner } from "../../features/learner/learner.ru";
-import type { AccountState } from "../../features/learner/use-account";
+import type { AccountState } from "../../features/identity/auth/use-account";
 
 const text = learner.invite;
 type Preview =
@@ -58,13 +58,13 @@ function InvitationPage({
   const [error, setError] = useState("");
   useEffect(() => {
     if (!token) return;
-    let active = true;
-    studentsApi.preview(token, role).then(
-      (value) => active && setPreview({ kind: "ready", value }),
-      () => active && setPreview({ kind: "unavailable" }),
+    const controller = new AbortController();
+    studentsApi.preview(token, role, controller.signal).then(
+      (value) => !controller.signal.aborted && setPreview({ kind: "ready", value }),
+      () => !controller.signal.aborted && setPreview({ kind: "unavailable" }),
     );
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [token, role]);
 
@@ -164,8 +164,10 @@ function InvitationPage({
 }
 
 export function InvitePage(props: { account: AccountState; reload: () => Promise<void> }) {
-  return <InvitationPage {...props} cabinetRole="student" />;
+  const hash = useHash();
+  return <InvitationPage key={hash} {...props} cabinetRole="student" />;
 }
 export function ParentInvitePage(props: { account: AccountState; reload: () => Promise<void> }) {
-  return <InvitationPage {...props} cabinetRole="parent" />;
+  const hash = useHash();
+  return <InvitationPage key={hash} {...props} cabinetRole="parent" />;
 }

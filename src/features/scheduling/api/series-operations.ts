@@ -46,9 +46,9 @@ export type SeriesCommand =
   | { kind: "pause"; input: PauseInput };
 
 export const seriesOperationsApi = {
-  get: (id: string) =>
+  get: (id: string, signal?: AbortSignal) =>
     readResponse(
-      api.GET("/api/v1/lesson-series/{series_id}", { params: { path: { series_id: id } } }),
+      api.GET("/api/v1/lesson-series/{series_id}", { params: { path: { series_id: id } }, signal }),
     ),
   execute: (id: string, command: SeriesCommand, preview: boolean, allowConfirmed = false) => {
     const allow_confirmed = !preview && allowConfirmed;

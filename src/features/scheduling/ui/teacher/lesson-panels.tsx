@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   lessonRequestsApi,
   type AbsenceNotice,
@@ -21,6 +21,8 @@ import { LocalTimeError, zonedParts, zonedToUtc } from "../../../../shared/dates
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { cx } from "../../../../shared/cabinet/ui/cx";
 import { useNotifier } from "../../../../shared/cabinet/ui/notifications";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { SeriesOperations } from "./series-operations";
 
@@ -270,35 +272,22 @@ export function LessonPanels({
   onPanelChange: setPanel,
 }: Props) {
   const { notify } = useNotifier();
-  const [requests, setRequests] = useState<RescheduleRequest[]>([]);
-  const [history, setHistory] = useState<LessonChange[]>([]);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [loadError, setLoadError] = useState("");
-  const load = useCallback(() => setReloadKey((key) => key + 1), []);
-
-  useEffect(() => {
-    let alive = true;
-    void Promise.all([
-      lessonRequestsApi.requests("teacher", lesson.id),
-      lessonsApi.history(lesson.id),
-    ]).then(
-      ([nextRequests, nextHistory]) => {
-        if (!alive) return;
-        setRequests(nextRequests);
-        setHistory(nextHistory);
-        setLoadError("");
-      },
-      (error) => {
-        if (!alive) return;
-        setRequests([]);
-        setHistory([]);
-        setLoadError(describeError(error));
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [lesson.id, lesson.seriesId, lesson.version, reloadKey]);
+  const cache = useSessionCache();
+  const requestKey = keys.teacherRequests(lesson.id);
+  const historyKey = keys.lessonHistory(lesson.id);
+  const requestsQuery = useSessionQuery(requestKey, (signal) =>
+    lessonRequestsApi.requests("teacher", lesson.id, signal),
+  );
+  const historyQuery = useSessionQuery(historyKey, (signal) =>
+    lessonsApi.history(lesson.id, signal),
+  );
+  const requests = requestsQuery.data ?? [];
+  const history = historyQuery.data ?? [];
+  const failure = requestsQuery.error ?? historyQuery.error;
+  const loadError = failure ? describeError(failure) : "";
+  const load = () => {
+    void cache.invalidate(requestKey, historyKey);
+  };
 
   const fail = (error: unknown) => {
     const code = lessonsErrorCode(error);
@@ -405,6 +394,8 @@ export function LessonPanels({
           <p role="alert">{loadError}</p>
           <Button onClick={load}>Повторить загрузку</Button>
         </Section>
+      ) : requestsQuery.isPending || historyQuery.isPending ? (
+        <p role="status">Загружаем историю и запросы…</p>
       ) : (
         <>
           <RequestsList

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   teacherAvailability as api,
   publicationInput,
@@ -8,6 +8,8 @@ import {
 } from "../../api/teacher-availability";
 import { studentsApi, type TeacherCard } from "../../../students/api/students";
 import { groupsApi, rubPrice, type Group } from "../../../groups/api/groups";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { zonedParts, zonedToUtc } from "../../../../shared/dates/zoned";
 import { Button } from "../../../../shared/cabinet/ui/button";
@@ -335,39 +337,28 @@ function Editor({
   );
 }
 
-export function TeacherAvailability({
-  timezone,
-  onChanged,
-}: {
-  timezone: string;
-  onChanged?: () => void;
-}) {
-  const [data, setData] = useState<{
-    publications: Publication[];
-    bookings: Booking[];
-    cards: TeacherCard[];
-    groups: Group[];
-  } | null>(null);
+export function TeacherAvailability({ timezone }: { timezone: string }) {
+  const cache = useSessionCache();
+  const publications = useSessionQuery(keys.publications, api.list);
+  const bookings = useSessionQuery(keys.bookings, api.bookings);
+  const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
+  const groups = useSessionQuery(keys.groupList, groupsApi.list);
+  const data =
+    publications.data && bookings.data && cards.data && groups.data
+      ? {
+          publications: publications.data,
+          bookings: bookings.data,
+          cards: cards.data,
+          groups: groups.data,
+        }
+      : null;
   const [editor, setEditor] = useState<Publication | "new" | null>(null);
   const [remove, setRemove] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    Promise.all([api.list(), api.bookings(), studentsApi.cards(), groupsApi.list()]).then(
-      ([publications, bookings, cards, groups]) => {
-        if (active) setData({ publications, bookings, cards, groups });
-      },
-      (caught) => {
-        if (active) setError(describeError(caught));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
+  const failure = publications.error ?? bookings.error ?? cards.error ?? groups.error;
+  const error = commandError || (failure ? describeError(failure) : "");
   const run = async (operation: () => Promise<unknown>, success: string) => {
     if (busy) return;
     setBusy(true);
@@ -378,8 +369,7 @@ export function TeacherAvailability({
       setMessage(success);
       setEditor(null);
       setRemove(null);
-      setAttempt((value) => value + 1);
-      onChanged?.();
+      await cache.invalidate(keys.schedule, keys.learner);
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -398,7 +388,7 @@ export function TeacherAvailability({
             onClick={() => {
               setError("");
               setEditor(null);
-              setAttempt((value) => value + 1);
+              void cache.invalidate(keys.schedule, keys.teacherCards, keys.groups);
             }}
           >
             Обновить данные

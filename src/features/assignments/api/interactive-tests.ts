@@ -21,17 +21,20 @@ export type TestPreview = Schema<"TestPreview">;
 export type InteractiveTest = Schema<"TestView">;
 
 export const interactiveTestsApi = {
-  list: (query = "") =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/assignment-tests", {
-          params: { query: { ...page, ...{ q: query.trim() || undefined } } },
-        }),
-      ),
+  list: (query = "", signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/assignment-tests", {
+            signal,
+            params: { query: { ...page, ...{ q: query.trim() || undefined } } },
+          }),
+        ),
+      signal,
     ),
-  get: (id: string) =>
+  get: (id: string, signal?: AbortSignal) =>
     readResponse(
-      api.GET("/api/v1/assignment-tests/{test_id}", { params: { path: { test_id: id } } }),
+      api.GET("/api/v1/assignment-tests/{test_id}", { signal, params: { path: { test_id: id } } }),
     ),
   create: (input: TestInput) => readResponse(api.POST("/api/v1/assignment-tests", { body: input })),
   update: (id: string, input: TestInput) =>
@@ -49,9 +52,12 @@ export const interactiveTestsApi = {
     readResponse(
       api.DELETE("/api/v1/assignment-tests/{test_id}", { params: { path: { test_id: id } } }),
     ),
-  preview: (id: string) =>
+  preview: (id: string, signal?: AbortSignal) =>
     readResponse(
-      api.GET("/api/v1/assignment-tests/{test_id}/preview", { params: { path: { test_id: id } } }),
+      api.GET("/api/v1/assignment-tests/{test_id}/preview", {
+        signal,
+        params: { path: { test_id: id } },
+      }),
     ),
   saveItemToBank: (id: string, itemId: string, metadata: BankMetadata = {}) =>
     readResponse(
@@ -60,13 +66,16 @@ export const interactiveTestsApi = {
         body: metadata,
       }),
     ),
-  listQuestions: (query = "") =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/assignment-questions", {
-          params: { query: { ...page, ...{ q: query.trim() || undefined } } },
-        }),
-      ),
+  listQuestions: (query = "", signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/assignment-questions", {
+            signal,
+            params: { query: { ...page, ...{ q: query.trim() || undefined } } },
+          }),
+        ),
+      signal,
     ),
   createQuestion: (input: QuestionSpec & BankMetadata) =>
     readResponse(api.POST("/api/v1/assignment-questions", { body: input })),

@@ -1,24 +1,23 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { authApi, type Profile } from "../../features/identity/auth/api";
+import { useState, type FormEvent } from "react";
+import { authApi } from "../../features/identity/auth/api";
 import { describeError } from "../../shared/api/client";
-import { useSession } from "../../shared/cabinet/session/session-context";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { Button } from "../../shared/cabinet/ui/button";
 import { env } from "../../config/env";
 import { TeachingSettingsSection } from "../../features/identity/settings/ui/teaching-settings-section";
 const field = "grid gap-2 text-sm font-bold";
 const input = "w-full rounded-xl border bg-card px-3 py-2 text-sm";
 export function SettingsPage() {
-  const session = useSession();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const cache = useSessionCache();
+  const profileQuery = useSessionQuery(keys.profile, authApi.profile);
+  const profile = profileQuery.data;
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [status, setStatus] = useState("");
-  const load = () =>
-    authApi.profile().then(setProfile, () => setError("Не удалось загрузить профиль."));
-  useEffect(() => {
-    void load();
-  }, []);
+  const error = commandError || (profileQuery.isError ? "Не удалось загрузить профиль." : "");
+  const load = () => profileQuery.refetch();
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
@@ -33,8 +32,7 @@ export function SettingsPage() {
         ...(timezone !== profile?.timezone ? { timezone } : {}),
       };
       const next = await authApi.updateProfile(change);
-      setProfile(next);
-      session.updateProfile?.(next);
+      await cache.set(keys.profile, next);
       setEditing(false);
       setStatus("Профиль сохранён.");
     } catch (reason) {

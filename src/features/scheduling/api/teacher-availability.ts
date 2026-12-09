@@ -96,10 +96,12 @@ export function publicationInput(value: PublicationInput): PublicationInput {
   };
 }
 export const teacherAvailability = {
-  list: async () =>
+  list: async (signal?: AbortSignal) =>
     (
-      await allPages((page) =>
-        readResponse(api.GET("/api/v1/availability", { params: { query: page } })),
+      await allPages(
+        (page) =>
+          readResponse(api.GET("/api/v1/availability", { params: { query: page }, signal })),
+        signal,
       )
     ).map(toPublication),
   create: (input: PublicationInput) =>
@@ -123,8 +125,11 @@ export const teacherAvailability = {
         },
       }),
     ),
-  bookings: () =>
-    allPages((page) => readResponse(api.GET("/api/v1/bookings", { params: { query: page } }))),
+  bookings: (signal?: AbortSignal) =>
+    allPages(
+      (page) => readResponse(api.GET("/api/v1/bookings", { params: { query: page }, signal })),
+      signal,
+    ),
   decide: (bookingId: string, state: "accepted" | "rejected") =>
     readResponse(
       api.POST("/api/v1/bookings/{booking_id}/decision", {

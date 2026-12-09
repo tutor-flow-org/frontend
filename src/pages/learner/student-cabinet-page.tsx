@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { useSearch } from "../../app/router";
 import { studentRoutes } from "../../config/routes";
-import {
-  studentsApi,
-  type CabinetCard,
-  type CabinetRole,
-} from "../../features/students/api/students";
-import { worksApi, type StudentWork } from "../../features/assignments/api/works";
-import type { OwnLesson } from "../../features/scheduling/api/participant-schedule";
+import { studentsApi, type CabinetRole } from "../../features/students/api/students";
+import { worksApi } from "../../features/assignments/api/works";
 import { addDays } from "../../shared/dates/dates";
 import { nowIn, zonedParts, zonedDayStart } from "../../shared/dates/zoned";
 import { StudentHomeView } from "../../features/learning/ui/student-home-view";
@@ -18,9 +15,6 @@ import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { listOwnLessons } from "../../features/learner/learner-schedule";
 import { MyCardsPage } from "./my-cards-page";
 import { LearnerSectionPage } from "./learner-section-page";
-
-type Data = { cards: CabinetCard[]; lessons: OwnLesson[]; works: StudentWork[] };
-type State = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; data: Data };
 
 export function StudentCabinetPage({
   pathname,
@@ -34,48 +28,55 @@ export function StudentCabinetPage({
   timezone: string;
 }) {
   const [nowMs] = useState(() => Date.now());
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
   const search = useSearch();
   const { today } = nowIn(timezone);
-  useEffect(() => {
-    let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ kind: "loading" });
-    void (async () => {
-      const cards = await studentsApi.myCards(role);
-      const [lessons, works] = await Promise.all([
-        listOwnLessons(
-          role,
-          cards.map((card) => card.id),
-          zonedDayStart(today, timezone),
-          zonedDayStart(addDays(today, 8), timezone),
-        ),
-        role === "student"
-          ? Promise.all(cards.map((card) => worksApi.studentList(card.id))).then((pages) =>
-              pages.flat(),
-            )
-          : Promise.resolve([]),
-      ]);
-      if (active) setState({ kind: "ready", data: { cards, lessons, works } });
-    })().catch(() => {
-      if (active) setState({ kind: "failed" });
-    });
-    return () => {
-      active = false;
-    };
-  }, [role, timezone, today, attempt]);
+  const cardsQuery = useSessionQuery(keys.learnerCards(role), (signal) =>
+    studentsApi.myCards(role, signal),
+  );
+  const cardIds = (cardsQuery.data ?? []).map((card) => card.id);
+  const from = zonedDayStart(today, timezone);
+  const to = zonedDayStart(addDays(today, 8), timezone);
+  const lessonsQuery = useSessionQuery(
+    keys.ownLessons(role, cardIds, from, to),
+    (signal) => listOwnLessons(role, cardIds, from, to, signal),
+    !!cardsQuery.data,
+  );
+  const worksQuery = useSessionQuery(
+    keys.learnerWorks(role, cardIds),
+    (signal) =>
+      role === "student"
+        ? Promise.all(cardIds.map((id) => worksApi.studentList(id, signal))).then((pages) =>
+            pages.flat(),
+          )
+        : Promise.resolve([]),
+    !!cardsQuery.data,
+  );
 
-  if (state.kind === "loading") return <StatusPanel tone="loading" title="Загружаем кабинет…" />;
-  if (state.kind === "failed")
+  if (cardsQuery.isError || lessonsQuery.isError || worksQuery.isError)
     return (
       <StatusPanel
         tone="error"
         title="Не удалось загрузить страницу"
-        action={<Button onClick={() => setAttempt((value) => value + 1)}>Повторить</Button>}
+        action={
+          <Button
+            onClick={() => {
+              void cardsQuery.refetch();
+              if (cardsQuery.data) {
+                void lessonsQuery.refetch();
+                void worksQuery.refetch();
+              }
+            }}
+          >
+            Повторить
+          </Button>
+        }
       />
     );
-  const { cards, lessons, works } = state.data;
+  if (!cardsQuery.data || !lessonsQuery.data || !worksQuery.data)
+    return <StatusPanel tone="loading" title="Загружаем кабинет…" />;
+  const { data: cards } = cardsQuery;
+  const { data: lessons } = lessonsQuery;
+  const { data: works } = worksQuery;
   if (new URLSearchParams(search).has("card"))
     return <MyCardsPage cabinetRole={role} timezone={timezone} />;
   if (pathname === studentRoutes.tasks)

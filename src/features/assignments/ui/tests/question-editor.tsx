@@ -12,7 +12,7 @@ import {
   toggleCorrect,
 } from "./model";
 
-import { inputClass, labelClass } from "./field-styles";
+import { inputClass, labelClass } from "../field-styles";
 
 export function QuestionEditor({
   spec,

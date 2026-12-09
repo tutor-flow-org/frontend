@@ -8,7 +8,7 @@ import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { cx } from "../../shared/cabinet/ui/cx";
 import layout from "../../shared/cabinet/layout/layout.module.css";
 import { learner } from "./learner.ru";
-import type { Account } from "./use-account";
+import type { Account } from "../identity/auth/use-account";
 import { availableCabinets, isCabinetActive } from "../../shared/cabinet/navigation";
 import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
 

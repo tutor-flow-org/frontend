@@ -128,10 +128,11 @@ export const studentsApi = {
         params: { path: { card_id: id } },
       }),
     ),
-  adultInvitations: async (id: string) =>
+  adultInvitations: async (id: string, signal?: AbortSignal) =>
     (
       await readResponse(
         api.GET("/api/v1/students/cards/{card_id}/adult-invitations", {
+          signal,
           params: { path: { card_id: id } },
         }),
       )
@@ -146,10 +147,13 @@ export const studentsApi = {
         params: { path: { card_id: cardId, invitation_id: id } },
       }),
     ),
-  parentAccess: async (id: string) =>
+  parentAccess: async (id: string, signal?: AbortSignal) =>
     (
       await readResponse(
-        api.GET("/api/v1/students/cards/{card_id}/adults", { params: { path: { card_id: id } } }),
+        api.GET("/api/v1/students/cards/{card_id}/adults", {
+          signal,
+          params: { path: { card_id: id } },
+        }),
       )
     ).map((view): ParentAccess => ({ id: view.account_id, parentName: view.display_name })),
   revokeParentAccess: (cardId: string, id: string) =>
@@ -158,13 +162,13 @@ export const studentsApi = {
         params: { path: { card_id: cardId, account_id: id } },
       }),
     ),
-  preview: (token: string, role: CabinetRole) =>
+  preview: (token: string, role: CabinetRole, signal?: AbortSignal) =>
     readResponse(
       api.POST(
         role === "parent"
           ? "/api/v1/adult-invitations/preview"
           : "/api/v1/student-invitations/preview",
-        { body: { token } },
+        { body: { token }, signal },
       ),
     ),
   accept: async (token: string, role: CabinetRole) => {

@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, Plus, Trash2, Users } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   groupsApi,
   rubPrice,
@@ -7,6 +7,8 @@ import {
   type GroupMember,
 } from "../../features/groups/api/groups";
 import { studentsApi, type TeacherCard } from "../../features/students/api/students";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { describeError } from "../../shared/api/client";
 import { Button } from "../../shared/cabinet/ui/button";
 
@@ -76,53 +78,41 @@ function MemberPriceEditor({
 function GroupEditor({
   initial,
   cards,
-  onChanged,
   onDeleted,
   onClose,
 }: {
   initial: Group;
   cards: TeacherCard[];
-  onChanged: (group: Group) => void;
   onDeleted: () => void;
   onClose: () => void;
 }) {
-  const [group, setGroup] = useState(initial);
+  const cache = useSessionCache();
+  const groupQuery = useSessionQuery(keys.group(initial.id), (signal) =>
+    groupsApi.get(initial.id, signal),
+  );
+  const membersQuery = useSessionQuery(keys.groupMembers(initial.id), (signal) =>
+    groupsApi.members(initial.id, signal),
+  );
+  const group = groupQuery.data ?? initial;
+  const members = membersQuery.data ?? [];
+  const loading = groupQuery.isPending || membersQuery.isPending;
   const [name, setName] = useState(initial.name);
   const [notes, setNotes] = useState(initial.notes ?? "");
-  const [members, setMembers] = useState<GroupMember[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [cardId, setCardId] = useState("");
   const [amount, setAmount] = useState("0");
-  const apply = useCallback(
-    (value: Group) => {
-      setGroup(value);
-      onChanged(value);
-    },
-    [onChanged],
-  );
-  const load = useCallback(async () => {
-    setLoading(true);
+  const queryError = groupQuery.error ?? membersQuery.error;
+  const error = commandError ?? (queryError ? describeError(queryError) : null);
+  const load = async () => {
     setError(null);
-    try {
-      const [value, rows] = await Promise.all([
-        groupsApi.get(initial.id),
-        groupsApi.members(initial.id),
-      ]);
-      apply(value);
-      setMembers(rows);
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, [initial.id, apply]);
-  useEffect(() => {
-    // Список состава приходит с сервера.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    await cache.invalidate(keys.group(initial.id));
+  };
+  const refreshGroup = () => cache.invalidate(keys.groups, keys.schedule, keys.works, keys.learner);
+  const apply = async (value: Group) => {
+    await cache.set(keys.group(value.id), value);
+    await refreshGroup();
+  };
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -134,7 +124,6 @@ function GroupEditor({
       setBusy(false);
     }
   };
-  const refreshGroup = async () => apply(await groupsApi.get(group.id));
   const available = cards.filter(
     (card) => card.status === "active" && !members.some((member) => member.card_id === card.id),
   );
@@ -143,8 +132,7 @@ function GroupEditor({
     event.preventDefault();
     if (!price || !available.some((card) => card.id === cardId)) return;
     void run(async () => {
-      const member = await groupsApi.addMember(group.id, cardId, price);
-      setMembers((previous) => [...previous, member]);
+      await groupsApi.addMember(group.id, cardId, price);
       setCardId("");
       setAmount("0");
       await refreshGroup();
@@ -242,15 +230,10 @@ function GroupEditor({
                 busy={busy}
                 onSave={(value) =>
                   run(async () => {
-                    const changed = await groupsApi.updateMember(group.id, member.card_id, {
+                    await groupsApi.updateMember(group.id, member.card_id, {
                       amount: value,
                       currency: "RUB",
                     });
-                    setMembers((previous) =>
-                      previous.map((row) =>
-                        row.card_id === changed.card_id ? { ...row, price: changed.price } : row,
-                      ),
-                    );
                     await refreshGroup();
                   })
                 }
@@ -258,9 +241,6 @@ function GroupEditor({
                   if (window.confirm(`Исключить «${member.name}» из группы?`))
                     void run(async () => {
                       await groupsApi.removeMember(group.id, member.card_id);
-                      setMembers((previous) =>
-                        previous.filter((row) => row.card_id !== member.card_id),
-                      );
                       await refreshGroup();
                     });
                 }}
@@ -336,7 +316,7 @@ function GroupEditor({
             void run(async () => {
               if (!group.archived && !window.confirm("Архивировать группу? Состав сохранится."))
                 return;
-              apply(
+              await apply(
                 await (group.archived ? groupsApi.restore(group.id) : groupsApi.archive(group.id)),
               );
             })
@@ -354,6 +334,7 @@ function GroupEditor({
               void run(async () => {
                 await groupsApi.remove(group.id);
                 onDeleted();
+                await refreshGroup();
               });
           }}
         >
@@ -365,39 +346,25 @@ function GroupEditor({
 }
 
 export function GroupsPage() {
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [cards, setCards] = useState<TeacherCard[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cache = useSessionCache();
+  const groupsQuery = useSessionQuery(keys.groupList, groupsApi.list);
+  const cardsQuery = useSessionQuery(keys.teacherCards, studentsApi.cards);
+  const groups = groupsQuery.data ?? [];
+  const cards = cardsQuery.data ?? [];
+  const loading = groupsQuery.isPending || cardsQuery.isPending;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<Group | null>(null);
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const queryError = groupsQuery.error ?? cardsQuery.error;
+  const error = commandError ?? (queryError ? describeError(queryError) : null);
+  const refresh = async () => {
     setError(null);
-    try {
-      const [rows, students] = await Promise.all([groupsApi.list(), studentsApi.cards()]);
-      setGroups(rows);
-      setCards(students);
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    // Внешний источник данных.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh();
-  }, [refresh]);
-  const onChanged = useCallback(
-    (group: Group) =>
-      setGroups((previous) => previous.map((row) => (row.id === group.id ? group : row))),
-    [],
-  );
+    await cache.invalidate(keys.groups, keys.teacherCards);
+  };
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !name.trim()) return;
@@ -405,7 +372,7 @@ export function GroupsPage() {
     setError(null);
     try {
       const group = await groupsApi.create({ name: name.trim(), notes: null });
-      setGroups((previous) => [group, ...previous]);
+      await cache.invalidate(keys.groups);
       setEditing(group);
       setCreating(false);
       setName("");
@@ -470,13 +437,11 @@ export function GroupsPage() {
           key={editing.id}
           initial={editing}
           cards={cards}
-          onChanged={onChanged}
           onClose={() => {
             setEditing(null);
             void refresh();
           }}
           onDeleted={() => {
-            setGroups((previous) => previous.filter((group) => group.id !== editing.id));
             setEditing(null);
           }}
         />

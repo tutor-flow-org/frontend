@@ -1,6 +1,5 @@
-import { useSessionQuery } from "../../../../shared/api/query";
-import { useQueryClient } from "@tanstack/react-query";
-import { apiContextEpoch } from "../../../../shared/api/client";
+import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { studentsApi, type TeacherCard } from "../../api/students";
 
 export type TeacherStudents = { active: TeacherCard[]; archived: TeacherCard[] };
@@ -17,29 +16,28 @@ export function placeCard(data: TeacherStudents, card: TeacherCard): TeacherStud
 }
 
 export function useTeacherStudents() {
-  const client = useQueryClient();
-  const key = ["teacher", "students"] as const;
-  const epoch = apiContextEpoch();
-  const query = useSessionQuery(key, async (signal) => {
-    const cards = await studentsApi.cards(signal);
-    return {
-      active: cards.filter((card) => card.status === "active"),
-      archived: cards.filter((card) => card.status === "archived"),
-    };
+  const cache = useSessionCache();
+  const query = useSessionQuery(keys.teacherCards, studentsApi.cards);
+  const split = (cards: TeacherCard[]): TeacherStudents => ({
+    active: cards.filter((card) => card.status === "active"),
+    archived: cards.filter((card) => card.status === "archived"),
   });
-  const state: State = query.data
-    ? { kind: "ready", data: query.data }
-    : query.isError
-      ? { kind: "failed" }
+  const state: State = query.isError
+    ? { kind: "failed" }
+    : query.data
+      ? { kind: "ready", data: split(query.data) }
       : { kind: "loading" };
   const reload = async () => {
     await query.refetch();
   };
-  const update = (change: (data: TeacherStudents) => TeacherStudents) => {
-    if (epoch !== apiContextEpoch()) return;
-    client.setQueryData<TeacherStudents>(["session", epoch, ...key], (data) =>
-      data ? change(data) : data,
-    );
+  const update = async (change: (data: TeacherStudents) => TeacherStudents) => {
+    await cache.set<TeacherCard[]>(keys.teacherCards, (cards) => {
+      if (!cards) return cards;
+      const next = change(split(cards));
+      return [...next.active, ...next.archived];
+    });
+    // Cards are used by scheduling, groups and work assignment.
+    await cache.invalidate(keys.teacherCards, keys.schedule, keys.groups, keys.works, keys.learner);
   };
   return { state, reload, retry: () => void reload(), update };
 }

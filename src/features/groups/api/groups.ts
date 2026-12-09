@@ -18,16 +18,21 @@ export function rubPrice(value: string): GroupPrice | null {
 }
 
 export const groupsApi = {
-  list: () =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/groups", {
-          params: { query: { ...page, ...{ include_archived: true } } },
-        }),
-      ),
+  list: (signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/groups", {
+            signal,
+            params: { query: { ...page, ...{ include_archived: true } } },
+          }),
+        ),
+      signal,
     ),
-  get: (id: string) =>
-    readResponse(api.GET("/api/v1/groups/{group_id}", { params: { path: { group_id: id } } })),
+  get: (id: string, signal?: AbortSignal) =>
+    readResponse(
+      api.GET("/api/v1/groups/{group_id}", { signal, params: { path: { group_id: id } } }),
+    ),
   create: (input: GroupInput) => readResponse(api.POST("/api/v1/groups", { body: input })),
   update: (id: string, input: Partial<GroupInput>) =>
     readResponse(
@@ -43,13 +48,16 @@ export const groupsApi = {
     ),
   remove: (id: string) =>
     readResponse(api.DELETE("/api/v1/groups/{group_id}", { params: { path: { group_id: id } } })),
-  members: (id: string) =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/groups/{group_id}/members", {
-          params: { path: { group_id: id }, query: page },
-        }),
-      ),
+  members: (id: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/groups/{group_id}/members", {
+            signal,
+            params: { path: { group_id: id }, query: page },
+          }),
+        ),
+      signal,
     ),
   addMember: (id: string, cardId: string, price: GroupPrice) =>
     readResponse(

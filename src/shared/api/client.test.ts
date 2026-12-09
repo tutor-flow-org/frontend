@@ -1,7 +1,16 @@
 import { LocalTimeError } from "../dates/local-time-error";
 import { testFetch } from "./test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, clearApiContext, describeError, api, readResponse, allPages } from "./client";
+import {
+  ApiError,
+  apiContextEpoch,
+  apiSessionInvalid,
+  clearApiContext,
+  describeError,
+  api,
+  readResponse,
+  allPages,
+} from "./client";
 
 type Call = { url: string; init: RequestInit };
 
@@ -316,4 +325,42 @@ it("останавливает циклический курсор страни�
     allPages((query) => readResponse(api.GET("/api/v1/students/cards", { params: { query } }))),
   ).rejects.toMatchObject({ code: "invalid_cursor" });
   expect(calls).toHaveLength(3);
+});
+
+it("публичная ошибка входа не уничтожает существующую сессию", async () => {
+  const epoch = apiContextEpoch();
+  responses.push(problem(401, "invalid_credentials"));
+  await expect(
+    readResponse(
+      api.POST("/api/v1/auth/login", {
+        body: {
+          login_contact: { type: "email", value: "teacher@example.test" },
+          password: "example",
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_credentials" });
+  expect(apiContextEpoch()).toBe(epoch);
+  expect(apiSessionInvalid()).toBe(false);
+});
+
+it("отменённый публичный preview не возвращает данные прежнего токена", async () => {
+  let finish!: (response: Response) => void;
+  vi.stubGlobal(
+    "fetch",
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const controller = new AbortController();
+  const pending = readResponse(
+    api.POST("/api/v1/student-invitations/preview", {
+      body: { token: "old-token" },
+      signal: controller.signal,
+    }),
+  );
+  controller.abort();
+  finish(json({ teacher_name: "Old" }));
+  await expect(pending).rejects.toMatchObject({ name: "AbortError" });
 });

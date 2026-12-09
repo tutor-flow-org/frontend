@@ -1,14 +1,12 @@
 import { teacherRoutes } from "../../config/routes";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
-import { useCallback, useEffect, useState } from "react";
-import {
-  worksApi,
-  type TeacherWork,
-  type WorkDetail,
-  type WorkInput,
-} from "../../features/assignments/api/works";
+import { useState } from "react";
+import { worksApi, type WorkInput } from "../../features/assignments/api/works";
+import { interactiveTestsApi } from "../../features/assignments/api/interactive-tests";
 import { assignmentsApi } from "../../features/assignments/api/assignments";
 import { studentsApi } from "../../features/students/api/students";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { describeError } from "../../shared/api/client";
 import { useSession } from "../../shared/cabinet/session/session-context";
 import { Button } from "../../shared/cabinet/ui/button";
@@ -24,47 +22,53 @@ import { localTime, workStatus } from "../../features/assignments/ui/works/model
 export function WorksPage() {
   const [now] = useState(() => Date.now());
   const { timezone: zone } = useSession();
-  const [choices, setChoices] = useState<WorkChoices | null>(null);
-  const [rows, setRows] = useState<TeacherWork[] | null>(null);
-  const [detail, setDetail] = useState<WorkDetail | null>(null);
-  const [batch, setBatch] = useState<TeacherWork[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [revision, setRevision] = useState(0);
 
-  const load = useCallback(async () => {
-    const [materials, tests, cards, groups, works] = await Promise.all([
-      assignmentsApi.list(),
-      worksApi.tests(),
-      studentsApi.cards(),
-      worksApi.groups(),
-      worksApi.list(),
-    ]);
-    setChoices({ materials, tests, cards, groups });
-    setRows(works);
-    return works;
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load().catch((caught) => {
-      if (alive) setError(describeError(caught));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [load, attempt]);
+  const cache = useSessionCache();
+  const materials = useSessionQuery(keys.materialList(), (signal) =>
+    assignmentsApi.list("", "", signal),
+  );
+  const tests = useSessionQuery(keys.testList(), (signal) => interactiveTestsApi.list("", signal));
+  const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
+  const groups = useSessionQuery(keys.workGroups, worksApi.groups);
+  const works = useSessionQuery(keys.workList(), (signal) => worksApi.list({}, signal));
+  const rows = works.data;
+  const choices: WorkChoices | null =
+    materials.data && tests.data && cards.data && groups.data
+      ? { materials: materials.data, tests: tests.data, cards: cards.data, groups: groups.data }
+      : null;
+  const detailQuery = useSessionQuery(
+    keys.work(selectedId ?? ""),
+    (signal) => worksApi.detail(selectedId ?? "", signal),
+    selectedId !== null,
+  );
+  const detail = selectedId ? detailQuery.data : undefined;
+  const batchId = detail?.batch_id;
+  const batchQuery = useSessionQuery(
+    keys.workBatch(batchId ?? ""),
+    (signal) => worksApi.list({ batch_id: batchId }, signal),
+    !!batchId,
+  );
+  const batch = batchId ? batchQuery.data : undefined;
+  const detailsPending =
+    selectedId !== null && (detailQuery.isPending || (!!batchId && batchQuery.isPending));
+  const queryError =
+    materials.error ??
+    tests.error ??
+    cards.error ??
+    groups.error ??
+    works.error ??
+    (selectedId ? detailQuery.error : null) ??
+    (batchId ? batchQuery.error : null);
+  const error = commandError || (queryError ? describeError(queryError) : "");
+  const retry = () =>
+    cache.invalidate(keys.materials, keys.tests, keys.teacherCards, keys.groups, keys.works);
 
-  const open = async (id: string) => {
-    const next = await worksApi.detail(id);
-    const siblings = await worksApi.list({ batch_id: next.batch_id });
-    setDetail(next);
-    setBatch(siblings);
-    setRevision((n) => n + 1);
-  };
   const run = async (operation: () => Promise<void>) => {
     if (busy) return false;
     setBusy(true);
@@ -84,11 +88,7 @@ export function WorksPage() {
     run(async () => {
       const result = await worksApi.create(input);
       setMessage(`Назначено: ${result.works.length}`);
-      try {
-        await load();
-      } catch (caught) {
-        setError(describeError(caught));
-      }
+      await cache.invalidate(keys.works, keys.learner);
     });
   const change = async (
     operation: () => Promise<{
@@ -103,9 +103,9 @@ export function WorksPage() {
       setMessage(
         `Изменено: ${result.changed?.length ?? 0}; удалено: ${result.deleted?.length ?? 0}; отменено: ${result.cancelled?.length ?? 0}; без изменений: ${result.unchanged.length}.`,
       );
-      const next = await load();
-      if (detail && next.some((item) => item.id === detail.id)) await open(detail.id);
-      else setDetail(null);
+      if (selectedId && result.deleted?.includes(selectedId)) setSelectedId(null);
+      await cache.invalidate(keys.works, keys.learner);
+      setRevision((n) => n + 1);
     });
   };
   return (
@@ -124,7 +124,7 @@ export function WorksPage() {
               disabled={busy}
               onClick={() => {
                 setError("");
-                setAttempt((n) => n + 1);
+                void retry();
               }}
             >
               Повторить загрузку
@@ -171,7 +171,13 @@ export function WorksPage() {
                       Срок: {localTime(item.due_at, zone) || "без срока"}
                     </span>
                     <div>
-                      <Button disabled={busy} onClick={() => void run(() => open(item.id))}>
+                      <Button
+                        disabled={busy}
+                        onClick={() => {
+                          setError("");
+                          setSelectedId(item.id);
+                        }}
+                      >
                         Открыть работу
                       </Button>
                     </div>
@@ -179,7 +185,8 @@ export function WorksPage() {
                 ))}
             </ul>
           </section>
-          {detail && (
+          {detailsPending && <p role="status">Загружаем работу…</p>}
+          {detail && batch && (
             <WorkDetailPanel
               key={`${detail.id}:${revision}`}
               detail={detail}
@@ -187,7 +194,7 @@ export function WorksPage() {
               choices={choices}
               zone={zone}
               busy={busy}
-              onClose={() => setDetail(null)}
+              onClose={() => setSelectedId(null)}
               onChange={change}
             />
           )}

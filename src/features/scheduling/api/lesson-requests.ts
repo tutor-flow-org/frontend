@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, api, readResponse } from "../../../shared/api/client";
+import { ApiError, allPages, api, readResponse } from "../../../shared/api/client";
 import type { LessonOutcome } from "../../../shared/cabinet/model/types";
 
 /** Ответ сервера на изменение занятия; разные роли пользуются собственными адресами. */
@@ -46,7 +46,6 @@ type ChangeView = Pick<
   Schema<"ChangeRequestView">,
   "id" | "lesson_id" | "card_id" | "lesson_version" | "kind" | "reason" | "proposed_start" | "state"
 >;
-type Page = { items: ChangeView[]; next_after: string | null };
 function toRequest(view: ChangeView, role: CabinetRole): RescheduleRequest {
   return {
     id: view.id,
@@ -79,27 +78,30 @@ async function unsupported<T>(...args: unknown[]): Promise<T> {
   return unavailable();
 }
 
-async function teacherRequests(lessonId: string): Promise<RescheduleRequest[]> {
-  const items: RescheduleRequest[] = [];
-  let after: string | null = null;
-  do {
-    const page: Page = await readResponse(
-      api.GET("/api/v1/lessons/{lesson_id}/change-requests", {
-        params: {
-          path: { lesson_id: lessonId },
-          query: { limit: 100, ...(after ? { after_id: after } : {}) },
-        },
-      }),
-    );
-    items.push(...page.items.map((item) => toRequest(item, "teacher")));
-    after = page.next_after;
-  } while (after);
-  return items;
+async function teacherRequests(
+  lessonId: string,
+  signal?: AbortSignal,
+): Promise<RescheduleRequest[]> {
+  const items = await allPages(
+    (query) =>
+      readResponse(
+        api.GET("/api/v1/lessons/{lesson_id}/change-requests", {
+          params: { path: { lesson_id: lessonId }, query },
+          signal,
+        }),
+      ),
+    signal,
+  );
+  return items.map((item) => toRequest(item, "teacher"));
 }
 
 export const lessonRequestsApi = {
-  requests: (role: CabinetRole, lessonId: string): Promise<RescheduleRequest[]> =>
-    role === "teacher" ? teacherRequests(lessonId) : Promise.resolve([]),
+  requests: (
+    role: CabinetRole,
+    lessonId: string,
+    signal?: AbortSignal,
+  ): Promise<RescheduleRequest[]> =>
+    role === "teacher" ? teacherRequests(lessonId, signal) : Promise.resolve([]),
   resolve: async (role: CabinetRole, item: RescheduleRequest, decision: "accept" | "decline") => {
     if (role !== "teacher") return unavailable();
     const result = await readResponse(

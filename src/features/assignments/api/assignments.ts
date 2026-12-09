@@ -8,25 +8,31 @@ export type Collection = Schema<"CollectionView">;
 export type AssignmentInput = Required<Schema<"AssignmentCreate">>;
 
 export const assignmentsApi = {
-  list: (query = "", collectionId = "") =>
-    allPages((page) =>
-      readResponse(
-        api.GET("/api/v1/assignments", {
-          params: {
-            query: {
-              ...{
-                ...(query.trim() ? { q: query.trim() } : {}),
-                ...(collectionId ? { collection_id: collectionId } : {}),
+  list: (query = "", collectionId = "", signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/assignments", {
+            signal,
+            params: {
+              query: {
+                ...{
+                  ...(query.trim() ? { q: query.trim() } : {}),
+                  ...(collectionId ? { collection_id: collectionId } : {}),
+                },
+                ...page,
               },
-              ...page,
             },
-          },
-        }),
-      ),
+          }),
+        ),
+      signal,
     ),
-  get: (id: string) =>
+  get: (id: string, signal?: AbortSignal) =>
     readResponse(
-      api.GET("/api/v1/assignments/{assignment_id}", { params: { path: { assignment_id: id } } }),
+      api.GET("/api/v1/assignments/{assignment_id}", {
+        signal,
+        params: { path: { assignment_id: id } },
+      }),
     ),
   create: (input: AssignmentInput) =>
     readResponse(api.POST("/api/v1/assignments", { body: input })),
@@ -43,9 +49,13 @@ export const assignmentsApi = {
         params: { path: { assignment_id: id } },
       }),
     ),
-  collections: () =>
-    allPages((page) =>
-      readResponse(api.GET("/api/v1/assignment-collections", { params: { query: page } })),
+  collections: (signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/assignment-collections", { signal, params: { query: page } }),
+        ),
+      signal,
     ),
   createCollection: (title: string) =>
     readResponse(api.POST("/api/v1/assignment-collections", { body: { title } })),

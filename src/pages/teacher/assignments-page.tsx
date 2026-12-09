@@ -1,3 +1,4 @@
+import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
 import { TasksFrame } from "../../features/assignments/ui/tasks-frame";
 import {
   BookOpen,
@@ -9,13 +10,15 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   assignmentsApi,
   type Assignment,
   type AssignmentInput,
   type Collection,
 } from "../../features/assignments/api/assignments";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { describeError } from "../../shared/api/client";
 import { teacherRoutes } from "../../config/routes";
 import { navigate } from "../../app/router";
@@ -30,10 +33,6 @@ const blank = (): AssignmentInput => ({
   collection_ids: [],
   file_ids: [],
 });
-const inputClass =
-  "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-const labelClass = "grid gap-1 text-sm font-bold text-foreground";
-
 function MaterialEditor({
   current,
   collections,
@@ -239,12 +238,9 @@ function MaterialEditor({
 
 /** Рабочий личный банк UC-011. Состояния и данные получает только из API владельца. */
 export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
-  const [items, setItems] = useState<Assignment[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
   const [query, setQuery] = useState("");
   const [collectionId, setCollectionId] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [commandError, setError] = useState<string | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Assignment | null | "new">(
     tab === "create" ? "new" : null,
@@ -253,27 +249,20 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
   const [collectionName, setCollectionName] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const cache = useSessionCache();
+  const materialsQuery = useSessionQuery(keys.materialList(query, collectionId), (signal) =>
+    assignmentsApi.list(query, collectionId, signal),
+  );
+  const collectionsQuery = useSessionQuery(keys.collections, assignmentsApi.collections);
+  const items = materialsQuery.data ?? [];
+  const collections = collectionsQuery.data ?? [];
+  const loading = materialsQuery.isPending || collectionsQuery.isPending;
+  const queryError = materialsQuery.error ?? collectionsQuery.error;
+  const error = commandError ?? (queryError ? describeError(queryError) : null);
+  const refresh = async () => {
     setError(null);
-    try {
-      const [materials, folders] = await Promise.all([
-        assignmentsApi.list(query, collectionId),
-        assignmentsApi.collections(),
-      ]);
-      setItems(materials);
-      setCollections(folders);
-    } catch (reason) {
-      setError(describeError(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, [query, collectionId]);
-  useEffect(() => {
-    // Запрос обновляет внешние данные при изменении фильтра.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh();
-  }, [refresh]);
+    await cache.invalidate(keys.materials, keys.collections);
+  };
   const save = async (input: AssignmentInput, files: File[]) => {
     setBusy(true);
     setEditorError(null);

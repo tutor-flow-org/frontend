@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   participantSchedule as api,
   type OwnLesson,
-  type OwnSeries,
-  type ChangeRequest,
   type ChangeKind,
 } from "../../scheduling/api/participant-schedule";
 import type { CabinetRole } from "../../students/api/students";
+import { useSessionQuery } from "../../../shared/api/query";
+import { keys } from "../../../shared/api/query-keys";
 import { describeError } from "../../../shared/api/client";
 import { Button } from "../../../shared/cabinet/ui/button";
 import {
@@ -29,46 +29,31 @@ export function LessonActions({
   lesson: OwnLesson;
   zone: string;
   accountId: string | null;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [changes, setChanges] = useState<ChangeRequest[] | null>(null);
-  const [series, setSeries] = useState<OwnSeries | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [commandError, setError] = useState("");
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState<ChangeKind>("cancel");
   const [reason, setReason] = useState("");
   const [start, setStart] = useState("");
   const [now] = useState(() => Date.now());
-  const [attempt, setAttempt] = useState(0);
-  const { card_id, id, series_id, version } = lesson;
-  useEffect(() => {
-    if (!expanded) return;
-    let active = true;
-    api.changes(role, lesson).then(
-      (value) => {
-        if (active) setChanges(value);
-      },
-      (caught) => {
-        if (active) setError(describeError(caught));
-      },
-    );
-    if (series_id)
-      api.series(role, card_id, series_id).then(
-        (value) => {
-          if (active) setSeries(value);
-        },
-        (caught) => {
-          if (active) setError(describeError(caught));
-        },
-      );
-    return () => {
-      active = false;
-    };
-    // Only reload when identity/version or retry changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, card_id, id, series_id, version, expanded, attempt]);
+  const { card_id, id, series_id } = lesson;
+  const changesQuery = useSessionQuery(
+    keys.learnerChanges(role, card_id, id),
+    (signal) => api.changes(role, lesson, signal),
+    expanded,
+  );
+  const seriesQuery = useSessionQuery(
+    keys.learnerSeries(role, card_id, series_id ?? ""),
+    (signal) => api.series(role, card_id, series_id ?? "", signal),
+    expanded && !!series_id,
+  );
+  const changes = changesQuery.data;
+  const series = series_id ? seriesQuery.data : undefined;
+  const queryError = changesQuery.error ?? (series_id ? seriesQuery.error : null);
+  const error = commandError || (queryError ? describeError(queryError) : "");
   const run = async (action: () => Promise<unknown>, success: string) => {
     if (busy) return;
     setBusy(true);
@@ -77,8 +62,7 @@ export function LessonActions({
     try {
       await action();
       setMessage(success);
-      setAttempt((n) => n + 1);
-      onChanged();
+      await onChanged();
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -250,8 +234,7 @@ export function LessonActions({
             disabled={busy}
             onClick={() => {
               setError("");
-              setAttempt((n) => n + 1);
-              onChanged();
+              void onChanged();
             }}
           >
             Обновить данные
