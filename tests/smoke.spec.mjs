@@ -41,6 +41,8 @@ test("live mock smoke: создание материала UC-011 и загру�
     if (method === "GET" && path === "/me/profile") return reply({ display_name: "Тестовый репетитор", timezone: "Europe/Moscow" })
     if (method === "GET" && path === "/auth/csrf") return reply({ csrf_token: "mock-csrf" })
     if (method === "GET" && path === "/students/cards") return reply(list([card]))
+    if (method === "GET" && path === "/me/teaching-settings") return reply({ default_price: null, duration_minutes: 60 })
+    if (method === "GET" && ["/groups", "/students/cards/card-1/profiles"].includes(path)) return reply(list([]))
     if (method === "GET" && path === "/assignment-collections") return reply(list([]))
     if (method === "GET" && path === "/assignments") return reply(list(materials.filter(item => item.title.includes(url.searchParams.get("q") || ""))))
     if (method === "POST" && path === "/assignments") {
@@ -54,7 +56,7 @@ test("live mock smoke: создание материала UC-011 и загру�
     return reply({ code: "unexpected_mock_request", status: 500 }, 500)
   })
   await page.goto(live + "/teacher/tasks/bank")
-  await expect(page.getByRole("heading", { name: "Материалы и задания", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Задания", level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Пока нет материалов" })).toBeVisible()
   await page.getByRole("button", { name: "Новый материал", exact: true }).click()
   const form = page.getByRole("form", { name: "Новый учебный материал" })
