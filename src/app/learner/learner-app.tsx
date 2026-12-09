@@ -16,7 +16,9 @@ import type { LearnerPage } from "../route-paths";
 import { RouteLoading } from "../route-loading";
 
 const StudentCabinetPage = lazy(() =>
-  import("../../pages/learner/student-cabinet-page").then((m) => ({ default: m.StudentCabinetPage })),
+  import("../../pages/learner/student-cabinet-page").then((m) => ({
+    default: m.StudentCabinetPage,
+  })),
 );
 const MyCardsPage = lazy(() =>
   import("../../pages/learner/my-cards-page").then((m) => ({ default: m.MyCardsPage })),

@@ -2,7 +2,12 @@ import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { apiSessionInvalid, subscribeApiContext } from "../../api/client";
 import { routes } from "../../../config/routes";
-import { authApi, AuthError, type Cabinets, type Profile } from "../../../features/identity/auth/api";
+import {
+  authApi,
+  AuthError,
+  type Cabinets,
+  type Profile,
+} from "../../../features/identity/auth/api";
 import { LOGIN_HASH } from "../../../features/identity/signup/ui/signup-start";
 import { cabinet } from "../content/cabinet.ru";
 import { Button } from "../ui/button";

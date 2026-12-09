@@ -12,7 +12,9 @@ import { inputClass, labelClass } from "../../features/assignments/ui/tests/fiel
 import { RouteLoading } from "../../app/route-loading";
 
 const TestEditor = lazy(() =>
-  import("../../features/assignments/ui/tests/test-editor").then((m) => ({ default: m.TestEditor })),
+  import("../../features/assignments/ui/tests/test-editor").then((m) => ({
+    default: m.TestEditor,
+  })),
 );
 
 /** UC-012: личный конструктор тестов преподавателя. */

@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { landing } from "../content/landing.ru";
 import { applyVisibility, shouldShowMobileCta } from "../features/identity/signup/model/mobile-cta";
 import { SignupCta } from "../features/identity/signup/ui/signup-cta";
-import { FINAL_CTA_ID, HERO_CTA_ID, SIGNUP_SECTION_ID } from "../features/identity/signup/ui/signup-start";
+import {
+  FINAL_CTA_ID,
+  HERO_CTA_ID,
+  SIGNUP_SECTION_ID,
+} from "../features/identity/signup/ui/signup-start";
 import styles from "./mobile-cta.module.css";
 
 const TARGET_IDS = [HERO_CTA_ID, SIGNUP_SECTION_ID, FINAL_CTA_ID];

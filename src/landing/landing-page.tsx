@@ -27,7 +27,11 @@ import { env } from "../config/env";
 import { routes } from "../config/routes";
 import { landing } from "../content/landing.ru";
 import { landingRedesign as text } from "../content/landing-redesign.ru";
-import { FINAL_CTA_ID, HERO_CTA_ID, SIGNUP_SECTION_ID } from "../features/identity/signup/ui/signup-start";
+import {
+  FINAL_CTA_ID,
+  HERO_CTA_ID,
+  SIGNUP_SECTION_ID,
+} from "../features/identity/signup/ui/signup-start";
 import { SignupWizard } from "../features/identity/signup/ui/signup-wizard";
 import wizardStyles from "../features/identity/signup/ui/wizard.module.css";
 import type { SignupWizardModel } from "../features/identity/signup/ui/use-signup-wizard";

@@ -40,7 +40,10 @@ import {
   useLiveStudentsUrl,
   type LiveTab,
 } from "../../features/students/ui/teacher/use-live-students-url";
-import { placeCard, useTeacherStudents } from "../../features/students/ui/teacher/use-teacher-students";
+import {
+  placeCard,
+  useTeacherStudents,
+} from "../../features/students/ui/teacher/use-teacher-students";
 
 const text = cabinet.teacher.live;
 

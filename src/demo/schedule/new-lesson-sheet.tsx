@@ -4,12 +4,7 @@ import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
 import { addLessons, getStudent, getStudents } from "../data";
 import { useSchedule } from "../data/use-schedule";
 import type { LessonType, ScheduleLesson } from "../../shared/cabinet/model/types";
-import {
-  addDays,
-  formatDayMonth,
-  formatShortDate,
-  weekdayIndex,
-} from "../../shared/dates/dates";
+import { addDays, formatDayMonth, formatShortDate, weekdayIndex } from "../../shared/dates/dates";
 import { formatRubles } from "../../shared/cabinet/model/format";
 import { upcomingFreeWindows } from "../../features/scheduling/model/free-slots";
 import {
