@@ -2,7 +2,11 @@ import { IconContext } from "@phosphor-icons/react";
 import { lazy, Suspense, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { legalDocOf } from "./app/legal";
-import { usePathname } from "./app/router";
+import { bindRouter, usePathname } from "./app/router";
+import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
+import { routes, teacherRoutes, studentRoutes } from "./config/routes";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./shared/api/query";
 import "./styles/fonts";
 // Стили уведомлений файлом из сборки: свой <style> sonner вставить не может — его режет CSP.
 import "sonner/dist/styles.css";
@@ -45,12 +49,11 @@ function Root() {
 const root = document.getElementById("root");
 if (!root) throw new Error("В index.html нет элемента #root");
 
-const application = (
-  <StrictMode>
-    {/* Иконки Phosphor — двухтоновые по умолчанию (VIBE-15). */}
+function Layout() {
+  return (
     <IconContext.Provider value={{ weight: "duotone" }}>
       <Suspense fallback={<RouteLoading />}>
-        <Root />
+        <Outlet />
       </Suspense>
       {PreviewTools && (
         <Suspense fallback={null}>
@@ -58,6 +61,33 @@ const application = (
         </Suspense>
       )}
     </IconContext.Provider>
+  );
+}
+
+const paths = [
+  ...new Set([
+    ...Object.values(routes),
+    ...Object.values(teacherRoutes),
+    ...Object.values(studentRoutes),
+  ]),
+];
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      ...paths.map((path) => ({ path, element: <Root /> })),
+      { path: "/student/*", element: <Root /> },
+      { path: "*", element: <Root /> },
+    ],
+  },
+]);
+bindRouter(router);
+
+const application = (
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>
 );
 const mount = () => createRoot(root).render(application);

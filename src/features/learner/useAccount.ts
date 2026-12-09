@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { apiSessionInvalid, subscribeApiContext } from "../../shared/api/client";
 import { authApi, AuthError, type Cabinets, type Profile } from "../auth/api";
 
 export type Account = { profile: Profile; cabinets: Cabinets };
@@ -10,6 +11,7 @@ export type AccountState =
 
 /** Кто вошёл и какие кабинеты ему доступны; без сессии — anonymous, а не ошибка. */
 export function useAccount() {
+  const invalid = useSyncExternalStore(subscribeApiContext, apiSessionInvalid);
   const [state, setState] = useState<AccountState>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -31,5 +33,5 @@ export function useAccount() {
     void load();
   }, [load]);
 
-  return { state, reload: load };
+  return { state: invalid ? ({ kind: "anonymous" } as const) : state, reload: load };
 }

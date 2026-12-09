@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useSessionQuery } from "../../../../shared/api/query";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiContextEpoch } from "../../../../shared/api/client";
 import { lessonsApi, type LiveLesson } from "../../api/lessons";
 import { studentsApi, type TeacherCard } from "../../../students/api/students";
 import { addDays } from "../../../../shared/cabinet/model/dates";
@@ -30,44 +32,36 @@ export function mergeLessons(current: LiveLesson[], changed: LiveLesson[]): Live
  * сервер не даёт снимка между страницами — окно загружается заново (docs/api/lessons.md).
  */
 export function useLiveSchedule(range: DateRange, timeZone: string) {
-  const [state, setState] = useState<LiveScheduleState>({ kind: "loading" });
-  const sequence = useRef(0);
   const { from, to } = windowOf(range, timeZone);
-
-  const load = useCallback(async () => {
-    const id = ++sequence.current;
-    try {
-      // API возвращает карточки всех состояний одним списком с курсором.
-      const [lessons, cards] = await Promise.all([lessonsApi.list(from, to), studentsApi.cards()]);
-      if (sequence.current === id) setState({ kind: "ready", lessons, cards });
-    } catch {
-      if (sequence.current === id) setState({ kind: "failed" });
-    }
-  }, [from, to]);
-
-  useEffect(() => {
-    // При смене окна не показываем данные предыдущего диапазона.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ kind: "loading" });
-    void load();
-    return () => {
-      // Это счётчик сетевых запросов, а не DOM-ref: аннулируем все незавершённые ответы.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      sequence.current++;
-    };
-  }, [load]);
-
-  const retry = () => {
-    setState({ kind: "loading" });
-    void load();
+  const client = useQueryClient();
+  const key = ["teacher", "schedule", from, to] as const;
+  const epoch = apiContextEpoch();
+  const query = useSessionQuery(key, async (signal) => {
+    const [lessons, cards] = await Promise.all([
+      lessonsApi.list(from, to, signal),
+      studentsApi.cards(signal),
+    ]);
+    return { lessons, cards };
+  });
+  const state: LiveScheduleState = query.data
+    ? { kind: "ready", ...query.data }
+    : query.isError
+      ? { kind: "failed" }
+      : { kind: "loading" };
+  const reload = async () => {
+    await query.refetch();
   };
-
-  const apply = (changed: LiveLesson[]) =>
-    setState((current) =>
-      current.kind === "ready"
-        ? { ...current, lessons: mergeLessons(current.lessons, changed) }
-        : current,
+  const apply = (changed: LiveLesson[]) => {
+    if (epoch !== apiContextEpoch()) return;
+    client.setQueryData<{ lessons: LiveLesson[]; cards: TeacherCard[] }>(
+      ["session", epoch, ...key],
+      (data) => (data ? { ...data, lessons: mergeLessons(data.lessons, changed) } : data),
     );
-
-  return { state, reload: load, retry, apply };
+    // Other cached windows may contain the same lesson.
+    void client.invalidateQueries({
+      queryKey: ["session", epoch, "teacher", "schedule"],
+      refetchType: "none",
+    });
+  };
+  return { state, reload, retry: () => void reload(), apply };
 }

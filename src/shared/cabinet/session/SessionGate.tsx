@@ -1,5 +1,6 @@
 import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { apiSessionInvalid, subscribeApiContext } from "../../api/client";
 import { routes } from "../../../config/routes";
 import { authApi, AuthError, type Cabinets, type Profile } from "../../../features/auth/api";
 import { LOGIN_HASH } from "../../../features/signup/ui/signupStart";
@@ -36,6 +37,7 @@ function Centered({ children }: { children: ReactNode }) {
  * без сессии — на форму входа.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
+  const invalid = useSyncExternalStore(subscribeApiContext, apiSessionInvalid);
   const [state, setState] = useState<State>({ kind: "loading" });
   const [enabling, setEnabling] = useState(false);
   const [enableFailed, setEnableFailed] = useState(false);
@@ -61,7 +63,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
     void load();
   }, [load]);
 
-  if (state.kind === "loading") {
+  useEffect(() => {
+    if (invalid) toLogin();
+  }, [invalid]);
+
+  if (invalid || state.kind === "loading") {
     return (
       <Centered>
         <StatusPanel tone="loading" title={text.loading} />

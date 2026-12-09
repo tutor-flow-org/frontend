@@ -1,30 +1,27 @@
-import { useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
+import type { createBrowserRouter } from "react-router-dom";
 
-const NAVIGATE_EVENT = "app:navigate";
+let router: ReturnType<typeof createBrowserRouter> | undefined;
 
-function subscribe(listener: () => void) {
-  window.addEventListener("popstate", listener);
-  window.addEventListener(NAVIGATE_EVENT, listener);
-  return () => {
-    window.removeEventListener("popstate", listener);
-    window.removeEventListener(NAVIGATE_EVENT, listener);
-  };
+export function bindRouter(value: ReturnType<typeof createBrowserRouter>) {
+  router = value;
+  value.subscribe(() => window.dispatchEvent(new Event("app:navigate")));
 }
 
 export function usePathname() {
-  return useSyncExternalStore(subscribe, () => window.location.pathname);
+  return useLocation().pathname;
 }
 
 export function useSearch() {
-  return useSyncExternalStore(subscribe, () => window.location.search);
+  return useLocation().search;
 }
 
-/** replace — без новой записи в истории: «назад» не вернёт, например, на ссылку-приглашение с секретом. */
+/** replace не оставляет в истории ссылку-приглашение с секретом. */
 export function navigate(path: string, options: { scroll?: boolean; replace?: boolean } = {}) {
   const { scroll = true, replace = false } = options;
-  if (path === window.location.pathname + window.location.search && !window.location.hash) return;
-  if (replace) window.history.replaceState(null, "", path);
-  else window.history.pushState(null, "", path);
-  window.dispatchEvent(new Event(NAVIGATE_EVENT));
-  if (scroll) window.scrollTo(0, 0);
+  if (path === window.location.pathname + window.location.search + window.location.hash) return;
+  if (!router) throw new Error("Router is not initialized");
+  void router.navigate(path, { replace }).then(() => {
+    if (scroll) window.scrollTo(0, 0);
+  });
 }
