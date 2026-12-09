@@ -8,7 +8,7 @@ import type {
   ExamId,
   SubjectId,
   TaskItem,
-} from "../../features/learning/model/taskTypes";
+} from "../../features/learning/model/task-types";
 
 /**
  * ИИ-помощник раздела «Задания» (TASKS-3). Функции: подбор из банка, аналоги с проверкой ответа,

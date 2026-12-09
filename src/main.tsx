@@ -13,23 +13,23 @@ import "sonner/dist/styles.css";
 import "./styles/global.css";
 import "./styles/tailwind.css";
 
-import { isCabinetPath, learnerPageOf } from "./app/routePaths";
-import { RouteLoading } from "./app/RouteLoading";
+import { isCabinetPath, learnerPageOf } from "./app/route-paths";
+import { RouteLoading } from "./app/route-loading";
 
-const App = lazy(() => import("./app/App").then((m) => ({ default: m.App })));
-const LegalPage = lazy(() => import("./app/LegalPage").then((m) => ({ default: m.LegalPage })));
+const App = lazy(() => import("./app/app").then((m) => ({ default: m.App })));
+const LegalPage = lazy(() => import("./app/legal-page").then((m) => ({ default: m.LegalPage })));
 const CabinetApp =
   import.meta.env.VITE_DEMO === "1" &&
   !(import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1")
-    ? lazy(() => import("./demo/DemoCabinetApp").then((m) => ({ default: m.DemoCabinetApp })))
-    : lazy(() => import("./app/cabinet/CabinetApp").then((m) => ({ default: m.CabinetApp })));
+    ? lazy(() => import("./demo/demo-cabinet-app").then((m) => ({ default: m.DemoCabinetApp })))
+    : lazy(() => import("./app/cabinet/cabinet-app").then((m) => ({ default: m.CabinetApp })));
 const LearnerApp = lazy(() =>
-  import("./app/learner/LearnerApp").then((m) => ({ default: m.LearnerApp })),
+  import("./app/learner/learner-app").then((m) => ({ default: m.LearnerApp })),
 );
 
 const PreviewTools =
   import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1"
-    ? lazy(() => import("./preview/PreviewTools"))
+    ? lazy(() => import("./preview/preview-tools"))
     : null;
 
 function Root() {

@@ -1,4 +1,4 @@
-import type { Cabinets } from "../../features/auth/api";
+import type { Cabinets } from "../../features/identity/auth/api";
 import { routes } from "../../config/routes";
 
 export type CabinetKind = "teacher" | "student" | "parent";

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { bankTasks } from "./bank";
 import { estimateMinutes, isAutoChecked } from "./check";
-import type { SubjectId, TaskItem } from "../../features/learning/model/taskTypes";
+import type { SubjectId, TaskItem } from "../../features/learning/model/task-types";
 
 /** Черновик — одна «корзина» на весь раздел «Задания»: из банка, от ИИ и вручную (TASKS-1). В демо — в памяти. */
 export type Draft = { title: string; items: TaskItem[] };

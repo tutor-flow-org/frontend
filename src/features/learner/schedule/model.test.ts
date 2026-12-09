@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { canWithdraw, editableLesson, localInstant } from "./model";
-import type { OwnLesson, ChangeRequest } from "../../schedule/api/participantSchedule";
+import type { OwnLesson, ChangeRequest } from "../../scheduling/api/participant-schedule";
 const lesson: OwnLesson = {
   id: "l",
   card_id: "c",

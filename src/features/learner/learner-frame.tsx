@@ -1,0 +1,103 @@
+import { LogOut } from "lucide-react";
+import type { ReactNode } from "react";
+import { routes } from "../../config/routes";
+import { BrandMark } from "../../shared/ui/brand-mark";
+import { authApi } from "../identity/auth/api";
+import { Button } from "../../shared/cabinet/ui/button";
+import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { cx } from "../../shared/cabinet/ui/cx";
+import layout from "../../shared/cabinet/layout/layout.module.css";
+import { learner } from "./learner.ru";
+import type { Account } from "./use-account";
+import { availableCabinets, isCabinetActive } from "../../shared/cabinet/navigation";
+import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
+
+async function logout() {
+  try {
+    await authApi.logout();
+  } finally {
+    window.location.assign(routes.home);
+  }
+}
+
+function CabinetNav({ account, pathname }: { account: Account; pathname: string }) {
+  const items = availableCabinets(account.cabinets).map((item) => ({
+    ...item,
+    label: learner.nav[item.id],
+  }));
+  if (items.length === 0) return null;
+  return (
+    <nav aria-label={learner.nav.label} className="flex gap-1 rounded-xl bg-secondary p-1">
+      {items.map((item) => {
+        const current = isCabinetActive(pathname, item.href);
+        return (
+          <CabinetLink
+            key={item.href}
+            href={item.href}
+            aria-current={current ? "page" : undefined}
+            className={cx(
+              "rounded-lg px-3 py-1.5 text-sm font-bold no-underline transition-colors",
+              current
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {item.label}
+          </CabinetLink>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Рамка страниц приглашений и кабинетов ученика и родителя: логотип, кабинеты, имя и выход. */
+export function LearnerFrame({
+  account,
+  pathname,
+  children,
+}: {
+  account: Account | null;
+  pathname: string;
+  children: ReactNode;
+}) {
+  return (
+    <CabinetSurface>
+      <div className="min-h-screen bg-background text-foreground">
+        <header className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <CabinetLink className={layout.logo} href={routes.home} aria-label={learner.homeLabel}>
+            <BrandMark compactAt={380} />
+          </CabinetLink>
+          {account && (
+            <div className="flex flex-wrap items-center gap-3">
+              <CabinetNav account={account} pathname={pathname} />
+              <span className="text-sm font-bold">{account.profile.displayName}</span>
+              <Button icon={LogOut} onClick={() => void logout()}>
+                {learner.logout}
+              </Button>
+            </div>
+          )}
+        </header>
+        <main className="mx-auto grid max-w-3xl gap-5 px-4 pt-2 pb-16">{children}</main>
+      </div>
+    </CabinetSurface>
+  );
+}
+
+export function Heading({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="grid gap-2">
+      <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl leading-tight font-black tracking-tight text-balance max-[520px]:text-2xl">
+        {title}
+      </h1>
+      {text && <p className="m-0 max-w-xl text-base font-semibold text-muted-foreground">{text}</p>}
+    </div>
+  );
+}
+
+export function Panel({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={cx("grid gap-4 rounded-2xl border bg-card p-5 sm:p-6", className)}>
+      {children}
+    </section>
+  );
+}

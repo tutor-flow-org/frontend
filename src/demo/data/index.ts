@@ -1,10 +1,10 @@
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
-import { addDays, formatLongDay, weekDates, weekdayIndex } from "../../shared/cabinet/model/dates";
-import { upcomingFreeWindows } from "../../features/schedule/model/freeSlots";
-import { expandTemplates, isPast, lessonsOn } from "../../features/schedule/model/lessons";
+import { addDays, formatLongDay, weekDates, weekdayIndex } from "../../shared/dates/dates";
+import { upcomingFreeWindows } from "../../features/scheduling/model/free-slots";
+import { expandTemplates, isPast, lessonsOn } from "../../features/scheduling/model/lessons";
 import { toLessonRow, weekDays } from "../../features/overview/model/overview";
 import { students } from "../fixtures/people";
-import { studentDetails } from "../fixtures/studentDetails";
+import { studentDetails } from "../fixtures/student-details";
 import {
   expectedIncome,
   growthPercent,
@@ -35,7 +35,7 @@ import {
   normalizeNoteText,
   projectNotes,
   type IdentifiedNote,
-} from "../../features/students/model/studentNotes";
+} from "../../features/students/model/student-notes";
 import type {
   ExamData,
   FinanceOperation,

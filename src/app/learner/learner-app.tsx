@@ -1,0 +1,135 @@
+import { authApi } from "../../features/identity/auth/api";
+import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
+import { CabinetShell } from "../../shared/cabinet/layout/cabinet-shell";
+import { SessionContext } from "../../shared/cabinet/session/session-context";
+import { lazy, Suspense, useEffect } from "react";
+import { routes } from "../../config/routes";
+import { LOGIN_HASH } from "../../features/identity/signup/ui/signup-start";
+import { LearnerFrame, Panel } from "../../features/learner/learner-frame";
+import { learner } from "../../features/learner/learner.ru";
+import { useAccount } from "../../features/learner/use-account";
+import { Button } from "../../shared/cabinet/ui/button";
+import { NotificationsProvider } from "../../shared/cabinet/ui/notifications";
+
+import type { LearnerPage } from "../route-paths";
+
+import { RouteLoading } from "../route-loading";
+
+const StudentCabinetPage = lazy(() =>
+  import("../../pages/learner/student-cabinet-page").then((m) => ({ default: m.StudentCabinetPage })),
+);
+const MyCardsPage = lazy(() =>
+  import("../../pages/learner/my-cards-page").then((m) => ({ default: m.MyCardsPage })),
+);
+const InvitePage = lazy(() =>
+  import("../../pages/learner/invite-page").then((m) => ({ default: m.InvitePage })),
+);
+const ParentInvitePage = lazy(() =>
+  import("../../pages/learner/invite-page").then((m) => ({ default: m.ParentInvitePage })),
+);
+
+export function LearnerApp({ pathname, page }: { pathname: string; page: LearnerPage }) {
+  const { state, reload } = useAccount();
+  const cabinetPage = page === "student" || page === "parent";
+
+  useEffect(() => {
+    // Кабинету нужна сессия: без неё — на форму входа, как у кабинета репетитора.
+    if (cabinetPage && state.kind === "anonymous")
+      window.location.assign(`${routes.home}${LOGIN_HASH}`);
+  }, [cabinetPage, state.kind]);
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = "TutorFlow";
+    return () => {
+      document.title = previous;
+    };
+  }, []);
+
+  const account = state.kind === "ready" ? state.account : null;
+
+  const content = () => {
+    if (page === "invite") return <InvitePage account={state} reload={reload} />;
+    if (page === "parentInvite") return <ParentInvitePage account={state} reload={reload} />;
+    if (state.kind === "failed") {
+      return (
+        <Panel>
+          <p className="m-0 text-base font-semibold" role="alert">
+            {learner.failed}
+          </p>
+          <span>
+            <Button onClick={() => void reload()}>{learner.retry}</Button>
+          </span>
+        </Panel>
+      );
+    }
+    if (state.kind !== "ready") {
+      return (
+        <p className="m-0 py-10 text-center text-sm font-bold text-muted-foreground" role="status">
+          {learner.loading}
+        </p>
+      );
+    }
+    if (
+      !(page === "student"
+        ? state.account.cabinets.studentAvailable
+        : state.account.cabinets.parentAvailable)
+    ) {
+      return (
+        <Panel>
+          <p role="alert">{learner.cards.noRole}</p>
+        </Panel>
+      );
+    }
+    if (page === "parent")
+      return <MyCardsPage cabinetRole="parent" timezone={state.account.profile.timezone} />;
+    return (
+      <StudentCabinetPage
+        pathname={pathname}
+        role={page}
+        displayName={state.account.profile.displayName}
+        timezone={state.account.profile.timezone}
+      />
+    );
+  };
+
+  if (cabinetPage) {
+    if (!account)
+      return (
+        <NotificationsProvider>
+          <CabinetSurface>
+            <div className="mx-auto max-w-3xl p-6">
+              <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+            </div>
+          </CabinetSurface>
+        </NotificationsProvider>
+      );
+    return (
+      <SessionContext.Provider
+        value={{
+          demo: false,
+          displayName: account.profile.displayName || (page === "parent" ? "Родитель" : "Ученик"),
+          timezone: account.profile.timezone,
+          cabinets: account.cabinets,
+          logout: () => {
+            void authApi.logout().finally(() => window.location.assign(routes.home));
+          },
+        }}
+      >
+        <CabinetSurface>
+          <CabinetShell pathname={pathname}>
+            <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+          </CabinetShell>
+        </CabinetSurface>
+      </SessionContext.Provider>
+    );
+  }
+
+  return (
+    <NotificationsProvider>
+      <LearnerFrame account={account} pathname={pathname}>
+        <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+      </LearnerFrame>
+    </NotificationsProvider>
+  );
+}

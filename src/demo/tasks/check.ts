@@ -1,4 +1,4 @@
-import type { AnswerResponse, AnswerSpec, TaskItem } from "../../features/learning/model/taskTypes";
+import type { AnswerResponse, AnswerSpec, TaskItem } from "../../features/learning/model/task-types";
 
 export function emptyResponse(spec: AnswerSpec): AnswerResponse {
   switch (spec.kind) {

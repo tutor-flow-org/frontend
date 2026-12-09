@@ -1,6 +1,6 @@
 import { getStudentDetails } from "../data";
-import { useStudents } from "../data/useStudents";
-import { homeworkTimeline } from "../../features/students/model/studentTasks";
+import { useStudents } from "../data/use-students";
+import { homeworkTimeline } from "../../features/students/model/student-tasks";
 import { getLibrary, useLibrary } from "./library";
 import { practiceEvidence, usePractice } from "./practice";
 import {
