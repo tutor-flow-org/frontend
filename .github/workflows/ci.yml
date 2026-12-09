@@ -35,6 +35,15 @@ jobs:
       - run: npm --prefix scripts/openapi ci
       - run: uvx --from pre-commit==4.7.0 pre-commit run --all-files
       - run: scripts/check.sh
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frontend-coverage
+          include-hidden-files: true
+          path: .artifacts/coverage/*.json
+          retention-days: 7
+          if-no-files-found: ignore
   integration:
     uses: tutor-flow-org/.github/.github/workflows/reusable-integration.yml@637a03b81580b468f57ae4fa3ac61beeaacf5164
     permissions:

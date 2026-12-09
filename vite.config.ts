@@ -39,7 +39,14 @@ export default defineConfig(({ command, mode, isPreview }) => {
       assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     },
     test: {
-      include: ["src/**/*.test.ts", "vite/**/*.test.ts"],
+      include: ["src/**/*.test.{ts,tsx}", "vite/**/*.test.ts"],
+      coverage: {
+        provider: "v8",
+        include: ["src/**/*.{ts,tsx}", "vite/**/*.ts"],
+        exclude: ["**/*.test.*", "**/*.d.ts", "**/*.gen.ts"],
+        reportsDirectory: ".artifacts/coverage",
+        reporter: ["text-summary", "json-summary", "json"],
+      },
     },
   };
 });
