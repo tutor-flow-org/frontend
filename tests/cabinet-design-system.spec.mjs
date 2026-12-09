@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test"
 const live = process.env.TUTORFLOW_LIVE_MOCK_URL
 
 // Проверяется рабочая сборка: HTTP-фикстуры существуют только внутри теста.
-async function accountApi(page, roles = ["teacher", "student", "adult"], failCards = false) {
+async function accountApi(page, roles = ["teacher", "student", "adult"], outage = null) {
   const unexpected = []
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname.replace("/api/v1", "")
@@ -13,8 +13,7 @@ async function accountApi(page, roles = ["teacher", "student", "adult"], failCar
       if (path === "/me/profile") return reply({ display_name: "Анна Репетитор", timezone: "Europe/Moscow" })
       if (path === "/me/teaching-settings") return reply({ default_price: null, duration_minutes: 60 })
       if (["/me/teachers", "/me/students", "/students/cards"].includes(path)) {
-        if (failCards) {
-          failCards = false
+        if (outage?.active) {
           return reply({ code: "unavailable" }, 503)
         }
         return reply({ items: [], next_after: null })
@@ -72,9 +71,11 @@ test.describe("Issue #192 — общая оболочка рабочей сбо�
   })
 
   test("отказ API, повтор загрузки и роли из ответа сервера", async ({ page }) => {
-    const unexpected = await accountApi(page, ["student"], true)
+    const outage = { active: true }
+    const unexpected = await accountApi(page, ["student"], outage)
     await page.goto(live + "/student")
     await expect(page.getByRole("alert")).toContainText("Не удалось загрузить страницу")
+    outage.active = false
     await page.getByRole("button", { name: "Повторить", exact: true }).click()
     await expect(page.getByText(/Карточек пока нет/)).toBeVisible()
     await expect(page.getByRole("alert")).toHaveCount(0)
