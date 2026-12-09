@@ -23,7 +23,9 @@ import { LiveAssignmentsPage } from "./pages/tasks/LiveAssignmentsPage";
 import { TrainerPage } from "./pages/TrainerPage";
 import { LiveSettingsPage } from "./pages/settings/LiveSettingsPage";
 import { SessionGate } from "./session/SessionGate";
+import { WorkingSectionPlaceholder } from "./pages/WorkingSectionPlaceholder";
 import { SoonPage } from "./session/SoonPage";
+import { CabinetSurface } from "../shared/cabinet/CabinetSurface";
 
 // Разделы без маршрутов API: в демо-сборке — тестовые данные, в рабочей — «скоро» (INF-7.2, ADR интерфейса).
 const demoOnly = (screen: ReactNode, section: "finance" | "tasks" | "review" | "student") => () =>
@@ -43,8 +45,10 @@ const screens: Record<string, () => ReactNode> = {
     env.demo ? <TasksPage tab="bank" /> : <LiveAssignmentsPage tab="bank" />,
   [teacherRoutes.tasksMine]: () =>
     env.demo ? <TasksPage tab="mine" /> : <LiveAssignmentsPage tab="mine" />,
-  [teacherRoutes.review]: demoOnly(<ReviewPage />, "review"),
-  [teacherRoutes.finance]: demoOnly(<FinancePage />, "finance"),
+  [teacherRoutes.review]: () =>
+    env.demo ? <ReviewPage /> : <WorkingSectionPlaceholder section="review" />,
+  [teacherRoutes.finance]: () =>
+    env.demo ? <FinancePage /> : <WorkingSectionPlaceholder section="finance" />,
   [studentRoutes.home]: demoOnly(<StudentHomePage />, "student"),
   [studentRoutes.tasks]: demoOnly(<HomeworkPage />, "student"),
   [studentRoutes.materials]: demoOnly(<MaterialsPage />, "student"),
@@ -68,8 +72,10 @@ export function CabinetApp({ pathname }: { pathname: string }) {
 
   const screen = screens[pathname];
   return (
-    <SessionGate>
-      <CabinetShell pathname={pathname}>{screen?.()}</CabinetShell>
-    </SessionGate>
+    <CabinetSurface>
+      <SessionGate>
+        <CabinetShell pathname={pathname}>{screen?.()}</CabinetShell>
+      </SessionGate>
+    </CabinetSurface>
   );
 }
