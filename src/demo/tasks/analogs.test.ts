@@ -17,7 +17,9 @@ describe("makeAnalogs", () => {
   });
 
   it("ответ сходится с условием: корень показательного уравнения", () => {
-    for (const item of makeAnalogs(task("exp-eq"), 10, 42)) {
+    const items = makeAnalogs(task("exp-eq"), 10, 42);
+    expect(items).toHaveLength(10);
+    for (const item of items) {
       const [, base, sup, rhs] = item.statement as [string, string, { sup: string }, string];
       const shift = Number(sup.sup.replace("x ", "").replace("− ", "-").replace("+ ", ""));
       const x = Number(item.answer.kind === "number" ? item.answer.value : NaN);

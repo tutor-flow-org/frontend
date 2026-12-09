@@ -43,7 +43,7 @@ describe("taskStats", () => {
     expect(stats).toEqual({ checked: 0, percent: null, mistakes: 0, topTopic: null });
   });
 
-  it("находит тему с наибольшим числом ошибок, при равенстве берёт более свежую", () => {
+  it("находит тему с наибольшим числом ошибок, при равенстве — первую в переданном порядке", () => {
     const mistake = (topic: string) => ({ number: "1", topic, answer: "1", correct: "2" });
     const stats = taskStats([
       task({ score: { correct: 8, total: 10 }, mistakes: [mistake("ОДЗ"), mistake("Знаки")] }),

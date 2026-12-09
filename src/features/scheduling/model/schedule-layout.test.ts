@@ -51,11 +51,11 @@ describe("nowOffsetHours", () => {
 });
 
 describe("assignColumns", () => {
-  it("не делит колонки без пересечений", () => {
+  it("не делит колонки у непересекающихся занятий, в том числе встык", () => {
     const slots = assignColumns([lesson("a", "12:00"), lesson("b", "13:00")]);
-    expect(slots.map((slot) => [slot.column, slot.columns])).toEqual([
-      [0, 1],
-      [0, 1],
+    expect(slots.map((slot) => [slot.lesson.id, slot.column, slot.columns])).toEqual([
+      ["a", 0, 1],
+      ["b", 0, 1],
     ]);
   });
 
@@ -78,11 +78,6 @@ describe("assignColumns", () => {
       ["b", 1, 2],
       ["c", 0, 2],
     ]);
-  });
-
-  it("считает урок, начинающийся в момент окончания другого, непересекающимся", () => {
-    const slots = assignColumns([lesson("a", "12:00"), lesson("b", "13:00")]);
-    expect(slots.every((slot) => slot.columns === 1)).toBe(true);
   });
 });
 

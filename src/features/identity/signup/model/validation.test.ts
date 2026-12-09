@@ -36,6 +36,12 @@ describe("профиль", () => {
       password: "passwordLength",
     });
     expect(validateProfile({ name: "Анна", password: "длинная фраза для входа" })).toEqual({});
+    for (const length of [14, 129])
+      expect(validateProfile({ name: "Анна", password: "a".repeat(length) })).toEqual({
+        password: "passwordLength",
+      });
+    for (const length of [15, 128])
+      expect(validateProfile({ name: "Анна", password: "a".repeat(length) })).toEqual({});
     expect(hasErrors(validateProfile({ name: "Анна", password: "длинная фраза для входа" }))).toBe(
       false,
     );

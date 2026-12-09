@@ -23,12 +23,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("учебные профили и карточки", () => {
   it("читает все страницы профилей", async () => {
+    const second = { ...profile, id: "p2", subject: "Физика" };
     fetchMock
       .mockResolvedValueOnce(json({ items: [profile], next_after: "p" }))
-      .mockResolvedValueOnce(json({ items: [], next_after: null }));
-    expect(await profilesApi.list("c")).toEqual([profile]);
+      .mockResolvedValueOnce(json({ items: [second], next_after: null }));
+    expect(await profilesApi.list("c")).toEqual([profile, second]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/students/cards/c/profiles?limit=100");
-    expect(fetchMock.mock.calls[1]?.[0]).toContain("after_id=p");
+    const url = new URL(fetchMock.mock.calls[1]?.[0] ?? "", "https://example.test");
+    expect(url.pathname).toBe("/api/v1/students/cards/c/profiles");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ limit: "100", after_id: "p" });
   });
   it("создаёт, заменяет и удаляет профиль, затем карточку", async () => {
     fetchMock
@@ -37,8 +41,9 @@ describe("учебные профили и карточки", () => {
       .mockResolvedValueOnce(json(profile))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await profilesApi.create("c", input);
-    await profilesApi.update("c", "p", input);
+    expect(await profilesApi.create("c", input)).toEqual(profile);
+    expect(await profilesApi.update("c", "p", input)).toEqual(profile);
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body)).toEqual(input);
     await profilesApi.remove("c", "p");
     await profilesApi.removeCard("c");
     expect(fetchMock.mock.calls.slice(1).map(([url, init]) => [url, init.method])).toEqual([

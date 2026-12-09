@@ -35,6 +35,9 @@ describe("локальная HTTP-граница просмотра", () => {
     const first = await fetch(`${origin}/api/v1/auth/csrf`);
     const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
     const { csrf_token: csrf } = (await first.json()) as { csrf_token: string };
+    const original = await fetch(`${origin}/api/v1/me/profile`, { headers: { Cookie: cookie } });
+    expect(original.status).toBe(200);
+    const originalProfile = await original.json();
     const change = {
       method: "PATCH",
       headers: { Cookie: cookie, "Content-Type": "application/json" },
@@ -52,7 +55,8 @@ describe("локальная HTTP-граница просмотра", () => {
     const saved = await fetch(`${origin}/api/v1/me/profile`, { headers: { Cookie: cookie } });
     expect((await saved.json()).display_name).toBe("Сохранено в просмотре");
     const independent = await fetch(`${origin}/api/v1/me/profile`);
-    expect((await independent.json()).display_name).not.toBe("Сохранено в просмотре");
+    expect(independent.status).toBe(200);
+    expect(await independent.json()).toEqual(originalProfile);
   });
 
   it("не пропускает неизвестный API к реальному серверу и отклоняет чужой origin", async () => {

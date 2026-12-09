@@ -21,7 +21,7 @@ function setup(
       parentAvailable: false,
     })),
     enableTeacherCabinet: vi.fn(async () => undefined),
-    profile: vi.fn(async () => ({ displayName: "Анна", timezone: "UTC", version: 1 })),
+    profile: vi.fn(async () => ({ displayName: "Анна", timezone: "UTC" })),
     updateProfile: vi.fn(async (profile) => ({ displayName: "", timezone: "UTC", ...profile })),
     logout: vi.fn(async () => undefined),
     ...overrides,
@@ -82,13 +82,26 @@ describe("регистрация", () => {
   });
 
   it("полный код ведёт к профилю, аккаунт и профиль сохраняются последовательно", async () => {
-    const { wizard, api, track } = setup();
+    let confirm!: () => void;
+    const completeRegistration = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          confirm = resolve;
+        }),
+    );
+    const { wizard, api, track } = setup({ completeRegistration });
     await toProfile(wizard);
     expect(wizard.getState().step).toBe("profile");
     expect(progressOf("profile")).toBe(2);
     wizard.setName(" Анна ");
     wizard.setPassword(PASSWORD);
-    await wizard.submitProfile();
+    const saving = wizard.submitProfile();
+    expect(completeRegistration).toHaveBeenCalledTimes(1);
+    expect(api.updateProfile).not.toHaveBeenCalled();
+    expect(wizard.getState().busy).toBe(true);
+    expect(wizard.getState().step).toBe("profile");
+    confirm();
+    await saving;
     expect(api.completeRegistration).toHaveBeenCalledWith({
       challengeId: "ch-1",
       code: "12345678",
@@ -146,10 +159,34 @@ describe("регистрация", () => {
   });
 
   it("кабинет включается явно и только потом открывается", async () => {
-    const { wizard, api, openCabinet } = setup();
-    await wizard.enterCabinet();
-    expect(api.enableTeacherCabinet).toHaveBeenCalled();
-    expect(openCabinet).toHaveBeenCalledWith("teacher");
+    let confirm!: () => void;
+    const enableTeacherCabinet = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          confirm = resolve;
+        }),
+    );
+    const { wizard, openCabinet } = setup({
+      cabinets: vi.fn(async () => ({
+        teacherEnabled: false,
+        studentAvailable: false,
+        parentAvailable: false,
+      })),
+      enableTeacherCabinet,
+    });
+    wizard.restart("login");
+    wizard.setContact("anna@mail.ru");
+    wizard.setPassword(PASSWORD);
+    await wizard.submitLogin();
+    expect(wizard.getState().step).toBe("done");
+    expect(enableTeacherCabinet).not.toHaveBeenCalled();
+    expect(openCabinet).not.toHaveBeenCalled();
+    const enabling = wizard.enterCabinet();
+    expect(enableTeacherCabinet).toHaveBeenCalledTimes(1);
+    expect(openCabinet).not.toHaveBeenCalled();
+    confirm();
+    await enabling;
+    expect(openCabinet).toHaveBeenCalledExactlyOnceWith("teacher");
   });
 });
 
@@ -196,7 +233,7 @@ describe("вход", () => {
   });
 
   it("неверный пароль показывает ошибку и оставляет на шаге входа", async () => {
-    const { wizard } = setup({
+    const { wizard, api, openCabinet } = setup({
       login: vi.fn(async () => Promise.reject(new AuthError("invalidCredentials"))),
     });
     wizard.restart("login");
@@ -204,6 +241,8 @@ describe("вход", () => {
     wizard.setPassword("что-то");
     await wizard.submitLogin();
     expect(wizard.getState()).toMatchObject({ step: "login", error: "invalidCredentials" });
+    expect(api.cabinets).not.toHaveBeenCalled();
+    expect(openCabinet).not.toHaveBeenCalled();
   });
 });
 

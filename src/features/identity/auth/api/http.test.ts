@@ -34,8 +34,9 @@ describe("HTTP-контракты аккаунта", () => {
       }),
     );
     const contact = { type: "email", value: "a@b.ru" } as const;
-    await httpAuthApi.startRegistration(contact);
-    await httpAuthApi.completeRegistration({ challengeId: "a", code: "12345678", password: "p" });
+    const challengeId = await httpAuthApi.startRegistration(contact);
+    expect(challengeId).toBe("a");
+    await httpAuthApi.completeRegistration({ challengeId, code: "12345678", password: "p" });
     await expect(
       httpAuthApi.updateProfile({ displayName: "Илья", timezone: "UTC" }),
     ).resolves.toEqual({ displayName: "Илья", timezone: "UTC" });
@@ -70,14 +71,24 @@ describe("HTTP-контракты аккаунта", () => {
         .mockResolvedValueOnce(json({ challenge_id: "a" }, 202))
         .mockResolvedValueOnce(json({ account_id: "x", csrf_token: "t" }, 201));
       vi.stubGlobal("fetch", testFetch(fetch));
-      await httpAuthApi.startRegistration({ type: "phone", value: "+79991234567" }, "tok", kind);
+      const challengeId = await httpAuthApi.startRegistration(
+        { type: "phone", value: "+79991234567" },
+        "tok",
+        kind,
+      );
+      expect(challengeId).toBe("a");
       await httpAuthApi.completeRegistration({
-        challengeId: "a",
+        challengeId,
         code: "12345678",
         password: "p",
         invitationToken: "tok",
         invitationKind: kind,
       });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      for (const [, init] of fetch.mock.calls) {
+        expect(init.method).toBe("POST");
+        expect(new Headers(init.headers).has("X-CSRF-Token")).toBe(false);
+      }
       expect(fetch.mock.calls[0]?.[0]).toBe(`/api/v1/${kind}-invitations/registrations`);
       expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({
         token: "tok",

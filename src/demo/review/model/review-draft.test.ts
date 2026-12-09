@@ -18,7 +18,7 @@ describe("REVIEW-UI-1: черновик проверки", () => {
     clearReviewDraft(key);
   });
   it("предложение ИИ и сохранение черновика не публикуют оценку", () => {
-    const before = getLibrary();
+    const before = structuredClone(getLibrary());
     const key = reviewDraftKey("a-demo-3", 10, "ru-oge-9-1");
     updateReviewDraft(key, {
       ai: { kind: "done", review: { score: 5, max: 6, summary: "Пример", checks: [] } },
@@ -26,7 +26,7 @@ describe("REVIEW-UI-1: черновик проверки", () => {
     expect(getReviewDraft(key).points).toBeNull();
     updateReviewDraft(key, { points: 5 });
     expect(getReviewDraft(key).points).toBe(5);
-    expect(getLibrary()).toBe(before);
+    expect(getLibrary()).toEqual(before);
     expect(getLibrary().assignments.find((a) => a.id === "a-demo-3")?.status).toBe("wait");
     clearReviewDraft(key);
   });

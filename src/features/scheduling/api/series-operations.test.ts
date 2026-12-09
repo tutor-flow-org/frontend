@@ -48,8 +48,15 @@ describe("операции серии", () => {
       kind: "update" as const,
       input: { expected_version: 1, recurrence: changeRecurrence(rule, "weekly", 2) },
     };
-    await seriesOperationsApi.execute("s", command, true, true);
-    await seriesOperationsApi.execute("s", command, false, true);
+    expect(await seriesOperationsApi.execute("s", command, true, true)).toEqual({ impact });
+    expect(await seriesOperationsApi.execute("s", command, false, true)).toEqual({
+      version: 2,
+      impact,
+    });
+    expect(fetchMock.mock.calls.slice(1).map(([url, init]) => [url, init.method])).toEqual([
+      ["/api/v1/lesson-series/s", "PATCH"],
+      ["/api/v1/lesson-series/s", "PATCH"],
+    ]);
     const first = fetchMock.mock.calls[1]?.[1],
       second = fetchMock.mock.calls[2]?.[1];
     expect(first.method).toBe("PATCH");

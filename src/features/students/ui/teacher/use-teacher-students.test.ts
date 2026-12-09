@@ -16,6 +16,9 @@ describe("placeCard", () => {
     const archived = placeCard(data, card("b", "archived"));
     expect(archived.active.map((item) => item.id)).toEqual(["a"]);
     expect(archived.archived.map((item) => item.id)).toEqual(["b", "c"]);
-    expect(placeCard(archived, card("c")).active.map((item) => item.id)).toEqual(["c", "a"]);
+    const restored = placeCard(archived, card("c"));
+    expect(restored.active.map((item) => item.id)).toEqual(["c", "a"]);
+    expect(restored.archived.map((item) => item.id)).toEqual(["b"]);
+    expect(data).toEqual({ active: [card("a"), card("b")], archived: [card("c", "archived")] });
   });
 });

@@ -99,14 +99,52 @@ it("books a server slot using stable request ID and withdraws without invented p
 it("writes full hours preserving recurrence with input schema", async () => {
   const hours: Hours = {
     card_id: "c",
-    version: 0,
-    free: [{ starts_at: "2026-12-01T12:00Z", ends_at: "2026-12-01T13:00Z", recurrence: null }],
-    busy: [],
+    version: 7,
+    free: [
+      {
+        starts_at: "2026-12-01T12:00Z",
+        ends_at: "2026-12-01T13:00Z",
+        recurrence: {
+          first_date: "2026-12-01",
+          starts_at: "15:00:00",
+          duration_minutes: 60,
+          frequency: "weekly",
+          interval: 2,
+          timezone: "Europe/Moscow",
+          weekly_slots: [{ weekday: 2, starts_at: "15:00:00", duration_minutes: 60 }],
+          until: null,
+          count: 4,
+          ambiguous_time: "earlier",
+          nonexistent_time: "skip",
+        },
+      },
+    ],
+    busy: [{ starts_at: "2026-12-02T12:00Z", ends_at: "2026-12-02T13:00Z", recurrence: null }],
   };
   await api.saveHours("student", hours, "Europe/Moscow");
   expect(calls[1]).toEqual({
     url: "/api/v1/me/teachers/c/availability",
     method: "PUT",
-    body: { expected_version: 0, timezone: "Europe/Moscow", free: hours.free, busy: [] },
+    body: {
+      expected_version: 7,
+      timezone: "Europe/Moscow",
+      free: [
+        {
+          starts_at: "2026-12-01T12:00Z",
+          ends_at: "2026-12-01T13:00Z",
+          recurrence: {
+            frequency: "weekly",
+            interval: 2,
+            timezone: "Europe/Moscow",
+            weekly_slots: [{ weekday: 2, starts_at: "15:00:00", duration_minutes: 60 }],
+            until: null,
+            count: 4,
+            ambiguous_time: "earlier",
+            nonexistent_time: "skip",
+          },
+        },
+      ],
+      busy: [{ starts_at: "2026-12-02T12:00Z", ends_at: "2026-12-02T13:00Z", recurrence: null }],
+    },
   });
 });

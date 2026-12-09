@@ -75,7 +75,7 @@ it("student reads only own routes and server-controlled visibility", async () =>
     { items: [{ id: "w", content_visible: false }], next_after: null },
     { id: "w", content_visible: false, items: null, files: [] },
   ];
-  await worksApi.studentList("c");
+  expect(await worksApi.studentList("c")).toEqual([{ id: "w", content_visible: false }]);
   expect(await worksApi.studentDetail("c", "w")).toMatchObject({
     content_visible: false,
     items: null,
