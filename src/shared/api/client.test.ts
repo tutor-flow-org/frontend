@@ -277,3 +277,25 @@ describe("границы сессии и отмена", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
+
+it("публичное приглашение не теряется при параллельной проверке отсутствующей сессии", async () => {
+  let finishPreview: (response: Response) => void = () => {
+    throw new Error("preview not started");
+  };
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string) => {
+      if (url.endsWith("/preview"))
+        return new Promise<Response>((resolve) => {
+          finishPreview = resolve;
+        });
+      return problem(401, "authentication_required");
+    }),
+  );
+  const preview = readResponse(
+    api.POST("/api/v1/student-invitations/preview", { body: { token: "tok" } }),
+  );
+  await expect(readResponse(api.GET("/api/v1/me"))).rejects.toMatchObject({ status: 401 });
+  finishPreview(json({ teacher_name: "Teacher" }));
+  await expect(preview).resolves.toMatchObject({ teacher_name: "Teacher" });
+});
