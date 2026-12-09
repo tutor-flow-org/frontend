@@ -20,7 +20,15 @@ it("наполняет прежнюю главную реальными заня
     "Имя из API",
   );
   expect(view.today[0]).toMatchObject({ id: "lesson", studentId: "card", past: true });
-  expect(view.attention).toHaveLength(1);
+  expect(view.teacherName).toBe("Имя из API");
+  expect(view.attention).toEqual([
+    {
+      kind: "lesson",
+      title: "Отметьте прошедшие занятия",
+      note: "Без отметки: 1",
+    },
+  ]);
+  expect(view.week.capacity).toBe(0);
   expect(view.week.freeWindows).toEqual([]);
   expect(view.exams).toEqual([]);
   expect(view.week.days.reduce((sum, day) => sum + day.lessons, 0)).toBe(1);

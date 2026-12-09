@@ -17,14 +17,21 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("UC-012 HTTP", () => {
   it("список с поиском и курсором", async () => {
+    const second = { ...draft, id: "t2", title: "Тест 2" };
     fetchMock
       .mockResolvedValueOnce(json({ items: [draft], next_after: "t" }))
-      .mockResolvedValueOnce(json({ items: [], next_after: null }));
-    expect(await interactiveTestsApi.list(" Тест ")).toEqual([draft]);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "/api/v1/assignment-tests?limit=100&q=%D0%A2%D0%B5%D1%81%D1%82",
-    );
-    expect(fetchMock.mock.calls[1]?.[0]).toContain("after_id=t");
+      .mockResolvedValueOnce(json({ items: [second], next_after: null }));
+    expect(await interactiveTestsApi.list(" Тест ")).toEqual([draft, second]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const urls = fetchMock.mock.calls.map(([url]) => new URL(url, "https://example.test"));
+    expect(urls.map((url) => url.pathname)).toEqual([
+      "/api/v1/assignment-tests",
+      "/api/v1/assignment-tests",
+    ]);
+    expect(urls.map((url) => Object.fromEntries(url.searchParams))).toEqual([
+      { limit: "100", q: "Тест" },
+      { limit: "100", q: "Тест", after_id: "t" },
+    ]);
   });
   it("создание, полное обновление и копирование с CSRF", async () => {
     fetchMock

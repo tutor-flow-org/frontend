@@ -37,7 +37,9 @@ beforeEach(() => {
         method: init.method ?? "GET",
         body: init.body ? JSON.parse(String(init.body)) : undefined,
       });
-      return responses.shift() ?? json({ items: [], next_after: null });
+      const response = responses.shift();
+      if (!response) throw new Error(`Нет ответа для ${url}`);
+      return response;
     }),
   );
 });
@@ -54,11 +56,26 @@ describe("операции урока по текущему API", () => {
   });
 
   it("отмена и её снятие используют /cancellation", async () => {
-    responses.push(json({ csrf_token: "csrf" }), json({ ...view, cancelled: true }), json(view));
-    expect((await lessonsApi.cancel(lesson, "перенос")).status).toBe("cancelled");
-    expect((await lessonsApi.restore(lesson)).status).toBe("scheduled");
-    expect(calls[1]?.body).toEqual({ expected_version: 4, cancelled: true, reason: "перенос" });
-    expect(calls[2]?.body).toEqual({ expected_version: 4, cancelled: false });
+    responses.push(
+      json({ csrf_token: "csrf" }),
+      json({ ...view, cancelled: true, version: 5 }),
+      json({ ...view, version: 6 }),
+    );
+    const cancelled = await lessonsApi.cancel(lesson, "перенос");
+    expect(cancelled).toMatchObject({ status: "cancelled", version: 5 });
+    expect(await lessonsApi.restore(cancelled)).toMatchObject({ status: "scheduled", version: 6 });
+    expect(calls.slice(1)).toEqual([
+      {
+        url: `/api/v1/lessons/${lesson.id}/cancellation`,
+        method: "POST",
+        body: { expected_version: 4, cancelled: true, reason: "перенос" },
+      },
+      {
+        url: `/api/v1/lessons/${lesson.id}/cancellation`,
+        method: "POST",
+        body: { expected_version: 5, cancelled: false },
+      },
+    ]);
   });
 
   it("правка закрытой заметки передаёт только разрешённые поля", async () => {

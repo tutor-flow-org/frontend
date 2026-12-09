@@ -37,6 +37,8 @@ describe("FINANCE-UI-1: внимание по существующим данн�
       days: 1,
       payer: null,
     }));
-    expect(attentionItems({ ...empty, debtors })).toHaveLength(5);
+    expect(attentionItems({ ...empty, debtors })).toEqual(
+      debtors.map((row) => ({ kind: "debt", key: `debt:${row.studentId}`, row })),
+    );
   });
 });

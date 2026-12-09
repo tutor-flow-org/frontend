@@ -61,8 +61,10 @@ afterEach(() => {
 describe("request", () => {
   it("GET идёт без CSRF, с cookie того же origin", async () => {
     responses.push(json({ ok: true }));
-    await readResponse(api.GET("/api/v1/me"));
+    await expect(readResponse(api.GET("/api/v1/me"))).resolves.toEqual({ ok: true });
+    expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe("/api/v1/me");
+    expect(calls[0]?.init.method).toBe("GET");
     expect(calls[0]?.init.credentials).toBe("same-origin");
     expect(new Headers(calls[0]?.init.headers).has("X-CSRF-Token")).toBe(false);
   });
@@ -127,7 +129,12 @@ describe("request", () => {
       json({ csrf_token: "t3" }),
       json({}),
     );
-    await readResponse(api.POST("/api/v1/groups", { body: { name: "x" } })).catch(() => undefined);
+    await expect(
+      readResponse(api.POST("/api/v1/groups", { body: { name: "x" } })),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "authentication_required",
+    });
     await readResponse(api.POST("/api/v1/groups", { body: { name: "x" } }));
     expect(calls[2]?.url).toBe("/api/v1/auth/csrf");
     expect(new Headers(calls[3]?.init.headers).get("X-CSRF-Token")).toBe("t3");
@@ -216,12 +223,7 @@ describe("актуальный контракт", () => {
     ).toBe("data");
   });
 
-  it("следует за ID курсора и парой времени и ID", async () => {
-    responses.push(json({ items: [1], next_after: "id" }), json({ items: [2], next_after: null }));
-    await expect(
-      allPages((query) => readResponse(api.GET("/api/v1/students/cards", { params: { query } }))),
-    ).resolves.toEqual([1, 2]);
-    expect(calls[1]?.url).toContain("after_id=id");
+  it("следует за парой времени и ID курсора", async () => {
     responses.push(
       json({ items: [3], next_after: { starts_at: "2026-01-01T10:00:00Z", id: "id2" } }),
       json({ items: [4], next_after: null }),
@@ -235,7 +237,7 @@ describe("актуальный контракт", () => {
         ),
       ),
     ).resolves.toEqual([3, 4]);
-    const query = new URL(calls[3]?.url ?? "", "https://example.test").searchParams;
+    const query = new URL(calls[1]?.url ?? "", "https://example.test").searchParams;
     expect(query.get("after_id")).toBe("id2");
     expect(query.get("after_start")).toBe("2026-01-01T10:00:00Z");
   });

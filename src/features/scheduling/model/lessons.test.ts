@@ -37,13 +37,19 @@ describe("lessons helpers", () => {
   const lessons = expandTemplates(templates, "2026-11-16", "2026-11-29");
 
   it("выбирает уроки дня", () => {
-    expect(lessonsOn(lessons, "2026-11-17")).toHaveLength(1);
+    expect(lessonsOn(lessons, "2026-11-17").map((lesson) => lesson.id)).toEqual(["t1-2026-11-17"]);
   });
 
   it("фильтрует по ученику и типу", () => {
-    expect(filterLessons(lessons, { studentId: "a", type: null })).toHaveLength(2);
-    expect(filterLessons(lessons, { studentId: null, type: "group" })).toHaveLength(2);
-    expect(filterLessons(lessons, { studentId: "a", type: "group" })).toHaveLength(0);
+    expect(
+      filterLessons(lessons, { studentId: "a", type: null }).map((lesson) => lesson.id),
+    ).toEqual(["t1-2026-11-17", "t1-2026-11-24"]);
+    expect(
+      filterLessons(lessons, { studentId: null, type: "group" }).map((lesson) => lesson.id),
+    ).toEqual(["t2-2026-11-21", "t2-2026-11-28"]);
+    expect(filterLessons(lessons, { studentId: "a", type: "group" })).toEqual([]);
+    const group = { ...lessons[1]!, participantIds: ["a", "b"] };
+    expect(filterLessons([group], { studentId: "a", type: "group" })).toEqual([group]);
   });
 
   it("определяет прошедшие уроки", () => {

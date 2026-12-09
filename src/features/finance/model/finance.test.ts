@@ -153,7 +153,7 @@ describe("filterOperations", () => {
   });
 
   it("возвращает всё без фильтров", () => {
-    expect(filterOperations(operations, "all", "", nameOf)).toHaveLength(3);
+    expect(filterOperations(operations, "all", "", nameOf)).toEqual(operations);
   });
 });
 

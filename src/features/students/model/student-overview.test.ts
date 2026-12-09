@@ -28,7 +28,12 @@ describe("STUDENT-OVERVIEW-1: период обзора", () => {
     expect(overviewHistory(lessons, [], "2026-11-18", 14).lessons.map((item) => item.date)).toEqual(
       ["2026-11-05", "2026-11-18"],
     );
-    expect(lessons).toHaveLength(4);
+    expect(lessons.map((item) => item.date)).toEqual([
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-18",
+      "2026-11-19",
+    ]);
   });
   it("месячный период возвращает более ранние уроки и учитывает дату сдачи ДЗ", () => {
     const tasks = [

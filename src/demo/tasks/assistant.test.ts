@@ -27,9 +27,13 @@ describe("ИИ-помощник", () => {
 
   it("подбирает по теме", () => {
     const reply = respond("подбери 2 задачи на вероятность", base);
-    expect(
-      reply.kind === "draft" && reply.items.every((item) => item.topic.includes("вероятность")),
-    ).toBe(true);
+    expect(reply.kind).toBe("draft");
+    if (reply.kind !== "draft") throw new Error(reply.text);
+    expect(reply.items).toHaveLength(2);
+    expect(reply.items.map((item) => item.topic)).toEqual([
+      expect.stringContaining("вероятность"),
+      expect.stringContaining("вероятность"),
+    ]);
   });
 
   it("аналоги только для вычислимых предметов", () => {
@@ -46,6 +50,7 @@ describe("ИИ-помощник", () => {
     const reply = respond("замени №1", { ...base, draft: [task("bank-6"), task("bank-8")] });
     expect(reply.kind).toBe("draft");
     if (reply.kind !== "draft") return;
+    expect(reply.items).toHaveLength(2);
     expect(reply.items[0]?.id).not.toBe("bank-6");
     expect(reply.items[0]?.number).toBe(6);
     expect(reply.items[1]?.id).toBe("bank-8");
@@ -61,9 +66,23 @@ describe("ИИ-помощник", () => {
   });
 
   it("работа над ошибками по имени ученика", () => {
-    const reply = respond("работа над ошибками Александра, 3 задачи", base);
+    const reply = respond("работа над ошибками Александра, 3 задачи", {
+      ...base,
+      students: [
+        { name: "Борис Петров", topics: ["Геометрия"], numbers: [1] },
+        { name: "Александр Иванов", topics: ["Вероятность"], numbers: [13] },
+      ],
+    });
     expect(reply.kind).toBe("draft");
     if (reply.kind !== "draft") return;
-    expect(reply.items.length).toBeGreaterThan(0);
+    expect(reply.items).toHaveLength(3);
+    expect(
+      reply.items.every(
+        (item) =>
+          item.subject === "math" &&
+          (item.number === 13 || item.topic.toLowerCase().includes("вероятност")),
+      ),
+    ).toBe(true);
+    expect(new Set(reply.items.map((item) => item.id)).size).toBe(3);
   });
 });

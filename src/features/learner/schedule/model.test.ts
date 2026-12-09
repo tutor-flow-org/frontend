@@ -32,6 +32,12 @@ it("permits withdrawal only for author and current version of future active less
   expect(canWithdraw(lesson, change, "a", 0)).toBe(true);
   expect(canWithdraw(lesson, change, "b", 0)).toBe(false);
   expect(canWithdraw(lesson, { ...change, lesson_version: 3 }, "a", 0)).toBe(false);
+  expect(canWithdraw(lesson, { ...change, state: "accepted" }, "a", 0)).toBe(false);
+  expect(canWithdraw(lesson, change, null, 0)).toBe(false);
+  expect(canWithdraw(lesson, change, "a", Date.parse(lesson.starts_at))).toBe(false);
+  expect(canWithdraw({ ...lesson, cancelled: true }, change, "a", 0)).toBe(false);
+  expect(canWithdraw({ ...lesson, participation_cancelled: true }, change, "a", 0)).toBe(false);
+  expect(canWithdraw({ ...lesson, outcome: "held" }, change, "a", 0)).toBe(false);
   expect(editableLesson({ ...lesson, participation_cancelled: true }, 0)).toBe(false);
 });
 it("converts local date in profile timezone and rejects nonexistent DST time", () => {

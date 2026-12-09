@@ -44,20 +44,31 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("банк заданий, UC-011", () => {
   it("ищет только по существующим фильтрам и загружает страницы по UUID", async () => {
+    const next = { ...material, id: "a2", title: "Уравнения: практика" };
     responses.push(
       json({ items: [material], next_after: "a1" }),
-      json({ items: [], next_after: null }),
+      json({ items: [next], next_after: null }),
     );
-    expect(await assignmentsApi.list("Уравнения")).toEqual([material]);
-    expect(calls[0]?.url).toContain(
-      "/api/v1/assignments?q=%D0%A3%D1%80%D0%B0%D0%B2%D0%BD%D0%B5%D0%BD%D0%B8%D1%8F&limit=100",
-    );
-    expect(calls[1]?.url).toContain("after_id=a1");
+    expect(await assignmentsApi.list(" Уравнения ", "c1")).toEqual([material, next]);
+    expect(calls).toHaveLength(2);
+    for (const [index, call] of calls.entries()) {
+      const url = new URL(call.url, "https://tutorflow.test");
+      expect(url.pathname).toBe("/api/v1/assignments");
+      expect(call.method).toBe("GET");
+      expect([...url.searchParams].sort()).toEqual(
+        Object.entries({
+          q: "Уравнения",
+          collection_id: "c1",
+          limit: "100",
+          ...(index === 1 ? { after_id: "a1" } : {}),
+        }).sort(),
+      );
+    }
   });
 
   it("создаёт задание без обязательного названия и классификации", async () => {
     responses.push(json({ csrf_token: "csrf" }), json(material, 201));
-    await assignmentsApi.create({
+    const created = await assignmentsApi.create({
       title: null,
       description: null,
       text: "Найдите x",
@@ -66,8 +77,20 @@ describe("банк заданий, UC-011", () => {
       collection_ids: [],
       file_ids: [],
     });
-    expect(calls[1]?.url).toBe("/api/v1/assignments");
-    expect(calls[1]?.body).toMatchObject({ title: null, text: "Найдите x", collection_ids: [] });
+    expect(created).toEqual(material);
+    expect(calls[1]).toEqual({
+      url: "/api/v1/assignments",
+      method: "POST",
+      body: {
+        title: null,
+        description: null,
+        text: "Найдите x",
+        links: [],
+        tags: [],
+        collection_ids: [],
+        file_ids: [],
+      },
+    });
   });
 
   it("удаление коллекции отдельно от материалов", async () => {
@@ -96,11 +119,21 @@ describe("банк заданий, UC-011", () => {
     expect(await (calls[1]?.body as Blob).text()).toBe(await file.text());
   });
 
-  it("скачивает вложение только через адрес материала и проверяет полномочия на backend", async () => {
+  it("скачивает вложение через адрес материала и передаёт отказ backend", async () => {
     responses.push(
       new Response("содержимое", { headers: { "Content-Type": "application/octet-stream" } }),
     );
     expect(await (await assignmentsApi.downloadFile("a1", "f1")).text()).toBe("содержимое");
     expect(calls[0]).toMatchObject({ url: "/api/v1/assignments/a1/files/f1", method: "GET" });
+    responses.push(
+      new Response(JSON.stringify({ status: 403, code: "forbidden" }), {
+        status: 403,
+        headers: { "Content-Type": "application/problem+json" },
+      }),
+    );
+    await expect(assignmentsApi.downloadFile("a1", "f1")).rejects.toMatchObject({
+      status: 403,
+      code: "forbidden",
+    });
   });
 });

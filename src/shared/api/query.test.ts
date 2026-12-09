@@ -34,8 +34,20 @@ describe("session query cache", () => {
     const load = vi.fn(async () => {
       throw new Error("network");
     });
-    await expect(sessionCache().fetch(keys.profile, load)).rejects.toThrow("network");
-    expect(load).toHaveBeenCalledTimes(1);
+    const observer = new QueryObserver(queryClient, {
+      queryKey: sessionKey(apiContextEpoch(), keys.profile),
+      queryFn: load,
+      retryDelay: 1,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    try {
+      const result = await observer.refetch({ cancelRefetch: false });
+      expect(result.error).toEqual(new Error("network"));
+      expect(result.status).toBe("error");
+      expect(load).toHaveBeenCalledTimes(1);
+    } finally {
+      unsubscribe();
+    }
   });
 
   it("два потребителя карточек получают один запрос и одинаковый результат", async () => {
@@ -66,7 +78,10 @@ describe("session query cache", () => {
         });
       })
       .mockResolvedValue(["updated-week"]);
-    const monthLoad = vi.fn().mockResolvedValue(["updated-month"]);
+    const monthLoad = vi
+      .fn()
+      .mockResolvedValueOnce(["old-month"])
+      .mockResolvedValue(["updated-month"]);
     const weekObserver = new QueryObserver(queryClient, {
       queryKey: sessionKey(epoch, week),
       queryFn: weekLoad,
@@ -78,10 +93,15 @@ describe("session query cache", () => {
     const unsubscribeWeek = weekObserver.subscribe(() => {});
     const unsubscribeMonth = monthObserver.subscribe(() => {});
     try {
+      await vi.waitFor(() => expect(monthObserver.getCurrentResult().data).toEqual(["old-month"]));
       await cache.set(keys.teacherCards, ["unchanged-card"]);
       await cache.invalidate(keys.schedule);
       finish(["old-week"]);
+      // Give the superseded promise a turn to settle before checking the cache.
+      await Promise.resolve();
       expect(signal?.aborted).toBe(true);
+      expect(weekLoad).toHaveBeenCalledTimes(2);
+      expect(monthLoad).toHaveBeenCalledTimes(2);
       expect(weekObserver.getCurrentResult().data).toEqual(["updated-week"]);
       expect(monthObserver.getCurrentResult().data).toEqual(["updated-month"]);
       expect(queryClient.getQueryData(sessionKey(epoch, keys.teacherCards))).toEqual([

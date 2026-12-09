@@ -30,11 +30,23 @@ describe("черновик", () => {
       ...task("bank-1"),
       id: `x-${index}`,
     }));
-    expect(addToDraft(many)).toBe(DRAFT_LIMIT);
+    expect(addToDraft(many.slice(0, 2))).toBe(2);
+    expect(addToDraft(many.slice(2))).toBe(DRAFT_LIMIT - 2);
+    expect(getDraft().items.map((item) => item.id)).toEqual(
+      many.slice(0, DRAFT_LIMIT).map((item) => item.id),
+    );
+    expect(addToDraft(many.slice(DRAFT_LIMIT))).toBe(0);
+    expect(getDraft().items).toHaveLength(DRAFT_LIMIT);
   });
 
   it("сводка: баллы, время, автопроверка, предметы", () => {
     const summary = draftSummary([task("bank-6"), task("bank-19")]);
-    expect(summary).toMatchObject({ count: 2, points: 3, auto: 1, subjects: ["math"] });
+    expect(summary).toMatchObject({
+      count: 2,
+      points: 3,
+      minutes: 15,
+      auto: 1,
+      subjects: ["math"],
+    });
   });
 });

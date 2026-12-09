@@ -47,13 +47,31 @@ afterEach(() => vi.unstubAllGlobals());
 describe("lessonsApi, текущий scheduling contract", () => {
   it("читает страницы по after_start/after_id и отображает урок в зоне профиля", async () => {
     const next = { starts_at: view.starts_at, id: view.id };
+    const second = {
+      ...view,
+      id: "33333333-3333-4333-8333-333333333333",
+      starts_at: "2026-11-24T10:00:00Z",
+    };
     responses.push(
       json({ items: [view], next_after: next }),
-      json({ items: [], next_after: null }),
+      json({ items: [second], next_after: null }),
     );
-    const lessons = await lessonsApi.list("2026-11-22T17:00:00Z", "2026-11-29T17:00:00Z");
-    expect(calls[0]?.url).toContain("/api/v1/lessons?from=");
-    expect(calls[1]?.url).toContain(`after_id=${view.id}`);
+    const from = "2026-11-22T17:00:00Z";
+    const to = "2026-11-29T17:00:00Z";
+    const lessons = await lessonsApi.list(from, to);
+    expect(lessons.map((lesson) => lesson.id)).toEqual([view.id, second.id]);
+    expect(calls).toHaveLength(2);
+    for (const [index, call] of calls.entries()) {
+      const url = new URL(call.url, "https://example.test");
+      expect(url.pathname).toBe("/api/v1/lessons");
+      expect(call.method).toBe("GET");
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        from,
+        to,
+        limit: "100",
+        ...(index === 1 ? { after_start: view.starts_at, after_id: view.id } : {}),
+      });
+    }
     expect(toScheduleLesson(lessons[0] as LiveLesson, "Asia/Novosibirsk")).toMatchObject({
       id: view.id,
       studentId: view.participants[0]!.card_id,
@@ -86,20 +104,29 @@ describe("lessonsApi, текущий scheduling contract", () => {
   it("завершает занятие через outcome и явную посещаемость", async () => {
     responses.push(
       json({ csrf_token: "csrf" }),
-      json({ ...view, outcome: "held" }),
-      json({ ...view, outcome: "not_held" }),
+      json({ ...view, outcome: "held", version: 3 }),
+      json({ ...view, outcome: "not_held", version: 4 }),
     );
     const lesson = { id: view.id, cardId: view.participants[0]!.card_id, version: 2 } as LiveLesson;
-    expect((await lessonsApi.attendance(lesson, "completed")).status).toBe("completed");
-    expect((await lessonsApi.attendance(lesson, "no_show", "болел")).status).toBe("no_show");
+    const completed = await lessonsApi.attendance(lesson, "completed");
+    expect(completed).toMatchObject({ status: "completed", version: 3 });
+    expect(await lessonsApi.attendance(completed, "no_show", "болел")).toMatchObject({
+      status: "no_show",
+      version: 4,
+    });
+    expect(calls.slice(1).map(({ url, method }) => ({ url, method }))).toEqual([
+      { url: `/api/v1/lessons/${lesson.id}/completion`, method: "POST" },
+      { url: `/api/v1/lessons/${lesson.id}/completion`, method: "POST" },
+    ]);
     expect(calls[1]?.body).toEqual({
       expected_version: 2,
       outcome: "held",
       attendance: [{ card_id: lesson.cardId, attendance: "present" }],
     });
-    expect(calls[2]?.body).toMatchObject({
-      expected_version: 2,
+    expect(calls[2]?.body).toEqual({
+      expected_version: 3,
       outcome: "not_held",
+      attendance: [{ card_id: lesson.cardId, attendance: "absent" }],
       notes: "болел",
     });
   });

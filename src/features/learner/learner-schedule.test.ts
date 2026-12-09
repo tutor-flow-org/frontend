@@ -28,21 +28,41 @@ describe("расписание ученика и взрослого", () => {
   });
   it("использует собственные маршруты карточек и календарный курсор", async () => {
     const calls: string[] = [];
+    const from = "2026-11-16T00:00:00Z";
+    const to = "2026-11-23T00:00:00Z";
+    const early = { id: "l2", card_id: "c2", starts_at: "2026-11-16T09:00:00Z" };
+    const middle = { id: "l1", card_id: "c1", starts_at: "2026-11-16T10:00:00Z" };
+    const late = { id: "l3", card_id: "c1", starts_at: "2026-11-17T10:00:00Z" };
     vi.stubGlobal(
       "fetch",
-      testFetch(async (url: string) => {
+      testFetch(async (url: string, init) => {
         calls.push(url);
-        const page =
-          calls.length === 1
-            ? { items: [], next_after: { starts_at: "2026-11-16T10:00:00Z", id: "l1" } }
-            : { items: [], next_after: null };
-        return new Response(JSON.stringify(page), {
-          headers: { "Content-Type": "application/json" },
-        });
+        const { pathname, searchParams } = new URL(url, "https://tutorflow.test");
+        expect(init.method).toBe("GET");
+        const common = { limit: "100", from, to };
+        if (pathname === "/api/v1/me/students/c2/lessons") {
+          expect([...searchParams].sort()).toEqual(Object.entries(common).sort());
+          return Response.json({ items: [early], next_after: null });
+        }
+        expect(pathname).toBe("/api/v1/me/students/c1/lessons");
+        if (!searchParams.has("after_id")) {
+          expect([...searchParams].sort()).toEqual(Object.entries(common).sort());
+          return Response.json({
+            items: [middle],
+            next_after: { starts_at: middle.starts_at, id: middle.id },
+          });
+        }
+        expect([...searchParams].sort()).toEqual(
+          Object.entries({
+            ...common,
+            after_start: middle.starts_at,
+            after_id: middle.id,
+          }).sort(),
+        );
+        return Response.json({ items: [late], next_after: null });
       }),
     );
-    await listOwnLessons("parent", ["c1"], "2026-11-16T00:00:00Z", "2026-11-23T00:00:00Z");
-    expect(calls[0]).toContain("/api/v1/me/students/c1/lessons?");
-    expect(calls[1]).toContain("after_start=2026-11-16T10%3A00%3A00Z&after_id=l1");
+    expect(await listOwnLessons("parent", ["c1", "c2"], from, to)).toEqual([early, middle, late]);
+    expect(calls).toHaveLength(3);
   });
 });

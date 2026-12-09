@@ -42,6 +42,7 @@ describe("просмотр рабочих кабинетов через суще
       studentAvailable: true,
       parentAvailable: true,
     });
+    const initialProfile = await httpAuthApi.profile();
     await httpAuthApi.updateProfile({ displayName: "Тестовое имя", timezone: "Europe/Moscow" });
     expect((await httpAuthApi.profile()).displayName).toBe("Тестовое имя");
     await httpAuthApi.updateProfile({ displayName: "Только имя" });
@@ -50,7 +51,12 @@ describe("просмотр рабочих кабинетов через суще
       timezone: "Europe/Moscow",
     });
     connect(new PreviewSession());
-    expect((await httpAuthApi.profile()).displayName).not.toBe("Тестовое имя");
+    expect(await httpAuthApi.profile()).toEqual(initialProfile);
+    connect(session);
+    expect(await httpAuthApi.profile()).toEqual({
+      displayName: "Только имя",
+      timezone: "Europe/Moscow",
+    });
   });
 
   it("создаёт, изменяет и архивирует карточку настоящими адаптерами", async () => {

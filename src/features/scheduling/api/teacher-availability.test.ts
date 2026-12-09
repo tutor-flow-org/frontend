@@ -22,7 +22,9 @@ beforeEach(() => {
       });
       if (url.endsWith("/auth/csrf")) return Response.json({ csrf_token: "test" });
       if (init.method === "DELETE") return new Response(null, { status: 204 });
-      return Response.json(responses.shift() ?? {});
+      const response = responses.shift();
+      if (!response) throw new Error(`Нет подготовленного ответа для ${url}`);
+      return Response.json(response);
     }),
   );
 });
@@ -42,19 +44,31 @@ const publication: Publication = {
   audience: { all_connected: false, card_ids: ["c"], group_ids: ["g"] },
 };
 it("uses versioned publication commands and exact input schema", async () => {
-  await api.create(publication);
-  await api.update(publication, publication);
-  await api.remove(publication);
+  const input = {
+    timezone: "Europe/Moscow",
+    duration_minutes: 60,
+    step_minutes: 60,
+    break_minutes: 0,
+    price: { amount: "500.00", currency: "RUB" },
+    mode: "approval",
+    audience: { all_connected: false, card_ids: ["c"], group_ids: ["g"] },
+    windows: [{ starts_at: "2026-12-01T09:00Z", ends_at: "2026-12-01T11:00Z", recurrence: null }],
+  };
+  const changed: Publication = { ...publication, version: 4, step_minutes: 30 };
+  responses = [publication, changed];
+  expect(await api.create(publication)).toEqual(publication);
+  expect(await api.update(publication, changed)).toEqual(changed);
+  await api.remove(changed);
   expect(calls.slice(1)).toEqual([
-    { url: "/api/v1/availability", method: "POST", body: publicationInput(publication) },
+    { url: "/api/v1/availability", method: "POST", body: input },
     {
       url: "/api/v1/availability/p",
       method: "PUT",
-      body: { ...publicationInput(publication), expected_version: 3 },
+      body: { ...input, step_minutes: 30, expected_version: 3 },
     },
-    { url: "/api/v1/availability/p?expected_version=3", method: "DELETE", body: undefined },
+    { url: "/api/v1/availability/p?expected_version=4", method: "DELETE", body: undefined },
   ]);
-  expect(publicationInput(publication)).not.toHaveProperty("id");
+  expect(publicationInput(publication)).toEqual(input);
 });
 it("reads cursor pages and decides bookings without invented version", async () => {
   responses = [
