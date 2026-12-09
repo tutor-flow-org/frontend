@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import openapiTS, { astToString } from "openapi-typescript";
+import ts from "typescript";
 import { format, resolveConfig } from "prettier";
 
 const source = JSON.parse(await readFile(new URL("./source.json", import.meta.url), "utf8"));
@@ -13,7 +14,15 @@ const schema = await readFile(schemaPath ?? new URL("./openapi.json", import.met
 if (createHash("sha256").update(schema).digest("hex") !== source.sha256)
   throw new Error("Схема OpenAPI не совпадает с закреплённой ревизией backend");
 
-const ast = await openapiTS(JSON.parse(schema.toString("utf8")), { alphabetize: true });
+const ast = await openapiTS(JSON.parse(schema.toString("utf8")), {
+  alphabetize: true,
+  defaultNonNullable: false,
+  transform(schemaObject) {
+    if (schemaObject.type === "string" && schemaObject.format === "binary") {
+      return ts.factory.createTypeReferenceNode("Blob");
+    }
+  },
+});
 const header =
   "// Сгенерировано из " +
   source.repository +

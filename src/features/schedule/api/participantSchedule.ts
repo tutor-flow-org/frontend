@@ -1,6 +1,7 @@
 import type { Schema } from "../../../shared/api/schema";
-import { request, requestAll } from "../../../shared/api/client";
-import { ownPath, type CabinetRole } from "../../students/api/students";
+import { api, readResponse, allPages } from "../../../shared/api/client";
+import type { CabinetRole } from "../../students/api/students";
+import { recurrencePolicies } from "./seriesOperations";
 
 export type Confirmation = Schema<"ConfirmationView">;
 export type LessonState = Pick<
@@ -42,28 +43,9 @@ export type Booking = Pick<
   Schema<"BookingView">,
   "id" | "card_id" | "starts_at" | "ends_at" | "expires_at" | "state" | "lesson_id"
 >;
-export type HoursWindow = {
-  starts_at: string;
-  ends_at: string;
-  recurrence: null | {
-    frequency: string;
-    interval: number;
-    timezone: string;
-    weekly_slots: { weekday: number; starts_at: string; duration_minutes: number }[];
-    until: string | null;
-    count: number | null;
-    ambiguous_time: string | null;
-    nonexistent_time: string | null;
-  };
-};
+export type HoursWindow = Schema<"WindowView">;
 export type Hours = { card_id: string; version: number; free: HoursWindow[]; busy: HoursWindow[] };
 
-const card = (role: CabinetRole, cardId: string) =>
-  `${ownPath(role)}/${encodeURIComponent(cardId)}`;
-const lesson = (role: CabinetRole, cardId: string, lessonId: string) =>
-  `${card(role, cardId)}/lessons/${encodeURIComponent(lessonId)}`;
-const series = (role: CabinetRole, cardId: string, seriesId: string) =>
-  `${card(role, cardId)}/lesson-series/${encodeURIComponent(seriesId)}`;
 type Answer = "accepted" | "declined";
 function windowInput(window: HoursWindow) {
   const r = window.recurrence;
@@ -78,30 +60,74 @@ function windowInput(window: HoursWindow) {
           weekly_slots: r.weekly_slots,
           until: r.until,
           count: r.count,
-          ambiguous_time: r.ambiguous_time,
-          nonexistent_time: r.nonexistent_time,
+          ...recurrencePolicies(r),
         }
       : null,
   };
 }
 export const participantSchedule = {
-  account: () => request<{ id: string }>("/me"),
+  account: () => readResponse(api.GET("/api/v1/me")),
   lessons: (role: CabinetRole, cardId: string, from: string, to: string) =>
-    requestAll<OwnLesson>(`${card(role, cardId)}/lessons`, { from, to }),
+    allPages((page) =>
+      readResponse(
+        api.GET(
+          role === "parent"
+            ? "/api/v1/me/students/{card_id}/lessons"
+            : "/api/v1/me/teachers/{card_id}/lessons",
+          { params: { path: { card_id: cardId }, query: { ...page, ...{ from, to } } } },
+        ),
+      ),
+    ),
   reply: (role: CabinetRole, item: OwnLesson, answer: Answer) =>
-    request<OwnLesson>(`${lesson(role, item.card_id, item.id)}/reply`, "POST", {
-      expected_version: item.version,
-      answer,
-    }),
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/reply"
+          : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/reply",
+        {
+          params: { path: { card_id: item.card_id, lesson_id: item.id } },
+          body: {
+            expected_version: item.version,
+            answer,
+          },
+        },
+      ),
+    ),
   series: (role: CabinetRole, cardId: string, seriesId: string) =>
-    request<OwnSeries>(series(role, cardId, seriesId)),
+    readResponse(
+      api.GET(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lesson-series/{series_id}"
+          : "/api/v1/me/teachers/{card_id}/lesson-series/{series_id}",
+        { params: { path: { card_id: cardId, series_id: seriesId } } },
+      ),
+    ),
   replySeries: (role: CabinetRole, cardId: string, item: OwnSeries, answer: Answer) =>
-    request<OwnSeries>(`${series(role, cardId, item.id)}/reply`, "POST", {
-      expected_version: item.version,
-      answer,
-    }),
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lesson-series/{series_id}/reply"
+          : "/api/v1/me/teachers/{card_id}/lesson-series/{series_id}/reply",
+        {
+          params: { path: { card_id: cardId, series_id: item.id } },
+          body: {
+            expected_version: item.version,
+            answer,
+          },
+        },
+      ),
+    ),
   changes: (role: CabinetRole, item: OwnLesson) =>
-    requestAll<ChangeRequest>(`${lesson(role, item.card_id, item.id)}/change-requests`),
+    allPages((page) =>
+      readResponse(
+        api.GET(
+          role === "parent"
+            ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/change-requests"
+            : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/change-requests",
+          { params: { path: { card_id: item.card_id, lesson_id: item.id }, query: page } },
+        ),
+      ),
+    ),
   change: (
     role: CabinetRole,
     item: OwnLesson,
@@ -109,41 +135,104 @@ export const participantSchedule = {
     reason: string | null,
     proposedStart: string | null,
   ) =>
-    request<ChangeRequest>(`${lesson(role, item.card_id, item.id)}/change-requests`, "POST", {
-      expected_version: item.version,
-      kind,
-      reason,
-      proposed_start: kind === "reschedule" ? proposedStart : null,
-    }),
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/change-requests"
+          : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/change-requests",
+        {
+          params: { path: { card_id: item.card_id, lesson_id: item.id } },
+          body: {
+            expected_version: item.version,
+            kind,
+            reason,
+            proposed_start: kind === "reschedule" ? proposedStart : null,
+          },
+        },
+      ),
+    ),
   withdrawChange: (role: CabinetRole, item: OwnLesson, requestId: string) =>
-    request<ChangeRequest>(
-      `${lesson(role, item.card_id, item.id)}/change-requests/${encodeURIComponent(requestId)}/withdraw`,
-      "POST",
-      { expected_version: item.version },
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}/change-requests/{request_id}/withdraw"
+          : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}/change-requests/{request_id}/withdraw",
+        {
+          params: { path: { card_id: item.card_id, lesson_id: item.id, request_id: requestId } },
+          body: { expected_version: item.version },
+        },
+      ),
     ),
   slots: (role: CabinetRole, cardId: string, from: string, to: string) =>
-    request<Slot[]>(`${card(role, cardId)}/available-slots?${new URLSearchParams({ from, to })}`),
+    readResponse(
+      api.GET(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/available-slots"
+          : "/api/v1/me/teachers/{card_id}/available-slots",
+        { params: { path: { card_id: cardId }, query: { from, to } } },
+      ),
+    ),
   bookings: (role: CabinetRole, cardId: string) =>
-    requestAll<Booking>(`${card(role, cardId)}/bookings`),
+    allPages((page) =>
+      readResponse(
+        api.GET(
+          role === "parent"
+            ? "/api/v1/me/students/{card_id}/bookings"
+            : "/api/v1/me/teachers/{card_id}/bookings",
+          { params: { path: { card_id: cardId }, query: page } },
+        ),
+      ),
+    ),
   book: (role: CabinetRole, cardId: string, slot: Slot, requestId: string) =>
-    request<Booking>(`${card(role, cardId)}/bookings`, "POST", {
-      publication_id: slot.publication_id,
-      expected_version: slot.version,
-      starts_at: slot.starts_at,
-      request_id: requestId,
-    }),
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/bookings"
+          : "/api/v1/me/teachers/{card_id}/bookings",
+        {
+          params: { path: { card_id: cardId } },
+          body: {
+            publication_id: slot.publication_id,
+            expected_version: slot.version,
+            starts_at: slot.starts_at,
+            request_id: requestId,
+          },
+        },
+      ),
+    ),
   withdrawBooking: (role: CabinetRole, cardId: string, bookingId: string) =>
-    request<Booking>(
-      `${card(role, cardId)}/bookings/${encodeURIComponent(bookingId)}/withdraw`,
-      "POST",
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/bookings/{booking_id}/withdraw"
+          : "/api/v1/me/teachers/{card_id}/bookings/{booking_id}/withdraw",
+        { params: { path: { card_id: cardId, booking_id: bookingId } } },
+      ),
     ),
   hours: (role: CabinetRole, cardId: string) =>
-    request<Hours>(`${card(role, cardId)}/availability`),
+    readResponse(
+      api.GET(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/availability"
+          : "/api/v1/me/teachers/{card_id}/availability",
+        { params: { path: { card_id: cardId } } },
+      ),
+    ),
   saveHours: (role: CabinetRole, hours: Hours, timezone: string) =>
-    request<Hours>(`${card(role, hours.card_id)}/availability`, "PUT", {
-      expected_version: hours.version,
-      timezone,
-      free: hours.free.map(windowInput),
-      busy: hours.busy.map(windowInput),
-    }),
+    readResponse(
+      api.PUT(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/availability"
+          : "/api/v1/me/teachers/{card_id}/availability",
+        {
+          params: { path: { card_id: hours.card_id } },
+          body: {
+            expected_version: hours.version,
+            timezone,
+            free: hours.free.map(windowInput),
+            busy: hours.busy.map(windowInput),
+          },
+        },
+      ),
+    ),
 };

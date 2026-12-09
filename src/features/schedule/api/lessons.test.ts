@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, clearApiContext } from "../../../shared/api/client";
 import { lessonsApi, lessonsErrorCode, toScheduleLesson, type LiveLesson } from "./lessons";
@@ -27,16 +28,19 @@ beforeEach(() => {
   clearApiContext();
   calls = [];
   responses = [];
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    calls.push({
-      url,
-      method: init.method ?? "GET",
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
-    });
-    const response = responses.shift();
-    if (!response) throw new Error(`Нет ответа для ${url}`);
-    return response;
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      const response = responses.shift();
+      if (!response) throw new Error(`Нет ответа для ${url}`);
+      return response;
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 

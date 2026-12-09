@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearApiContext } from "../../../shared/api/client";
 import {
@@ -11,16 +12,19 @@ beforeEach(() => {
   clearApiContext();
   calls.length = 0;
   responses = [];
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    calls.push({
-      url,
-      method: init.method ?? "GET",
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
-    });
-    if (url.endsWith("/auth/csrf")) return Response.json({ csrf_token: "test" });
-    if (init.method === "DELETE") return new Response(null, { status: 204 });
-    return Response.json(responses.shift() ?? {});
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      if (url.endsWith("/auth/csrf")) return Response.json({ csrf_token: "test" });
+      if (init.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json(responses.shift() ?? {});
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 const publication: Publication = {

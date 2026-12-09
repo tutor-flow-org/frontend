@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearApiContext } from "../../../shared/api/client";
 import { worksApi } from "./works";
@@ -8,15 +9,18 @@ beforeEach(() => {
   calls.length = 0;
   responses = [];
   clearApiContext();
-  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
-    calls.push({
-      path,
-      method: init.method ?? "GET",
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
-    });
-    if (path.endsWith("/auth/csrf")) return Response.json({ csrf_token: "test" });
-    return Response.json(responses.shift());
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (path: string, init: RequestInit) => {
+      calls.push({
+        path,
+        method: init.method ?? "GET",
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      if (path.endsWith("/auth/csrf")) return Response.json({ csrf_token: "test" });
+      return Response.json(responses.shift());
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,7 +32,7 @@ it("loads all pages of teacher works with batch filter", async () => {
   expect(await worksApi.list({ batch_id: "b" })).toEqual([{ id: "w1" }, { id: "w2" }]);
   expect(calls.map((call) => call.path)).toEqual([
     "/api/v1/works?limit=100&batch_id=b",
-    "/api/v1/works?limit=100&batch_id=b&after_id=w1",
+    "/api/v1/works?limit=100&after_id=w1&batch_id=b",
   ]);
 });
 it("creates and edits only via real commands and selected cards", async () => {

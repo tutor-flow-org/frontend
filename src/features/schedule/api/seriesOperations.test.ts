@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearApiContext } from "../../../shared/api/client";
 import {
@@ -28,7 +29,7 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   clearApiContext();
   fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", testFetch(fetchMock));
 });
 afterEach(() => vi.unstubAllGlobals());
 

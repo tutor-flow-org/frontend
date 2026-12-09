@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { request, requestBinary, requestBlob } from "../../../shared/api/client";
+import { api, readResponse, allPages } from "../../../shared/api/client";
 
 export type MaterialFile = Schema<"FileView">;
 export type Assignment =
@@ -7,49 +7,80 @@ export type Assignment =
 export type Collection = Schema<"CollectionView">;
 export type AssignmentInput = Required<Schema<"AssignmentCreate">>;
 
-type Page<T> = { items: T[]; next_after: string | null };
-
-async function listAll<T>(path: string, filter: Record<string, string> = {}): Promise<T[]> {
-  const items: T[] = [];
-  let after: string | null = null;
-  do {
-    const params = new URLSearchParams({ ...filter, limit: "100" });
-    if (after) params.set("after_id", after);
-    const page: Page<T> = await request<Page<T>>(`${path}?${params.toString()}`);
-    items.push(...page.items);
-    after = page.next_after;
-  } while (after);
-  return items;
-}
-
 export const assignmentsApi = {
   list: (query = "", collectionId = "") =>
-    listAll<Assignment>("/assignments", {
-      ...(query.trim() ? { q: query.trim() } : {}),
-      ...(collectionId ? { collection_id: collectionId } : {}),
-    }),
-  get: (id: string) => request<Assignment>(`/assignments/${encodeURIComponent(id)}`),
-  create: (input: AssignmentInput) => request<Assignment>("/assignments", "POST", input),
+    allPages((page) =>
+      readResponse(
+        api.GET("/api/v1/assignments", {
+          params: {
+            query: {
+              ...{
+                ...(query.trim() ? { q: query.trim() } : {}),
+                ...(collectionId ? { collection_id: collectionId } : {}),
+              },
+              ...page,
+            },
+          },
+        }),
+      ),
+    ),
+  get: (id: string) =>
+    readResponse(
+      api.GET("/api/v1/assignments/{assignment_id}", { params: { path: { assignment_id: id } } }),
+    ),
+  create: (input: AssignmentInput) =>
+    readResponse(api.POST("/api/v1/assignments", { body: input })),
   update: (id: string, input: AssignmentInput) =>
-    request<Assignment>(`/assignments/${encodeURIComponent(id)}`, "PATCH", input),
-  remove: (id: string) => request<void>(`/assignments/${encodeURIComponent(id)}`, "DELETE"),
-  collections: () => listAll<Collection>("/assignment-collections"),
+    readResponse(
+      api.PATCH("/api/v1/assignments/{assignment_id}", {
+        params: { path: { assignment_id: id } },
+        body: input,
+      }),
+    ),
+  remove: (id: string) =>
+    readResponse(
+      api.DELETE("/api/v1/assignments/{assignment_id}", {
+        params: { path: { assignment_id: id } },
+      }),
+    ),
+  collections: () =>
+    allPages((page) =>
+      readResponse(api.GET("/api/v1/assignment-collections", { params: { query: page } })),
+    ),
   createCollection: (title: string) =>
-    request<Collection>("/assignment-collections", "POST", { title }),
+    readResponse(api.POST("/api/v1/assignment-collections", { body: { title } })),
   renameCollection: (id: string, title: string) =>
-    request<Collection>(`/assignment-collections/${encodeURIComponent(id)}`, "PATCH", { title }),
+    readResponse(
+      api.PATCH("/api/v1/assignment-collections/{collection_id}", {
+        params: { path: { collection_id: id } },
+        body: { title },
+      }),
+    ),
   removeCollection: (id: string) =>
-    request<void>(`/assignment-collections/${encodeURIComponent(id)}`, "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/assignment-collections/{collection_id}", {
+        params: { path: { collection_id: id } },
+      }),
+    ),
   uploadFile: (file: File) =>
-    requestBinary<MaterialFile>(
-      `/assignment-files?filename=${encodeURIComponent(file.name)}`,
-      "POST",
-      file,
+    readResponse(
+      api.POST("/api/v1/assignment-files", {
+        params: { query: { filename: file.name } },
+        body: file,
+        bodySerializer: (body) => body,
+        headers: { "Content-Type": "application/octet-stream" },
+      }),
     ),
   downloadFile: (assignmentId: string, fileId: string) =>
-    requestBlob(
-      `/assignments/${encodeURIComponent(assignmentId)}/files/${encodeURIComponent(fileId)}`,
+    readResponse(
+      api.GET("/api/v1/assignments/{assignment_id}/files/{file_id}", {
+        params: { path: { assignment_id: assignmentId, file_id: fileId } },
+        parseAs: "blob",
+        headers: { Accept: "application/octet-stream, application/problem+json" },
+      }),
     ),
   removeFile: (fileId: string) =>
-    request<void>(`/assignment-files/${encodeURIComponent(fileId)}`, "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/assignment-files/{file_id}", { params: { path: { file_id: fileId } } }),
+    ),
 };

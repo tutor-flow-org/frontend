@@ -1,3 +1,4 @@
+import { testFetch } from "../../shared/api/test-fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { familyState, listOwnLessons, mondayOf } from "./LearnerSchedule";
 
@@ -27,16 +28,19 @@ describe("расписание ученика и взрослого", () => {
   });
   it("использует собственные маршруты карточек и календарный курсор", async () => {
     const calls: string[] = [];
-    vi.stubGlobal("fetch", async (url: string) => {
-      calls.push(url);
-      const page =
-        calls.length === 1
-          ? { items: [], next_after: { starts_at: "2026-11-16T10:00:00Z", id: "l1" } }
-          : { items: [], next_after: null };
-      return new Response(JSON.stringify(page), {
-        headers: { "Content-Type": "application/json" },
-      });
-    });
+    vi.stubGlobal(
+      "fetch",
+      testFetch(async (url: string) => {
+        calls.push(url);
+        const page =
+          calls.length === 1
+            ? { items: [], next_after: { starts_at: "2026-11-16T10:00:00Z", id: "l1" } }
+            : { items: [], next_after: null };
+        return new Response(JSON.stringify(page), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
     await listOwnLessons("parent", ["c1"], "2026-11-16T00:00:00Z", "2026-11-23T00:00:00Z");
     expect(calls[0]).toContain("/api/v1/me/students/c1/lessons?");
     expect(calls[1]).toContain("after_start=2026-11-16T10%3A00%3A00Z&after_id=l1");

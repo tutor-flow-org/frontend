@@ -1,17 +1,13 @@
 import type { Schema } from "../../../shared/api/schema";
-import { request, requestAll } from "../../../shared/api/client";
+import { api, readResponse, allPages } from "../../../shared/api/client";
+import { recurrencePolicies } from "./seriesOperations";
 import type { GroupPrice } from "../../groups/api/groups";
 
-export type Recurrence = {
-  frequency: string;
-  interval: number;
-  timezone: string;
-  weekly_slots: { weekday: number; starts_at: string; duration_minutes: number }[];
-  until: string | null;
-  count: number | null;
-  ambiguous_time: string | null;
-  nonexistent_time: string | null;
-};
+export type Recurrence = Omit<
+  Schema<"RuleView">,
+  "first_date" | "starts_at" | "duration_minutes" | "ambiguous_time" | "nonexistent_time"
+> &
+  ReturnType<typeof recurrencePolicies>;
 export type AvailabilityWindow = {
   starts_at: string;
   ends_at: string;
@@ -33,6 +29,32 @@ export type Publication = PublicationInput & {
   active: boolean;
   lesson_id: string | null;
 };
+function toPublication(view: Schema<"PublicationView">): Publication {
+  return {
+    ...view,
+    price: { ...view.price, currency: view.price.currency ?? "RUB" },
+    audience: {
+      all_connected: view.audience.all_connected ?? true,
+      card_ids: view.audience.card_ids ?? [],
+      group_ids: view.audience.group_ids ?? [],
+    },
+    windows: view.windows.map(({ starts_at, ends_at, recurrence }) => ({
+      starts_at,
+      ends_at,
+      recurrence: recurrence
+        ? {
+            frequency: recurrence.frequency,
+            interval: recurrence.interval,
+            timezone: recurrence.timezone,
+            weekly_slots: recurrence.weekly_slots,
+            until: recurrence.until,
+            count: recurrence.count,
+            ...recurrencePolicies(recurrence),
+          }
+        : null,
+    })),
+  };
+}
 export type Booking = Pick<
   Schema<"BookingView">,
   | "id"
@@ -44,7 +66,6 @@ export type Booking = Pick<
   | "state"
   | "lesson_id"
 >;
-const path = (id: string) => `/availability/${encodeURIComponent(id)}`;
 export function publicationInput(value: PublicationInput): PublicationInput {
   return {
     timezone: value.timezone,
@@ -67,8 +88,7 @@ export function publicationInput(value: PublicationInput): PublicationInput {
               weekly_slots: r.weekly_slots,
               until: r.until,
               count: r.count,
-              ambiguous_time: r.ambiguous_time,
-              nonexistent_time: r.nonexistent_time,
+              ...recurrencePolicies(r),
             }
           : null,
       };
@@ -76,17 +96,40 @@ export function publicationInput(value: PublicationInput): PublicationInput {
   };
 }
 export const teacherAvailability = {
-  list: () => requestAll<Publication>("/availability"),
+  list: async () =>
+    (
+      await allPages((page) =>
+        readResponse(api.GET("/api/v1/availability", { params: { query: page } })),
+      )
+    ).map(toPublication),
   create: (input: PublicationInput) =>
-    request<Publication>("/availability", "POST", publicationInput(input)),
+    readResponse(api.POST("/api/v1/availability", { body: publicationInput(input) })),
   update: (publication: Publication, input: PublicationInput) =>
-    request<Publication>(path(publication.id), "PUT", {
-      ...publicationInput(input),
-      expected_version: publication.version,
-    }),
+    readResponse(
+      api.PUT("/api/v1/availability/{publication_id}", {
+        params: { path: { publication_id: publication.id } },
+        body: {
+          ...publicationInput(input),
+          expected_version: publication.version,
+        },
+      }),
+    ),
   remove: (publication: Publication) =>
-    request<void>(`${path(publication.id)}?expected_version=${publication.version}`, "DELETE"),
-  bookings: () => requestAll<Booking>("/bookings"),
+    readResponse(
+      api.DELETE("/api/v1/availability/{publication_id}", {
+        params: {
+          path: { publication_id: publication.id },
+          query: { expected_version: publication.version },
+        },
+      }),
+    ),
+  bookings: () =>
+    allPages((page) => readResponse(api.GET("/api/v1/bookings", { params: { query: page } }))),
   decide: (bookingId: string, state: "accepted" | "rejected") =>
-    request<Booking>(`/bookings/${encodeURIComponent(bookingId)}/decision`, "POST", { state }),
+    readResponse(
+      api.POST("/api/v1/bookings/{booking_id}/decision", {
+        params: { path: { booking_id: bookingId } },
+        body: { state },
+      }),
+    ),
 };

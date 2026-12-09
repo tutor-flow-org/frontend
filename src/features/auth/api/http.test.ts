@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, clearApiContext } from "../../../shared/api/client";
 import { httpAuthApi, toAuthErrorCode } from "./http";
@@ -18,15 +19,20 @@ describe("HTTP-контракты аккаунта", () => {
       json({ account: { roles: ["teacher"] }, csrf_token: "t2" }, 201),
       json({ display_name: "Илья", timezone: "UTC" }),
     ];
-    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-      calls.push({
-        url,
-        method: init.method,
-        body: init.body ? JSON.parse(String(init.body)) : null,
-        csrf: new Headers(init.headers).get("X-CSRF-Token"),
-      });
-      return responses.shift();
-    });
+    vi.stubGlobal(
+      "fetch",
+      testFetch(async (url: string, init: RequestInit) => {
+        calls.push({
+          url,
+          method: init.method,
+          body: init.body ? JSON.parse(String(init.body)) : null,
+          csrf: new Headers(init.headers).get("X-CSRF-Token"),
+        });
+        const response = responses.shift();
+        if (!response) throw new Error("Missing test response");
+        return response;
+      }),
+    );
     const contact = { type: "email", value: "a@b.ru" } as const;
     await httpAuthApi.startRegistration(contact);
     await httpAuthApi.completeRegistration({ challengeId: "a", code: "12345678", password: "p" });
@@ -63,7 +69,7 @@ describe("HTTP-контракты аккаунта", () => {
         .fn()
         .mockResolvedValueOnce(json({ challenge_id: "a" }, 202))
         .mockResolvedValueOnce(json({ account_id: "x", csrf_token: "t" }, 201));
-      vi.stubGlobal("fetch", fetch);
+      vi.stubGlobal("fetch", testFetch(fetch));
       await httpAuthApi.startRegistration({ type: "phone", value: "+79991234567" }, "tok", kind);
       await httpAuthApi.completeRegistration({
         challengeId: "a",
@@ -96,7 +102,7 @@ describe("HTTP-контракты аккаунта", () => {
       .mockResolvedValueOnce(json({ roles: ["student", "adult"] }))
       .mockResolvedValueOnce(json({ roles: ["teacher", "student", "adult"] }))
       .mockResolvedValueOnce(json({ display_name: null, timezone: null }));
-    vi.stubGlobal("fetch", fetch);
+    vi.stubGlobal("fetch", testFetch(fetch));
     const contact = { type: "child", value: "a5bafc14-16c0-4040-805a-a605c4048c3d" } as const;
     await httpAuthApi.login(contact, "p");
     expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({

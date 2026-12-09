@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, request } from "../../../shared/api/client";
+import { ApiError, api, readResponse } from "../../../shared/api/client";
 import type { LessonOutcome } from "../../../shared/cabinet/model/types";
 
 /** Ответ сервера на изменение занятия; разные роли пользуются собственными адресами. */
@@ -83,10 +83,13 @@ async function teacherRequests(lessonId: string): Promise<RescheduleRequest[]> {
   const items: RescheduleRequest[] = [];
   let after: string | null = null;
   do {
-    const params = new URLSearchParams({ limit: "100" });
-    if (after) params.set("after_id", after);
-    const page: Page = await request<Page>(
-      `/lessons/${encodeURIComponent(lessonId)}/change-requests?${params}`,
+    const page: Page = await readResponse(
+      api.GET("/api/v1/lessons/{lesson_id}/change-requests", {
+        params: {
+          path: { lesson_id: lessonId },
+          query: { limit: 100, ...(after ? { after_id: after } : {}) },
+        },
+      }),
     );
     items.push(...page.items.map((item) => toRequest(item, "teacher")));
     after = page.next_after;
@@ -99,13 +102,14 @@ export const lessonRequestsApi = {
     role === "teacher" ? teacherRequests(lessonId) : Promise.resolve([]),
   resolve: async (role: CabinetRole, item: RescheduleRequest, decision: "accept" | "decline") => {
     if (role !== "teacher") return unavailable();
-    const result = await request<ChangeView>(
-      `/lessons/${encodeURIComponent(item.lessonId)}/change-requests/${encodeURIComponent(item.id)}/decision`,
-      "POST",
-      {
-        expected_version: item.version,
-        state: decision === "accept" ? "accepted" : "rejected",
-      },
+    const result = await readResponse(
+      api.POST("/api/v1/lessons/{lesson_id}/change-requests/{request_id}/decision", {
+        params: { path: { lesson_id: item.lessonId, request_id: item.id } },
+        body: {
+          expected_version: item.version,
+          state: decision === "accept" ? "accepted" : "rejected",
+        },
+      }),
     );
     return toRequest(result, "teacher");
   },

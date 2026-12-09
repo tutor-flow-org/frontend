@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, request, requestAll } from "../../../shared/api/client";
+import { ApiError, api, readResponse, allPages } from "../../../shared/api/client";
 import type { LessonOutcome, ScheduleLesson } from "../../../shared/cabinet/model/types";
 import { zonedParts, zonedToUtc } from "../../../shared/cabinet/model/zoned";
 import type { GroupPrice } from "../../groups/api/groups";
@@ -25,12 +25,12 @@ type LessonView = Pick<
 > &
   Partial<Pick<Schema<"LessonView">, "private_notes" | "total_price" | "completion_notes">> &
   Partial<Pick<Schema<"LessonOperationView">, "warnings" | "more_warnings">> & {
-    series_id: Schema<"LessonView">["series_id"];
+    series_id?: Schema<"LessonView">["series_id"];
     participants: Participant[];
   };
 type LessonPage = {
   items: LessonView[];
-  next_after: Schema<"LessonPage_LessonView_">["next_after"];
+  next_after?: Schema<"LessonPage_LessonView_">["next_after"];
 };
 
 export type LiveLesson = {
@@ -170,9 +170,6 @@ export function lessonWarning(lesson: LiveLesson): string | null {
   ];
   return `Занятие сохранено, но пересекается с ${labels.length ? labels.join(" и ") : "другими событиями"}.`;
 }
-
-const lessonPath = (id: string) => `/lessons/${encodeURIComponent(id)}`;
-const seriesPath = (id: string) => `/lesson-series/${encodeURIComponent(id)}`;
 function recipients(input: Pick<NewLessonInput, "groupId" | "cardId" | "profileId" | "price">) {
   return input.groupId
     ? { group_id: input.groupId }
@@ -203,62 +200,101 @@ export const lessonsApi = {
     const results: LiveLesson[] = [];
     let after: LessonPage["next_after"] = null;
     do {
-      const params = new URLSearchParams({ from, to, limit: "100" });
-      if (after) {
-        params.set("after_start", after.starts_at);
-        params.set("after_id", after.id);
-      }
-      const page: LessonPage = await request<LessonPage>(`/lessons?${params.toString()}`);
+      const page: LessonPage = await readResponse(
+        api.GET("/api/v1/lessons", {
+          params: {
+            query: {
+              from,
+              to,
+              limit: 100,
+              ...(after ? { after_start: after.starts_at, after_id: after.id } : {}),
+            },
+          },
+        }),
+      );
       results.push(...page.items.map(toLesson));
       after = page.next_after;
     } while (after);
     return results;
   },
-  get: async (id: string) => toLesson(await request<LessonView>(lessonPath(id))),
+  get: async (id: string) =>
+    toLesson(
+      await readResponse(
+        api.GET("/api/v1/lessons/{lesson_id}", { params: { path: { lesson_id: id } } }),
+      ),
+    ),
   create: async (input: NewLessonInput) =>
     toLesson(
-      await request<LessonView>("/lessons", "POST", {
-        starts_at: input.startsAt,
-        duration_minutes: input.durationMinutes,
-        title: input.title || null,
-        ...recipients(input),
-        ...(input.timezone ? { timezone: input.timezone } : {}),
-        ...(input.confirmation !== undefined ? { confirmation: input.confirmation } : {}),
-        request_id: input.clientRequestId,
-      }),
+      await readResponse(
+        api.POST("/api/v1/lessons", {
+          body: {
+            starts_at: input.startsAt,
+            duration_minutes: input.durationMinutes,
+            title: input.title || null,
+            ...recipients(input),
+            ...(input.timezone ? { timezone: input.timezone } : {}),
+            ...(input.confirmation !== undefined ? { confirmation: input.confirmation } : {}),
+            request_id: input.clientRequestId,
+          },
+        }),
+      ),
     ),
   update: async (lesson: LiveLesson, changes: Partial<LessonContent>) =>
     toLesson(
-      await request<LessonView>(lessonPath(lesson.id), "PATCH", {
-        expected_version: lesson.version,
-        ...(changes.title !== undefined ? { title: changes.title } : {}),
-        ...(changes.privateNote !== undefined ? { private_notes: changes.privateNote } : {}),
-      }),
+      await readResponse(
+        api.PATCH("/api/v1/lessons/{lesson_id}", {
+          params: { path: { lesson_id: lesson.id } },
+          body: {
+            expected_version: lesson.version,
+            ...(changes.title !== undefined ? { title: changes.title } : {}),
+            ...(changes.privateNote !== undefined ? { private_notes: changes.privateNote } : {}),
+          },
+        }),
+      ),
     ),
   reschedule: async (lesson: LiveLesson, startsAt: string, durationMinutes: number) =>
     toLesson(
-      await request<LessonView>(lessonPath(lesson.id), "PATCH", {
-        expected_version: lesson.version,
-        starts_at: startsAt,
-        duration_minutes: durationMinutes,
-      }),
+      await readResponse(
+        api.PATCH("/api/v1/lessons/{lesson_id}", {
+          params: { path: { lesson_id: lesson.id } },
+          body: {
+            expected_version: lesson.version,
+            starts_at: startsAt,
+            duration_minutes: durationMinutes,
+          },
+        }),
+      ),
     ),
   remove: async (lesson: LiveLesson) =>
-    request<void>(`${lessonPath(lesson.id)}?expected_version=${lesson.version}`, "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/lessons/{lesson_id}", {
+        params: { path: { lesson_id: lesson.id }, query: { expected_version: lesson.version } },
+      }),
+    ),
   cancel: async (lesson: LiveLesson, reason?: string) =>
     toLesson(
-      await request<LessonView>(`${lessonPath(lesson.id)}/cancellation`, "POST", {
-        expected_version: lesson.version,
-        cancelled: true,
-        ...(reason?.trim() ? { reason: reason.trim() } : {}),
-      }),
+      await readResponse(
+        api.POST("/api/v1/lessons/{lesson_id}/cancellation", {
+          params: { path: { lesson_id: lesson.id } },
+          body: {
+            expected_version: lesson.version,
+            cancelled: true,
+            ...(reason?.trim() ? { reason: reason.trim() } : {}),
+          },
+        }),
+      ),
     ),
   restore: async (lesson: LiveLesson) =>
     toLesson(
-      await request<LessonView>(`${lessonPath(lesson.id)}/cancellation`, "POST", {
-        expected_version: lesson.version,
-        cancelled: false,
-      }),
+      await readResponse(
+        api.POST("/api/v1/lessons/{lesson_id}/cancellation", {
+          params: { path: { lesson_id: lesson.id } },
+          body: {
+            expected_version: lesson.version,
+            cancelled: false,
+          },
+        }),
+      ),
     ),
   attendance: async (
     lesson: LiveLesson,
@@ -267,27 +303,36 @@ export const lessonsApi = {
     attendance?: { card_id: string; attendance: Attendance }[],
   ) =>
     toLesson(
-      await request<LessonView>(`${lessonPath(lesson.id)}/completion`, "POST", {
-        expected_version: lesson.version,
-        outcome: status === "completed" ? "held" : "not_held",
-        attendance:
-          attendance ??
-          (lesson.cardId
-            ? [
-                {
-                  card_id: lesson.cardId,
-                  attendance: status === "completed" ? "present" : "absent",
-                },
-              ]
-            : []),
-        ...(reason?.trim() ? { notes: reason.trim() } : {}),
-      }),
+      await readResponse(
+        api.POST("/api/v1/lessons/{lesson_id}/completion", {
+          params: { path: { lesson_id: lesson.id } },
+          body: {
+            expected_version: lesson.version,
+            outcome: status === "completed" ? "held" : "not_held",
+            attendance:
+              attendance ??
+              (lesson.cardId
+                ? [
+                    {
+                      card_id: lesson.cardId,
+                      attendance: status === "completed" ? "present" : "absent",
+                    },
+                  ]
+                : []),
+            ...(reason?.trim() ? { notes: reason.trim() } : {}),
+          },
+        }),
+      ),
     ),
   resetAttendance: unavailable<LiveLesson>,
   recordCompleted: unavailable<LiveLesson>,
   history: async (id: string): Promise<LessonChange[]> => {
-    const rows = await requestAll<{ lesson: LessonView; kind: string; happened_at: string }>(
-      `${lessonPath(id)}/history`,
+    const rows = await allPages((page) =>
+      readResponse(
+        api.GET("/api/v1/lessons/{lesson_id}/history", {
+          params: { path: { lesson_id: id }, query: page },
+        }),
+      ),
     );
     return rows.map((row) => ({
       version: row.lesson.version,
@@ -311,26 +356,27 @@ export const lessonsApi = {
       input.firstLocalStart.slice(11, 16),
       input.timezone,
     );
-    const series = await request<{
-      id: string;
-      conflicts: { code: string; local_date: string; local_time: string }[];
-    }>("/lesson-series", "POST", {
-      recurrence: {
-        frequency: "weekly",
-        starts_at: startsAt,
-        timezone: input.timezone,
-        count: input.count,
-      },
-      lesson: {
-        starts_at: startsAt,
-        timezone: input.timezone,
-        duration_minutes: input.durationMinutes,
-        title: input.title || null,
-        ...recipients(input),
-        ...(input.confirmation !== undefined ? { confirmation: input.confirmation } : {}),
-      },
-      request_id: input.clientRequestId,
-    });
+    const series = await readResponse(
+      api.POST("/api/v1/lesson-series", {
+        body: {
+          recurrence: {
+            frequency: "weekly",
+            starts_at: startsAt,
+            timezone: input.timezone,
+            count: input.count,
+          },
+          lesson: {
+            starts_at: startsAt,
+            timezone: input.timezone,
+            duration_minutes: input.durationMinutes,
+            title: input.title || null,
+            ...recipients(input),
+            ...(input.confirmation !== undefined ? { confirmation: input.confirmation } : {}),
+          },
+          request_id: input.clientRequestId,
+        },
+      }),
+    );
     const from = startsAt;
     const to = new Date(new Date(startsAt).getTime() + input.count * 7 * 86_400_000).toISOString();
     return {
@@ -339,14 +385,9 @@ export const lessonsApi = {
     };
   },
   series: async (id: string): Promise<LiveSeries> => {
-    const view = await request<{
-      id: string;
-      version: number;
-      segments: {
-        recurrence: { timezone: string };
-        template: { title: string | null; private_notes: string | null };
-      }[];
-    }>(seriesPath(id));
+    const view = await readResponse(
+      api.GET("/api/v1/lesson-series/{series_id}", { params: { path: { series_id: id } } }),
+    );
     const first = view.segments[0];
     return {
       id: view.id,
