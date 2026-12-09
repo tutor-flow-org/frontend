@@ -1,3 +1,4 @@
+import { LocalTimeError } from "./local-time-error";
 /**
  * Время в часовом поясе профиля (docs/api/lessons.md): API принимает и отдаёт UTC, интерфейс показывает
  * и принимает дату и время в зоне профиля.
@@ -52,13 +53,7 @@ export function zonedParts(iso: string | number, timeZone: string): ZonedParts {
   };
 }
 
-/** Пользовательский ввод не должен молча менять местное время. */
-export class LocalTimeError extends Error {
-  constructor() {
-    super("Местное время неоднозначно или не существует. Выберите другое время.");
-    this.name = "LocalTimeError";
-  }
-}
+export { LocalTimeError } from "./local-time-error";
 
 export function zonedToUtc(date: string, time: string, timeZone: string): string {
   try {
