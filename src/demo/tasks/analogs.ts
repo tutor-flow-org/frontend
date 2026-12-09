@@ -1,5 +1,5 @@
 import type { Rich } from "../../shared/cabinet/model/types";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 /** Повторяемый генератор случайных чисел — аналоги и тесты воспроизводимы. */
 export function seededRandom(seed: number): () => number {

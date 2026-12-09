@@ -1,4 +1,4 @@
-import type { ExamInfo, SubjectId, SubjectInfo } from "../../features/learning/model/taskTypes";
+import type { ExamInfo, SubjectId, SubjectInfo } from "../../features/learning/model/task-types";
 
 // Демо-репетитор ведёт русский язык — он первым в списке (банк и ИИ открываются на нём).
 export const subjects: SubjectInfo[] = [

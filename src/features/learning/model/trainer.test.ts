@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Unit } from "./progressTypes";
+import type { Unit } from "./progress-types";
 import { trainerRecommendations } from "./trainer";
 
 const unit = (number: number, correct: number, total = 10): Unit => ({

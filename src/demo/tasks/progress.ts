@@ -1,6 +1,6 @@
-import type { HomeworkPoint } from "../../features/students/model/studentTasks";
+import type { HomeworkPoint } from "../../features/students/model/student-tasks";
 import { examOf } from "./catalog";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 /**
  * Прогресс ученика зависит от цели (STUDENT-1):
@@ -16,7 +16,7 @@ import type {
   Evidence,
   Unit,
   StudentProgress,
-} from "../../features/learning/model/progressTypes";
+} from "../../features/learning/model/progress-types";
 export type {
   StudentGoal,
   Level,
@@ -24,7 +24,7 @@ export type {
   Evidence,
   Unit,
   StudentProgress,
-} from "../../features/learning/model/progressTypes";
+} from "../../features/learning/model/progress-types";
 
 /** Меньше трёх ответов — уровень не определён: рано судить. */
 export const MIN_ANSWERS = 3;

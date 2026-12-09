@@ -9,7 +9,7 @@ import {
   moveInDraft,
   removeFromDraft,
 } from "./draft";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 const task = (id: string) => bankTasks.find((item) => item.id === id) as TaskItem;
 

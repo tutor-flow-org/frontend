@@ -6,8 +6,8 @@ import type {
   Student,
   WeekDay,
 } from "../../../shared/cabinet/model/types";
-import { addDays, startOfWeek } from "../../../shared/cabinet/model/dates";
-import { isPast, lessonsOn, minutesUntil } from "../../schedule/model/lessons";
+import { addDays, startOfWeek } from "../../../shared/dates/dates";
+import { isPast, lessonsOn, minutesUntil } from "../../scheduling/model/lessons";
 import { paymentStatus } from "../../students/model/students";
 
 const SOON_MINUTES = 60;

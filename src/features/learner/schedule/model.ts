@@ -1,9 +1,9 @@
-import { zonedParts, zonedToUtc } from "../../../shared/cabinet/model/zoned";
+import { zonedParts, zonedToUtc } from "../../../shared/dates/zoned";
 import type {
   Confirmation,
   OwnLesson,
   ChangeRequest,
-} from "../../schedule/api/participantSchedule";
+} from "../../scheduling/api/participant-schedule";
 
 export const confirmationLabels: Record<Confirmation["state"], string> = {
   not_required: "Подтверждение не требуется",

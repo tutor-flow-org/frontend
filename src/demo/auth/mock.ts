@@ -1,4 +1,4 @@
-import { AuthError, type AuthApi, type Cabinets } from "../../features/auth/api/types";
+import { AuthError, type AuthApi, type Cabinets } from "../../features/identity/auth/api/types";
 
 // Демо-сборка (VITE_DEMO=1): поведение повторяет договор API, но без сервера.
 const MOCK_WRONG_CODE = "00000000";

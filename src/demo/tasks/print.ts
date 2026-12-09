@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 /** Печать листа (PDF через «Сохранить как PDF» в браузере): один шаблон для всех предметов (TASKS-9). */
 export type PrintVariant = "student" | "answers" | "blank";

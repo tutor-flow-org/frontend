@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { httpAuthApi } from "../../src/features/auth/api/http";
+import { httpAuthApi } from "../../src/features/identity/auth/api/http";
 import { studentsApi } from "../../src/features/students/api/students";
-import { lessonsApi } from "../../src/features/schedule/api/lessons";
-import { participantSchedule } from "../../src/features/schedule/api/participantSchedule";
+import { lessonsApi } from "../../src/features/scheduling/api/lessons";
+import { participantSchedule } from "../../src/features/scheduling/api/participant-schedule";
 import { clearApiContext } from "../../src/shared/api/client";
 import { testFetch } from "../../src/shared/api/test-fetch";
 import { PreviewSession } from "./session";

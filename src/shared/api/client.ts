@@ -1,3 +1,4 @@
+import { LocalTimeError } from "../dates/local-time-error";
 import createClient from "openapi-fetch";
 import type { paths } from "./contract.gen";
 /** Единый HTTP-клиент: cookie-сессия, CSRF и Problem Details. */
@@ -212,6 +213,7 @@ export async function readResponse<T extends { response: Response; data?: unknow
 }
 
 export function describeError(error: unknown): string {
+  if (error instanceof LocalTimeError) return error.message;
   if (!(error instanceof ApiError)) return FALLBACK_NETWORK;
   return error.requestId && error.status >= 500
     ? `${error.message} Код обращения — ${error.requestId}.`
@@ -230,6 +232,7 @@ export async function allPages<T>(
   const epoch = sessionEpoch;
   const items: T[] = [];
   let query: PageQuery = { limit: 100 };
+  const visited = new Set<string>();
   for (;;) {
     signal?.throwIfAborted();
     if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
@@ -238,7 +241,7 @@ export async function allPages<T>(
     if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
     if (Array.isArray(page)) return [...items, ...page];
     items.push(...page.items);
-    const previous = JSON.stringify(query);
+    visited.add(JSON.stringify(query));
     if (page.next_after) {
       query =
         typeof page.next_after === "string"
@@ -246,6 +249,6 @@ export async function allPages<T>(
           : { limit: 100, after_start: page.next_after.starts_at, after_id: page.next_after.id };
     } else if (page.next_cursor) query = { limit: 100, cursor: page.next_cursor };
     else return items;
-    if (JSON.stringify(query) === previous) throw new ApiError(502, "invalid_cursor");
+    if (visited.has(JSON.stringify(query))) throw new ApiError(502, "invalid_cursor");
   }
 }

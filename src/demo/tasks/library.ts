@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { AssignedTask, TaskMistake } from "../../shared/cabinet/model/types";
 import { bankTasks } from "./bank";
 import { answerText, checkAnswer, isAutoChecked } from "./check";
-import type { AnswerResponse, TaskItem } from "../../features/learning/model/taskTypes";
+import type { AnswerResponse, TaskItem } from "../../features/learning/model/task-types";
 
 /**
  * «Мои задания»: сохранённые из черновика задания и тесты, их выдача ученикам и попытки (TASKS-5…7).

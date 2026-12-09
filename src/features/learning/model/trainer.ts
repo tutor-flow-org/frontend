@@ -1,4 +1,4 @@
-import type { Unit } from "./progressTypes";
+import type { Unit } from "./progress-types";
 
 /** STUDENT-TRAINER-UI-2: доступные темы, сначала требующие повторения. */
 export function trainerRecommendations(

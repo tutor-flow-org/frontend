@@ -1,3 +1,4 @@
+import { LocalTimeError } from "../dates/local-time-error";
 import { testFetch } from "./test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, clearApiContext, describeError, api, readResponse, allPages } from "./client";
@@ -298,4 +299,21 @@ it("публичное приглашение не теряется при па�
   await expect(readResponse(api.GET("/api/v1/me"))).rejects.toMatchObject({ status: 401 });
   finishPreview(json({ teacher_name: "Teacher" }));
   await expect(preview).resolves.toMatchObject({ teacher_name: "Teacher" });
+});
+
+it("объясняет недопустимое местное время, а не сетевую ошибку", () => {
+  const error = new LocalTimeError();
+  expect(describeError(error)).toBe(error.message);
+});
+
+it("останавливает циклический курсор страниц", async () => {
+  responses.push(
+    json({ items: [1], next_after: "a" }),
+    json({ items: [2], next_after: "b" }),
+    json({ items: [3], next_after: "a" }),
+  );
+  await expect(
+    allPages((query) => readResponse(api.GET("/api/v1/students/cards", { params: { query } }))),
+  ).rejects.toMatchObject({ code: "invalid_cursor" });
+  expect(calls).toHaveLength(3);
 });

@@ -6,8 +6,8 @@ import type {
   Student,
   StudentStatus,
 } from "../../../shared/cabinet/model/types";
-import { addDays, daysBetween, weekdayIndex } from "../../../shared/cabinet/model/dates";
-import { nextLesson as nextScheduled } from "../../schedule/model/lessons";
+import { addDays, daysBetween, weekdayIndex } from "../../../shared/dates/dates";
+import { nextLesson as nextScheduled } from "../../scheduling/model/lessons";
 
 export type StudentFilter = { status: StudentStatus; query: string; debtorsOnly: boolean };
 

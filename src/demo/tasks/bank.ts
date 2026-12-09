@@ -1,4 +1,4 @@
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 /**
  * Стартовый банк для демо — по несколько задач на номер. Формат единый для всех предметов;

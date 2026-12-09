@@ -1,7 +1,7 @@
 // Расширения указаны явно: этот файл загружает ещё и vite.config.ts.
 import { routes, studentRoutes, teacherRoutes } from "../config/routes.ts";
 import { publicBrand, siteConfig } from "../config/site.ts";
-import type { AuthErrorCode } from "../features/auth/api/types";
+import type { AuthErrorCode } from "../features/identity/auth/api/types";
 
 const { brand, trialDays, freeStudentsLimit, startPriceRub, proPriceRub, annualDiscountPercent } =
   siteConfig;

@@ -4,7 +4,7 @@ import type {
   ScheduleLesson,
   Student,
 } from "../../../shared/cabinet/model/types";
-import { isPast } from "../../schedule/model/lessons";
+import { isPast } from "../../scheduling/model/lessons";
 
 export type OperationFilter = OperationKind | "all";
 

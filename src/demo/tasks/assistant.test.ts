@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { respond, type AssistantContext } from "./assistant";
 import { bankTasks } from "./bank";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 const base: AssistantContext = {
   params: { subject: "math", exam: "ege-math-profile", difficulty: null, count: 5 },

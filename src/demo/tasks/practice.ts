@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { canGenerate, makeAnalogs, seededRandom } from "./analogs";
 import { bankTasks } from "./bank";
 import { isAutoChecked } from "./check";
-import type { ExamId, TaskItem } from "../../features/learning/model/taskTypes";
+import type { ExamId, TaskItem } from "../../features/learning/model/task-types";
 
 /**
  * Тренажёр ученика (STUDENT-5): бесконечные задачи с мгновенной проверкой — из банка и аналогов.

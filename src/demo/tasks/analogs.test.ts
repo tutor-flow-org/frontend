@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeAnalogs } from "./analogs";
 import { bankTasks } from "./bank";
-import type { TaskItem } from "../../features/learning/model/taskTypes";
+import type { TaskItem } from "../../features/learning/model/task-types";
 
 const task = (generator: string): TaskItem =>
   bankTasks.find((item) => item.generator === generator) as TaskItem;

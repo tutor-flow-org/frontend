@@ -1,5 +1,5 @@
 import { plural } from "../../shared/cabinet/model/plural";
-import type { AnswerKind, Difficulty, TaskSource } from "../../features/learning/model/taskTypes";
+import type { AnswerKind, Difficulty, TaskSource } from "../../features/learning/model/task-types";
 
 const taskForms: [string, string, string] = ["задача", "задачи", "задач"];
 const studentForms: [string, string, string] = ["ученику", "ученикам", "ученикам"];
