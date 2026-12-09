@@ -1,12 +1,10 @@
 import type { Schema } from "../../../shared/api/schema";
-import { request } from "../../../shared/api/client";
+import { ApiError, api, readResponse } from "../../../shared/api/client";
 
 export type Frequency = Schema<"Frequency">;
 export type WeeklySlot = Schema<"WeeklySlotInput">;
 export type SeriesRule = Schema<"RuleView">;
-export type RecurrenceInput = Omit<SeriesRule, "first_date" | "starts_at" | "duration_minutes"> & {
-  starts_at?: string;
-};
+export type RecurrenceInput = Schema<"RecurrenceInput">;
 export type SeriesSegment = {
   id: string;
   effective_at: string;
@@ -47,37 +45,70 @@ export type SeriesCommand =
   | { kind: "delete"; version: number }
   | { kind: "pause"; input: PauseInput };
 
-const path = (id: string) => `/lesson-series/${encodeURIComponent(id)}`;
 export const seriesOperationsApi = {
-  get: (id: string) => request<SeriesOperation>(path(id)),
+  get: (id: string) =>
+    readResponse(
+      api.GET("/api/v1/lesson-series/{series_id}", { params: { path: { series_id: id } } }),
+    ),
   execute: (id: string, command: SeriesCommand, preview: boolean, allowConfirmed = false) => {
     const allow_confirmed = !preview && allowConfirmed;
     switch (command.kind) {
       case "update":
-        return request<SeriesOperation>(path(id), "PATCH", {
-          ...command.input,
-          overwrite_exceptions: false,
-          preview,
-          allow_confirmed,
-        });
+        return readResponse(
+          api.PATCH("/api/v1/lesson-series/{series_id}", {
+            params: { path: { series_id: id } },
+            body: {
+              ...command.input,
+              overwrite_exceptions: false,
+              preview,
+              allow_confirmed,
+            },
+          }),
+        );
       case "delete":
-        return request<SeriesOperation>(
-          `${path(id)}?${new URLSearchParams({ expected_version: String(command.version), preview: String(preview), allow_confirmed: String(allow_confirmed) })}`,
-          "DELETE",
+        return readResponse(
+          api.DELETE("/api/v1/lesson-series/{series_id}", {
+            params: {
+              path: { series_id: id },
+              query: { expected_version: command.version, preview, allow_confirmed },
+            },
+          }),
         );
       case "pause":
-        return request<SeriesOperation>(`${path(id)}/pauses`, "POST", {
-          ...command.input,
-          preview,
-          allow_confirmed,
-        });
+        return readResponse(
+          api.POST("/api/v1/lesson-series/{series_id}/pauses", {
+            params: { path: { series_id: id } },
+            body: {
+              ...command.input,
+              preview,
+              allow_confirmed,
+            },
+          }),
+        );
     }
   },
   resume: (id: string, pauseId: string, version: number) =>
-    request<SeriesOperation>(`${path(id)}/pauses/${encodeURIComponent(pauseId)}/resume`, "POST", {
-      expected_version: version,
-    }),
+    readResponse(
+      api.POST("/api/v1/lesson-series/{series_id}/pauses/{pause_id}/resume", {
+        params: { path: { series_id: id, pause_id: pauseId } },
+        body: {
+          expected_version: version,
+        },
+      }),
+    ),
 };
+
+export function recurrencePolicies(rule: {
+  ambiguous_time: string | null;
+  nonexistent_time: string | null;
+}): { ambiguous_time: "earlier" | "later" | null; nonexistent_time: "skip" | null } {
+  const { ambiguous_time, nonexistent_time } = rule;
+  if (ambiguous_time !== null && ambiguous_time !== "earlier" && ambiguous_time !== "later")
+    throw new ApiError(422, "invalid_recurrence_policy");
+  if (nonexistent_time !== null && nonexistent_time !== "skip")
+    throw new ApiError(422, "invalid_recurrence_policy");
+  return { ambiguous_time, nonexistent_time };
+}
 
 /** Не меняем исходную дату, время, границу серии и параметры DST при изменении интервала. */
 export function changeRecurrence(
@@ -92,8 +123,7 @@ export function changeRecurrence(
     weekly_slots: frequency === "weekly" ? rule.weekly_slots : [],
     until: rule.until,
     count: rule.count,
-    ambiguous_time: rule.ambiguous_time,
-    nonexistent_time: rule.nonexistent_time,
+    ...recurrencePolicies(rule),
   };
 }
 export function segmentAt(series: SeriesOperation, at: string): SeriesSegment | undefined {

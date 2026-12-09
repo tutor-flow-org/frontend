@@ -2339,7 +2339,7 @@ export interface components {
        * @default adult
        * @constant
        */
-      role: "adult";
+      role?: "adult";
     };
     /** AdultStudentView */
     AdultStudentView: {
@@ -2376,7 +2376,7 @@ export interface components {
        * @default RUB
        * @constant
        */
-      currency: "RUB";
+      currency?: "RUB";
     };
     /** Amount */
     "Amount-Output": {
@@ -2387,7 +2387,7 @@ export interface components {
        * @default RUB
        * @constant
        */
-      currency: "RUB";
+      currency?: "RUB";
     };
     /**
      * AnswerType
@@ -2430,7 +2430,7 @@ export interface components {
        * @default scheduling
        * @constant
        */
-      category: "scheduling";
+      category?: "scheduling";
       role: components["schemas"]["Role"] | null;
     };
     /** AssignmentCreate */
@@ -2439,29 +2439,29 @@ export interface components {
        * Collection Ids
        * @default []
        */
-      collection_ids: string[];
+      collection_ids?: string[];
       /** Description */
       description?: string | null;
       /**
        * File Ids
        * @default []
        */
-      file_ids: string[];
+      file_ids?: string[];
       /**
        * Links
        * @default []
        */
-      links: string[];
+      links?: string[];
       /**
        * Tags
        * @default []
        */
-      tags: string[];
+      tags?: string[];
       /**
        * Text
        * @default
        */
-      text: string;
+      text?: string;
       /** Title */
       title?: string | null;
     };
@@ -2510,7 +2510,7 @@ export interface components {
        * All Connected
        * @default true
        */
-      all_connected: boolean;
+      all_connected?: boolean;
       /** Card Ids */
       card_ids?: string[];
       /** Group Ids */
@@ -2522,12 +2522,12 @@ export interface components {
        * Collection Ids
        * @default []
        */
-      collection_ids: string[];
+      collection_ids?: string[];
       /**
        * Tags
        * @default []
        */
-      tags: string[];
+      tags?: string[];
       /** Title */
       title?: string | null;
     };
@@ -2570,7 +2570,7 @@ export interface components {
        * Duration Minutes
        * @default 60
        */
-      duration_minutes: number;
+      duration_minutes?: number;
       /**
        * Local Start
        * Format: date-time
@@ -2957,7 +2957,7 @@ export interface components {
        * Duration Minutes
        * @default 60
        */
-      duration_minutes: number;
+      duration_minutes?: number;
       /**
        * Local Start
        * Format: date-time
@@ -3076,7 +3076,7 @@ export interface components {
        * @default ok
        * @constant
        */
-      status: "ok";
+      status?: "ok";
     };
     /** HistoryPage */
     HistoryPage: {
@@ -3104,17 +3104,17 @@ export interface components {
        * File Ids
        * @default []
        */
-      file_ids: string[];
+      file_ids?: string[];
       /**
        * Links
        * @default []
        */
-      links: string[];
+      links?: string[];
       /**
        * Text
        * @default
        */
-      text: string;
+      text?: string;
       /** Title */
       title?: string | null;
     };
@@ -3212,7 +3212,7 @@ export interface components {
        * Confirmation
        * @default false
        */
-      confirmation: boolean;
+      confirmation?: boolean;
       /** Delivery Format */
       delivery_format?: string | null;
       /** Duration Minutes */
@@ -3339,7 +3339,7 @@ export interface components {
        * Reset Confirmations
        * @default false
        */
-      reset_confirmations: boolean;
+      reset_confirmations?: boolean;
       /** Starts At */
       starts_at?: string | null;
       /** Subject */
@@ -3734,7 +3734,7 @@ export interface components {
        * Allow Confirmed
        * @default false
        */
-      allow_confirmed: boolean;
+      allow_confirmed?: boolean;
       /** Ends At */
       ends_at?: string | null;
       /** Expected Version */
@@ -3743,7 +3743,7 @@ export interface components {
        * Preview
        * @default false
        */
-      preview: boolean;
+      preview?: boolean;
       /**
        * Starts At
        * Format: date-time
@@ -3816,7 +3816,7 @@ export interface components {
        * @default RUB
        * @constant
        */
-      currency: "RUB";
+      currency?: "RUB";
     };
     /** Price */
     "Price-Output": {
@@ -3827,7 +3827,7 @@ export interface components {
        * @default RUB
        * @constant
        */
-      currency: "RUB";
+      currency?: "RUB";
     };
     /** Problem */
     Problem: {
@@ -3907,11 +3907,11 @@ export interface components {
        * Break Minutes
        * @default 0
        */
-      break_minutes: number;
+      break_minutes?: number;
       /** Duration Minutes */
       duration_minutes?: number | null;
       /** @default instant */
-      mode: components["schemas"]["BookingMode"];
+      mode?: components["schemas"]["BookingMode"];
       price: components["schemas"]["Price-Input"];
       /** Step Minutes */
       step_minutes?: number | null;
@@ -3919,7 +3919,7 @@ export interface components {
        * Timezone
        * @default UTC
        */
-      timezone: string;
+      timezone?: string;
       /** Windows */
       windows: components["schemas"]["WindowInput"][];
     };
@@ -3937,13 +3937,13 @@ export interface components {
        * Break Minutes
        * @default 0
        */
-      break_minutes: number;
+      break_minutes?: number;
       /** Duration Minutes */
       duration_minutes?: number | null;
       /** Expected Version */
       expected_version: number;
       /** @default instant */
-      mode: components["schemas"]["BookingMode"];
+      mode?: components["schemas"]["BookingMode"];
       price: components["schemas"]["Price-Input"];
       /** Step Minutes */
       step_minutes?: number | null;
@@ -3951,7 +3951,7 @@ export interface components {
        * Timezone
        * @default UTC
        */
-      timezone: string;
+      timezone?: string;
       /** Windows */
       windows: components["schemas"]["WindowInput"][];
     };
@@ -3997,51 +3997,51 @@ export interface components {
     /** QuestionInput */
     QuestionInput: {
       /** @default free */
-      answer_type: components["schemas"]["AnswerType"];
+      answer_type?: components["schemas"]["AnswerType"];
       /**
        * Collection Ids
        * @default []
        */
-      collection_ids: string[];
+      collection_ids?: string[];
       /**
        * Correct Indices
        * @default []
        */
-      correct_indices: number[];
+      correct_indices?: number[];
       /** Explanation */
       explanation?: string | null;
       /**
        * File Ids
        * @default []
        */
-      file_ids: string[];
+      file_ids?: string[];
       /**
        * Links
        * @default []
        */
-      links: string[];
+      links?: string[];
       /**
        * Options
        * @default []
        */
-      options: string[];
+      options?: string[];
       /**
        * Points
        * @default 1
        */
-      points: number;
+      points?: number;
       /** Private Note */
       private_note?: string | null;
       /**
        * Tags
        * @default []
        */
-      tags: string[];
+      tags?: string[];
       /**
        * Text
        * @default
        */
-      text: string;
+      text?: string;
       /** Title */
       title?: string | null;
     };
@@ -4065,41 +4065,41 @@ export interface components {
     /** QuestionSpecInput */
     QuestionSpecInput: {
       /** @default free */
-      answer_type: components["schemas"]["AnswerType"];
+      answer_type?: components["schemas"]["AnswerType"];
       /**
        * Correct Indices
        * @default []
        */
-      correct_indices: number[];
+      correct_indices?: number[];
       /** Explanation */
       explanation?: string | null;
       /**
        * File Ids
        * @default []
        */
-      file_ids: string[];
+      file_ids?: string[];
       /**
        * Links
        * @default []
        */
-      links: string[];
+      links?: string[];
       /**
        * Options
        * @default []
        */
-      options: string[];
+      options?: string[];
       /**
        * Points
        * @default 1
        */
-      points: number;
+      points?: number;
       /** Private Note */
       private_note?: string | null;
       /**
        * Text
        * @default
        */
-      text: string;
+      text?: string;
     };
     /** QuestionView */
     QuestionView: {
@@ -4154,7 +4154,7 @@ export interface components {
        * Interval
        * @default 1
        */
-      interval: number;
+      interval?: number;
       /** Nonexistent Time */
       nonexistent_time?: "skip" | null;
       /** Starts At */
@@ -4167,7 +4167,7 @@ export interface components {
        * Weekly Slots
        * @default []
        */
-      weekly_slots: components["schemas"]["WeeklySlotInput"][];
+      weekly_slots?: components["schemas"]["WeeklySlotInput"][];
     };
     /** RegistrationView */
     RegistrationView: {
@@ -4356,7 +4356,7 @@ export interface components {
        * Allow Confirmed
        * @default false
        */
-      allow_confirmed: boolean;
+      allow_confirmed?: boolean;
       /** Effective At */
       effective_at?: string | null;
       /** Expected Version */
@@ -4366,18 +4366,18 @@ export interface components {
        * Overwrite Exceptions
        * @default false
        */
-      overwrite_exceptions: boolean;
+      overwrite_exceptions?: boolean;
       /**
        * Preview
        * @default false
        */
-      preview: boolean;
+      preview?: boolean;
       recurrence?: components["schemas"]["RecurrenceInput"] | null;
       /**
        * Refresh Group
        * @default false
        */
-      refresh_group: boolean;
+      refresh_group?: boolean;
     };
     /** SeriesView */
     SeriesView: {
@@ -4445,7 +4445,7 @@ export interface components {
        * Save To Bank
        * @default false
        */
-      save_to_bank: boolean;
+      save_to_bank?: boolean;
       /** Test Id */
       test_id?: string | null;
     };
@@ -4465,7 +4465,7 @@ export interface components {
        * Timezone
        * @default UTC
        */
-      timezone: string;
+      timezone?: string;
     };
     /** StudentHoursView */
     StudentHoursView: {
@@ -4507,7 +4507,7 @@ export interface components {
        * @default student
        * @constant
        */
-      role: "student";
+      role?: "student";
     };
     /** StudentWorkDetail */
     StudentWorkDetail: {
@@ -4735,12 +4735,12 @@ export interface components {
        * Items
        * @default []
        */
-      items: components["schemas"]["ItemInput"][];
+      items?: components["schemas"]["ItemInput"][];
       /**
        * Shuffle
        * @default false
        */
-      shuffle: boolean;
+      shuffle?: boolean;
       /** Time Limit Seconds */
       time_limit_seconds?: number | null;
       /** Title */
@@ -4797,7 +4797,7 @@ export interface components {
        * @default RUB
        * @constant
        */
-      currency: "RUB";
+      currency?: "RUB";
     };
     /** TransferTargetView */
     TransferTargetView: {
@@ -4915,29 +4915,29 @@ export interface components {
        * Allow Late
        * @default true
        */
-      allow_late: boolean;
+      allow_late?: boolean;
       /**
        * Card Ids
        * @default []
        */
-      card_ids: string[];
+      card_ids?: string[];
       /** Due At */
       due_at?: string | null;
       /**
        * Exclude Card Ids
        * @default []
        */
-      exclude_card_ids: string[];
+      exclude_card_ids?: string[];
       /**
        * Group Ids
        * @default []
        */
-      group_ids: string[];
+      group_ids?: string[];
       /**
        * Include Lesson Participants
        * @default true
        */
-      include_lesson_participants: boolean;
+      include_lesson_participants?: boolean;
       /** Items */
       items: components["schemas"]["SourceInput"][];
       /** Lesson Id */
@@ -6150,7 +6150,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/octet-stream": string;
+        "application/octet-stream": Blob;
       };
     };
     responses: {
@@ -9174,7 +9174,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/octet-stream": string;
+          "application/octet-stream": Blob;
         };
       };
       /** @description Bad Request */

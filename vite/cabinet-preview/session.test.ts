@@ -5,23 +5,27 @@ import { studentsApi } from "../../src/features/students/api/students";
 import { lessonsApi } from "../../src/features/schedule/api/lessons";
 import { participantSchedule } from "../../src/features/schedule/api/participantSchedule";
 import { clearApiContext } from "../../src/shared/api/client";
+import { testFetch } from "../../src/shared/api/test-fetch";
 import { PreviewSession } from "./session";
 
 function connect(session: PreviewSession) {
   clearApiContext();
-  vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
-    const result = session.request(
-      init.method ?? "GET",
-      path.replace(/^\/api\/v1/, ""),
-      init.body ? JSON.parse(String(init.body)) : {},
-    );
-    return new Response(result.status === 204 ? null : JSON.stringify(result.body), {
-      status: result.status,
-      headers: {
-        "Content-Type": result.status >= 400 ? "application/problem+json" : "application/json",
-      },
-    });
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (path: string, init: RequestInit = {}) => {
+      const result = session.request(
+        init.method ?? "GET",
+        path.replace(/^\/api\/v1/, ""),
+        init.body ? JSON.parse(String(init.body)) : {},
+      );
+      return new Response(result.status === 204 ? null : JSON.stringify(result.body), {
+        status: result.status,
+        headers: {
+          "Content-Type": result.status >= 400 ? "application/problem+json" : "application/json",
+        },
+      });
+    }),
+  );
 }
 
 afterEach(() => {

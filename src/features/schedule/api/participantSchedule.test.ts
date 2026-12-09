@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearApiContext } from "../../../shared/api/client";
 import { participantSchedule as api, type OwnLesson, type Hours } from "./participantSchedule";
@@ -5,14 +6,17 @@ const calls: { url: string; method: string; body: unknown }[] = [];
 beforeEach(() => {
   clearApiContext();
   calls.length = 0;
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    calls.push({
-      url,
-      method: init.method ?? "GET",
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
-    });
-    return Response.json(url.endsWith("/auth/csrf") ? { csrf_token: "test" } : {});
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      return Response.json(url.endsWith("/auth/csrf") ? { csrf_token: "test" } : {});
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 const lesson: OwnLesson = {

@@ -1,4 +1,5 @@
-import { request, requestAll } from "../../../shared/api/client";
+import type { Schema } from "../../../shared/api/schema";
+import { api, readResponse, allPages } from "../../../shared/api/client";
 export type ProfileInput = {
   price: { amount: string; currency: "RUB" };
   subject: string | null;
@@ -8,18 +9,59 @@ export type ProfileInput = {
   description: string | null;
 };
 export type LearningProfile = ProfileInput & { id: string; card_id: string };
-const cardPath = (id: string) => `/students/cards/${encodeURIComponent(id)}`;
-const path = (id: string) => `${cardPath(id)}/profiles`;
 export function profilePrice(raw: string): ProfileInput["price"] | null {
   const amount = raw.trim().replace(",", ".");
   return /^\d{1,10}(?:\.\d{1,2})?$/.test(amount) ? { amount, currency: "RUB" } : null;
 }
+function toProfile(view: Schema<"ProfileView">): LearningProfile {
+  return {
+    id: view.id,
+    card_id: view.card_id,
+    price: { amount: view.price.amount, currency: view.price.currency ?? "RUB" },
+    subject: view.subject ?? null,
+    level: view.level ?? null,
+    goal: view.goal ?? null,
+    duration: view.duration ?? null,
+    description: view.description ?? null,
+  };
+}
 export const profilesApi = {
-  list: (id: string) => requestAll<LearningProfile>(path(id)),
-  create: (id: string, input: ProfileInput) => request<LearningProfile>(path(id), "POST", input),
-  update: (id: string, profileId: string, input: ProfileInput) =>
-    request<LearningProfile>(`${path(id)}/${encodeURIComponent(profileId)}`, "PUT", input),
+  list: async (id: string) =>
+    (
+      await allPages((page) =>
+        readResponse(
+          api.GET("/api/v1/students/cards/{card_id}/profiles", {
+            params: { path: { card_id: id }, query: page },
+          }),
+        ),
+      )
+    ).map(toProfile),
+  create: async (id: string, input: ProfileInput) =>
+    toProfile(
+      await readResponse(
+        api.POST("/api/v1/students/cards/{card_id}/profiles", {
+          params: { path: { card_id: id } },
+          body: input,
+        }),
+      ),
+    ),
+  update: async (id: string, profileId: string, input: ProfileInput) =>
+    toProfile(
+      await readResponse(
+        api.PUT("/api/v1/students/cards/{card_id}/profiles/{profile_id}", {
+          params: { path: { card_id: id, profile_id: profileId } },
+          body: input,
+        }),
+      ),
+    ),
   remove: (id: string, profileId: string) =>
-    request<void>(`${path(id)}/${encodeURIComponent(profileId)}`, "DELETE"),
-  removeCard: (id: string) => request<void>(cardPath(id), "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}/profiles/{profile_id}", {
+        params: { path: { card_id: id, profile_id: profileId } },
+      }),
+    ),
+  removeCard: (id: string) =>
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}", { params: { path: { card_id: id } } }),
+    ),
 };

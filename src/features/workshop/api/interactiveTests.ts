@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { request, requestAll, requestBlob } from "../../../shared/api/client";
+import { api, readResponse, allPages } from "../../../shared/api/client";
 
 export type AnswerType = Schema<"AnswerType">;
 export type QuestionSpec = Omit<Schema<"QuestionView">, "id" | "ready">;
@@ -19,32 +19,82 @@ export type TestInput = {
 };
 export type TestPreview = Schema<"TestPreview">;
 export type InteractiveTest = Schema<"TestView">;
-const tests = "/assignment-tests";
-const questions = "/assignment-questions";
-const path = (base: string, id: string) => `${base}/${encodeURIComponent(id)}`;
 
 export const interactiveTestsApi = {
-  list: (query = "") => requestAll<InteractiveTest>(tests, { q: query.trim() || undefined }),
-  get: (id: string) => request<InteractiveTest>(path(tests, id)),
-  create: (input: TestInput) => request<InteractiveTest>(tests, "POST", input),
-  update: (id: string, input: TestInput) => request<InteractiveTest>(path(tests, id), "PUT", input),
-  copy: (id: string) => request<InteractiveTest>(`${path(tests, id)}/copy`, "POST"),
-  remove: (id: string) => request<void>(path(tests, id), "DELETE"),
-  preview: (id: string) => request<TestPreview>(`${path(tests, id)}/preview`),
+  list: (query = "") =>
+    allPages((page) =>
+      readResponse(
+        api.GET("/api/v1/assignment-tests", {
+          params: { query: { ...page, ...{ q: query.trim() || undefined } } },
+        }),
+      ),
+    ),
+  get: (id: string) =>
+    readResponse(
+      api.GET("/api/v1/assignment-tests/{test_id}", { params: { path: { test_id: id } } }),
+    ),
+  create: (input: TestInput) => readResponse(api.POST("/api/v1/assignment-tests", { body: input })),
+  update: (id: string, input: TestInput) =>
+    readResponse(
+      api.PUT("/api/v1/assignment-tests/{test_id}", {
+        params: { path: { test_id: id } },
+        body: input,
+      }),
+    ),
+  copy: (id: string) =>
+    readResponse(
+      api.POST("/api/v1/assignment-tests/{test_id}/copy", { params: { path: { test_id: id } } }),
+    ),
+  remove: (id: string) =>
+    readResponse(
+      api.DELETE("/api/v1/assignment-tests/{test_id}", { params: { path: { test_id: id } } }),
+    ),
+  preview: (id: string) =>
+    readResponse(
+      api.GET("/api/v1/assignment-tests/{test_id}/preview", { params: { path: { test_id: id } } }),
+    ),
   saveItemToBank: (id: string, itemId: string, metadata: BankMetadata = {}) =>
-    request<BankQuestion>(
-      `${path(tests, id)}/items/${encodeURIComponent(itemId)}/bank`,
-      "POST",
-      metadata,
+    readResponse(
+      api.POST("/api/v1/assignment-tests/{test_id}/items/{item_id}/bank", {
+        params: { path: { test_id: id, item_id: itemId } },
+        body: metadata,
+      }),
     ),
   listQuestions: (query = "") =>
-    requestAll<BankQuestion>(questions, { q: query.trim() || undefined }),
+    allPages((page) =>
+      readResponse(
+        api.GET("/api/v1/assignment-questions", {
+          params: { query: { ...page, ...{ q: query.trim() || undefined } } },
+        }),
+      ),
+    ),
   createQuestion: (input: QuestionSpec & BankMetadata) =>
-    request<BankQuestion>(questions, "POST", input),
+    readResponse(api.POST("/api/v1/assignment-questions", { body: input })),
   updateQuestion: (id: string, input: QuestionSpec & BankMetadata) =>
-    request<BankQuestion>(path(questions, id), "PUT", input),
-  copyQuestion: (id: string) => request<BankQuestion>(`${path(questions, id)}/copy`, "POST"),
-  removeQuestion: (id: string) => request<void>(path(questions, id), "DELETE"),
+    readResponse(
+      api.PUT("/api/v1/assignment-questions/{question_id}", {
+        params: { path: { question_id: id } },
+        body: input,
+      }),
+    ),
+  copyQuestion: (id: string) =>
+    readResponse(
+      api.POST("/api/v1/assignment-questions/{question_id}/copy", {
+        params: { path: { question_id: id } },
+      }),
+    ),
+  removeQuestion: (id: string) =>
+    readResponse(
+      api.DELETE("/api/v1/assignment-questions/{question_id}", {
+        params: { path: { question_id: id } },
+      }),
+    ),
   downloadFile: (testId: string, fileId: string) =>
-    requestBlob(`${path(tests, testId)}/files/${encodeURIComponent(fileId)}`),
+    readResponse(
+      api.GET("/api/v1/assignment-tests/{test_id}/files/{file_id}", {
+        params: { path: { test_id: testId, file_id: fileId } },
+        parseAs: "blob",
+        headers: { Accept: "application/octet-stream, application/problem+json" },
+      }),
+    ),
 };

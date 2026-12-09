@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, request, requestAll } from "../../../shared/api/client";
+import { ApiError, api, readResponse, allPages } from "../../../shared/api/client";
 
 export type CardStatus = "active" | "archived";
 export type CabinetRole = "student" | "parent";
@@ -22,11 +22,6 @@ export type Invitation = { id: string; expiresAt: string; welcome: string | null
 export type ParentAccess = { id: string; parentName: string | null };
 
 type CardView = Schema<"CardView">;
-type ConnectionView = Schema<"TeacherView"> &
-  Partial<Pick<Schema<"AdultStudentView">, "student_name">>;
-type InvitationView = Schema<"InvitationView">;
-type PreviewView = Schema<"PreviewView"> &
-  Partial<Pick<Schema<"AdultPreviewView">, "student_name">>;
 
 const toCard = (view: CardView): TeacherCard => ({
   id: view.id,
@@ -35,10 +30,6 @@ const toCard = (view: CardView): TeacherCard => ({
   hasStudentAccount: view.account_id !== null,
   status: view.archived ? "archived" : "active",
 });
-const cardPath = (id: string) => `/students/cards/${encodeURIComponent(id)}`;
-export const ownPath = (role: CabinetRole) => (role === "parent" ? "/me/students" : "/me/teachers");
-const invitationPath = (role: CabinetRole) =>
-  role === "parent" ? "/adult-invitations" : "/student-invitations";
 
 export function invitationUrl(token: string, kind: "invite" | "parent-invite" = "invite"): string {
   return `${window.location.origin}/${kind}#token=${encodeURIComponent(token)}`;
@@ -58,28 +49,69 @@ export function editBody(
 }
 export const studentsApi = {
   cards: async () =>
-    (await requestAll<CardView>("/students/cards", { include_archived: "true" })).map(toCard),
-  card: async (id: string) => toCard(await request<CardView>(cardPath(id))),
+    (
+      await allPages((page) =>
+        readResponse(
+          api.GET("/api/v1/students/cards", {
+            params: { query: { ...page, ...{ include_archived: true } } },
+          }),
+        ),
+      )
+    ).map(toCard),
+  card: async (id: string) =>
+    toCard(
+      await readResponse(
+        api.GET("/api/v1/students/cards/{card_id}", { params: { path: { card_id: id } } }),
+      ),
+    ),
   create: async (name: string, note?: string) =>
     toCard(
-      await request<CardView>("/students/cards", "POST", {
-        name: name.trim(),
-        notes: note?.trim() || null,
-      }),
+      await readResponse(
+        api.POST("/api/v1/students/cards", {
+          body: {
+            name: name.trim(),
+            notes: note?.trim() || null,
+          },
+        }),
+      ),
     ),
   edit: async (card: TeacherCard, edit: CardEdit) => {
     const body = editBody(card, edit);
-    return body ? toCard(await request<CardView>(cardPath(card.id), "PATCH", body)) : card;
+    return body
+      ? toCard(
+          await readResponse(
+            api.PATCH("/api/v1/students/cards/{card_id}", {
+              params: { path: { card_id: card.id } },
+              body: body,
+            }),
+          ),
+        )
+      : card;
   },
   archive: async (card: TeacherCard) =>
-    toCard(await request<CardView>(`${cardPath(card.id)}/archive`, "POST")),
+    toCard(
+      await readResponse(
+        api.POST("/api/v1/students/cards/{card_id}/archive", {
+          params: { path: { card_id: card.id } },
+        }),
+      ),
+    ),
   restore: async (card: TeacherCard) =>
-    toCard(await request<CardView>(`${cardPath(card.id)}/restore`, "POST")),
+    toCard(
+      await readResponse(
+        api.POST("/api/v1/students/cards/{card_id}/restore", {
+          params: { path: { card_id: card.id } },
+        }),
+      ),
+    ),
   invite: async (id: string, role: CabinetRole) => {
-    const view = await request<InvitationView>(
-      `${cardPath(id)}/${role === "parent" ? "adult-invitations" : "invitation"}`,
-      "POST",
-      {},
+    const view = await readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/students/cards/{card_id}/adult-invitations"
+          : "/api/v1/students/cards/{card_id}/invitation",
+        { params: { path: { card_id: id } }, body: {} },
+      ),
     );
     return {
       id: view.id,
@@ -87,11 +119,18 @@ export const studentsApi = {
       url: invitationUrl(view.token, role === "parent" ? "parent-invite" : "invite"),
     };
   },
-  revokeStudentInvitation: (id: string) => request<void>(`${cardPath(id)}/invitation`, "DELETE"),
+  revokeStudentInvitation: (id: string) =>
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}/invitation", {
+        params: { path: { card_id: id } },
+      }),
+    ),
   adultInvitations: async (id: string) =>
     (
-      await request<{ id: string; expires_at: string; welcome: string | null }[]>(
-        `${cardPath(id)}/adult-invitations`,
+      await readResponse(
+        api.GET("/api/v1/students/cards/{card_id}/adult-invitations", {
+          params: { path: { card_id: id } },
+        }),
       )
     ).map((view): Invitation => ({
       id: view.id,
@@ -99,25 +138,64 @@ export const studentsApi = {
       welcome: view.welcome,
     })),
   revokeAdultInvitation: (cardId: string, id: string) =>
-    request<void>(`${cardPath(cardId)}/adult-invitations/${encodeURIComponent(id)}`, "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}/adult-invitations/{invitation_id}", {
+        params: { path: { card_id: cardId, invitation_id: id } },
+      }),
+    ),
   parentAccess: async (id: string) =>
     (
-      await request<{ account_id: string; display_name: string | null }[]>(`${cardPath(id)}/adults`)
+      await readResponse(
+        api.GET("/api/v1/students/cards/{card_id}/adults", { params: { path: { card_id: id } } }),
+      )
     ).map((view): ParentAccess => ({ id: view.account_id, parentName: view.display_name })),
   revokeParentAccess: (cardId: string, id: string) =>
-    request<void>(`${cardPath(cardId)}/adults/${encodeURIComponent(id)}`, "DELETE"),
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}/adults/{account_id}", {
+        params: { path: { card_id: cardId, account_id: id } },
+      }),
+    ),
   preview: (token: string, role: CabinetRole) =>
-    request<PreviewView>(`${invitationPath(role)}/preview`, "POST", { token }),
+    readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/adult-invitations/preview"
+          : "/api/v1/student-invitations/preview",
+        { body: { token } },
+      ),
+    ),
   accept: async (token: string, role: CabinetRole) => {
-    const result = await request<{ card_id: string }>(`${invitationPath(role)}/accept`, "POST", {
-      token,
-    });
+    const result = await readResponse(
+      api.POST(
+        role === "parent"
+          ? "/api/v1/adult-invitations/accept"
+          : "/api/v1/student-invitations/accept",
+        {
+          body: {
+            token,
+          },
+        },
+      ),
+    );
     return { role, cardId: result.card_id };
   },
   myCards: async (role: CabinetRole): Promise<CabinetCard[]> =>
-    (await requestAll<ConnectionView>(ownPath(role))).map((view) => ({
+    (
+      await allPages((page) =>
+        readResponse(
+          api.GET(role === "parent" ? "/api/v1/me/students" : "/api/v1/me/teachers", {
+            params: { query: page },
+          }),
+        ),
+      )
+    ).map((view) => ({
       id: view.card_id,
-      name: view.student_name ?? view.teacher_name ?? "",
+      name:
+        ("student_name" in view && typeof view.student_name === "string"
+          ? view.student_name
+          : null) ??
+        view.teacher_name ??
+        "",
       teacherName: view.teacher_name,
       archived: view.archived,
       subject: null,
@@ -126,8 +204,12 @@ export const studentsApi = {
     const card = (await studentsApi.myCards(role)).find((item) => item.id === id);
     if (!card) throw new ApiError(404, "student_card_not_found");
     if (role === "parent") {
-      const profiles = await requestAll<{ subject: string | null }>(
-        `${ownPath(role)}/${encodeURIComponent(id)}/profiles`,
+      const profiles = await allPages((page) =>
+        readResponse(
+          api.GET("/api/v1/me/students/{card_id}/profiles", {
+            params: { path: { card_id: id }, query: page },
+          }),
+        ),
       );
       return {
         ...card,

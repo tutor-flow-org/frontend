@@ -103,11 +103,13 @@ function InvitationPage({
           {learner.cards.teacher}: {preview.value.teacher_name}
         </p>
       )}
-      {preview.value.student_name && (
-        <p>
-          {text.childName}: {preview.value.student_name}
-        </p>
-      )}
+      {"student_name" in preview.value &&
+        typeof preview.value.student_name === "string" &&
+        preview.value.student_name && (
+          <p>
+            {text.childName}: {preview.value.student_name}
+          </p>
+        )}
       {preview.value.welcome && <p className="whitespace-pre-wrap">{preview.value.welcome}</p>}
       <p className="m-0 text-sm font-bold text-muted-foreground">
         {text.expires(formatInstant(preview.value.expires_at, timezone))}

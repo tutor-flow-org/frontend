@@ -1,4 +1,5 @@
-import type { Schema } from "./schema";
+import createClient from "openapi-fetch";
+import type { paths } from "./contract.gen";
 /** Единый HTTP-клиент: cookie-сессия, CSRF и Problem Details. */
 export const API_BASE = "/api/v1";
 
@@ -42,7 +43,6 @@ export class ApiError extends Error {
   }
 }
 
-type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 type Problem = {
   code?: unknown;
   status?: unknown;
@@ -52,9 +52,26 @@ type Problem = {
 };
 
 let csrfToken: string | undefined;
+let csrfPending: Promise<string> | undefined;
+let sessionEpoch = 0;
+const responseEpochs = new WeakMap<Response, number>();
+const invitationResponses = new WeakSet<Response>();
+const contextListeners = new Set<() => void>();
+
+export function apiContextEpoch(): number {
+  return sessionEpoch;
+}
+
+export function subscribeApiContext(listener: () => void): () => void {
+  contextListeners.add(listener);
+  return () => contextListeners.delete(listener);
+}
 
 export function clearApiContext(): void {
+  sessionEpoch += 1;
   csrfToken = undefined;
+  csrfPending = undefined;
+  for (const listener of contextListeners) listener();
 }
 
 function fieldErrors(value: unknown): FieldError[] {
@@ -74,7 +91,7 @@ function fieldErrors(value: unknown): FieldError[] {
   });
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+async function toApiError(response: Response, epoch: number): Promise<ApiError> {
   const media = response.headers.get("Content-Type")?.split(";", 1)[0]?.trim();
   const retryHeader = response.headers.get("Retry-After");
   const retryAfter = retryHeader !== null && /^\d+$/.test(retryHeader) ? Number(retryHeader) : null;
@@ -82,7 +99,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   if (media === "application/problem+json") {
     const problem = (await response.json().catch(() => null)) as Problem | null;
     if (problem && typeof problem.code === "string" && problem.status === response.status) {
-      if (CONTEXT_RESET_CODES.has(problem.code)) clearApiContext();
+      if (sessionEpoch === epoch && CONTEXT_RESET_CODES.has(problem.code)) clearApiContext();
       const message = typeof problem.detail === "string" ? problem.detail : undefined;
       return new ApiError(
         response.status,
@@ -94,92 +111,97 @@ async function toApiError(response: Response): Promise<ApiError> {
       );
     }
   }
-  if (response.status === 401) clearApiContext();
+  if (sessionEpoch === epoch && response.status === 401) clearApiContext();
   return new ApiError(response.status, "request_failed", undefined, [], retryAfter, requestId);
 }
 
-async function ensureCsrf(): Promise<string> {
-  if (!csrfToken) csrfToken = (await request<Schema<"CsrfView">>("/auth/csrf")).csrf_token;
-  return csrfToken;
+async function ensureCsrf(epoch: number): Promise<string> {
+  if (csrfToken) return csrfToken;
+  if (!csrfPending) {
+    const pending = readResponse(api.GET("/api/v1/auth/csrf")).then(({ csrf_token }) => {
+      if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
+      csrfToken = csrf_token;
+      return csrf_token;
+    });
+    csrfPending = pending;
+    const finish = () => {
+      if (csrfPending === pending) csrfPending = undefined;
+    };
+    void pending.then(finish, finish);
+  }
+  return csrfPending;
 }
 
-export type RequestOptions = { headers?: HeadersInit; signal?: AbortSignal };
+function isSessionStart(path: string): boolean {
+  return path === "/auth/login" || path.endsWith("/registrations/complete");
+}
 
-async function send(
-  path: string,
-  method: Method,
-  body: BodyInit | undefined,
-  headers: Headers,
-  options: RequestOptions,
-): Promise<Response> {
-  if (
-    method !== "GET" &&
-    !(method === "POST" && PUBLIC_POST_PATHS.has(path.split("?", 1)[0] ?? ""))
-  ) {
-    headers.set("X-CSRF-Token", await ensureCsrf());
+async function send(request: Request): Promise<Response> {
+  const epoch = sessionEpoch;
+  const path = new URL(request.url).pathname.slice(API_BASE.length);
+  // Preview is authorized by its invitation token, not by the cookie session.
+  const invitationPreview =
+    request.method === "POST" &&
+    (path === "/student-invitations/preview" || path === "/adult-invitations/preview");
+  if (request.method !== "GET" && !(request.method === "POST" && PUBLIC_POST_PATHS.has(path))) {
+    request.headers.set("X-CSRF-Token", await ensureCsrf(epoch));
   }
+  request.signal.throwIfAborted();
+  if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
+
   let response: Response;
   try {
-    response = await fetch(API_BASE + path, {
-      method,
-      headers,
-      credentials: "same-origin",
-      body,
-      signal: options.signal,
-    });
+    response = await globalThis.fetch(request);
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "network_failed", FALLBACK_NETWORK);
   }
-  if (!response.ok) throw await toApiError(response);
+  if (!invitationPreview && epoch !== sessionEpoch)
+    throw new DOMException("Session changed", "AbortError");
+  if (!response.ok) throw await toApiError(response, invitationPreview ? -1 : epoch);
+  if (!invitationPreview && epoch !== sessionEpoch)
+    throw new DOMException("Session changed", "AbortError");
+  if (request.method === "POST" && isSessionStart(path)) {
+    const payload: unknown = await response.clone().json();
+    if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
+    clearApiContext();
+    if (
+      payload &&
+      typeof payload === "object" &&
+      "csrf_token" in payload &&
+      typeof payload.csrf_token === "string"
+    )
+      csrfToken = payload.csrf_token;
+  } else if (path === "/auth/session" && request.method === "DELETE") {
+    clearApiContext();
+  }
+  if (invitationPreview) invitationResponses.add(response);
+  responseEpochs.set(response, sessionEpoch);
   return response;
 }
 
-async function readJson<T>(response: Response): Promise<T> {
-  if (response.status === 204) return undefined as T;
-  const json = (await response.json()) as T & { csrf_token?: unknown };
-  if (typeof json?.csrf_token === "string") csrfToken = json.csrf_token;
-  return json;
-}
+/** Пути, параметры, команды и ответы проверяются по OpenAPI при сборке. */
+export const api = createClient<paths>({
+  baseUrl: typeof location === "undefined" ? "http://tutorflow.test" : location.origin,
+  credentials: "same-origin",
+  headers: { Accept: "application/json, application/problem+json" },
+  fetch: send,
+});
 
-/** JSON-запрос; публичные команды не требуют cookie-сессии. */
-export async function request<T>(
-  path: string,
-  method: Method = "GET",
-  body?: object,
-  options: RequestOptions = {},
-): Promise<T> {
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json, application/problem+json");
-  if (body) headers.set("Content-Type", "application/json");
-  const response = await send(
-    path,
-    method,
-    body ? JSON.stringify(body) : undefined,
-    headers,
-    options,
-  );
-  if (path === "/auth/session" && method === "DELETE") clearApiContext();
-  return readJson<T>(response);
-}
+/** Ошибки HTTP обрабатывает транспорт до разбора успешного ответа. */
+type SuccessData<T> = T extends { data: infer D } ? D : never;
 
-/** Загрузка исходных байтов с защищённой cookie-сессией. */
-export async function requestBinary<T>(
-  path: string,
-  method: "POST" | "PUT",
-  body: Blob | ArrayBuffer,
-  options: RequestOptions = {},
-): Promise<T> {
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json, application/problem+json");
-  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/octet-stream");
-  return readJson<T>(await send(path, method, body, headers, options));
-}
-
-export async function requestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/octet-stream, application/problem+json");
-  return (await send(path, "GET", undefined, headers, options)).blob();
+export async function readResponse<T extends { response: Response; data?: unknown }>(
+  operation: Promise<T>,
+): Promise<SuccessData<T>> {
+  const output = await operation;
+  if (
+    !invitationResponses.has(output.response) &&
+    responseEpochs.get(output.response) !== sessionEpoch
+  )
+    throw new DOMException("Session changed", "AbortError");
+  if (output.response.ok) return output.data as SuccessData<T>;
+  throw await toApiError(output.response, sessionEpoch);
 }
 
 export function describeError(error: unknown): string {
@@ -190,27 +212,33 @@ export function describeError(error: unknown): string {
 }
 
 type Cursor = string | { starts_at: string; id: string };
-export type Page<T> = { items: T[]; next_after?: Cursor | null; next_cursor?: string | null };
+type Page<T> = { items: T[]; next_after?: Cursor | null; next_cursor?: string | null };
+type PageQuery = { limit: number; after_id?: string; after_start?: string; cursor?: string };
 
-/** Все страницы списка по курсору API; для календаря — пара времени и ID. */
-export async function requestAll<T>(
-  path: string,
-  params: Record<string, string | undefined> = {},
+/** Тип ответа и обязательные параметры сохраняются в типизированной функции загрузки. */
+export async function allPages<T>(
+  load: (query: PageQuery) => Promise<Page<T> | T[]>,
+  signal?: AbortSignal,
 ): Promise<T[]> {
+  const epoch = sessionEpoch;
   const items: T[] = [];
-  const query = new URLSearchParams({ limit: "100" });
-  for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, value);
+  let query: PageQuery = { limit: 100 };
   for (;;) {
-    const page = await request<Page<T> | T[]>(`${path}?${query.toString()}`);
+    signal?.throwIfAborted();
+    if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
+    const page = await load(query);
+    signal?.throwIfAborted();
+    if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
     if (Array.isArray(page)) return [...items, ...page];
     items.push(...page.items);
+    const previous = JSON.stringify(query);
     if (page.next_after) {
-      if (typeof page.next_after === "string") query.set("after_id", page.next_after);
-      else {
-        query.set("after_start", page.next_after.starts_at);
-        query.set("after_id", page.next_after.id);
-      }
-    } else if (page.next_cursor) query.set("cursor", page.next_cursor);
+      query =
+        typeof page.next_after === "string"
+          ? { limit: 100, after_id: page.next_after }
+          : { limit: 100, after_start: page.next_after.starts_at, after_id: page.next_after.id };
+    } else if (page.next_cursor) query = { limit: 100, cursor: page.next_cursor };
     else return items;
+    if (JSON.stringify(query) === previous) throw new ApiError(502, "invalid_cursor");
   }
 }

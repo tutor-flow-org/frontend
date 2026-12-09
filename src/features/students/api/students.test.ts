@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, clearApiContext } from "../../../shared/api/client";
 import {
@@ -32,16 +33,19 @@ beforeEach(() => {
   calls = [];
   responses = [];
   vi.stubGlobal("window", { location: { origin: "https://tutorflow.test" } });
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    calls.push({
-      url,
-      method: init.method ?? "GET",
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
-    });
-    const next = responses.shift();
-    if (!next) throw new TypeError("network");
-    return next;
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      const next = responses.shift();
+      if (!next) throw new TypeError("network");
+      return next;
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -57,7 +61,7 @@ describe("studentsApi", () => {
     ]);
     expect(calls.map((call) => call.url)).toEqual([
       "/api/v1/students/cards?limit=100&include_archived=true",
-      "/api/v1/students/cards?limit=100&include_archived=true&after_id=c1",
+      "/api/v1/students/cards?limit=100&after_id=c1&include_archived=true",
     ]);
   });
   it("создание, архив, восстановление передают только поля контракта", async () => {

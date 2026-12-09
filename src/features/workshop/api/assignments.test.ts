@@ -1,3 +1,4 @@
+import { testFetch } from "../../../shared/api/test-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assignmentsApi } from "./assignments";
 import { clearApiContext } from "../../../shared/api/client";
@@ -20,21 +21,24 @@ beforeEach(() => {
   clearApiContext();
   calls = [];
   responses = [];
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    calls.push({
-      url,
-      method: init.method ?? "GET",
-      body:
-        init.body instanceof Blob
-          ? init.body
-          : init.body
-            ? JSON.parse(String(init.body))
-            : undefined,
-    });
-    const response = responses.shift();
-    if (!response) throw new Error(`Нет подготовленного ответа для ${url}`);
-    return response;
-  });
+  vi.stubGlobal(
+    "fetch",
+    testFetch(async (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        body:
+          init.body instanceof Blob
+            ? init.body
+            : init.body
+              ? JSON.parse(String(init.body))
+              : undefined,
+      });
+      const response = responses.shift();
+      if (!response) throw new Error(`Нет подготовленного ответа для ${url}`);
+      return response;
+    }),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -89,7 +93,7 @@ describe("банк заданий, UC-011", () => {
       "/api/v1/assignment-files?filename=%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D0%B8%D0%B5%20%E2%84%961.txt",
     );
     expect(calls[1]?.method).toBe("POST");
-    expect(calls[1]?.body).toBe(file);
+    expect(await (calls[1]?.body as Blob).text()).toBe(await file.text());
   });
 
   it("скачивает вложение только через адрес материала и проверяет полномочия на backend", async () => {

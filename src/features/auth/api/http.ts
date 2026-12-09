@@ -1,18 +1,10 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, clearApiContext, request } from "../../../shared/api/client";
-import {
-  AuthError,
-  type AuthApi,
-  type AuthErrorCode,
-  type InvitationKind,
-  type LoginContact,
-} from "./types";
+import { ApiError, api, readResponse } from "../../../shared/api/client";
+import { AuthError, type AuthApi, type AuthErrorCode, type LoginContact } from "./types";
 
 const loginContact = (contact: LoginContact) => ({
   login_contact: { type: contact.type, value: contact.value },
 });
-const registrationPath = (token?: string, kind: InvitationKind = "student") =>
-  token ? `/${kind}-invitations/registrations` : "/auth/registrations";
 
 export function toAuthErrorCode(error: unknown): AuthErrorCode {
   if (!(error instanceof ApiError)) return "unknown";
@@ -41,8 +33,7 @@ async function call<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-type AccountView = Schema<"AccountView">;
-type ProfileView = Schema<"PublicProfileView">;
+type ProfileView = Schema<"Profile">;
 
 const toProfile = (view: ProfileView) => ({
   displayName: view.display_name ?? "",
@@ -54,30 +45,46 @@ const resetUnavailable = async (): Promise<never> => {
 
 export const httpAuthApi: AuthApi = {
   startRegistration: (contact, token, kind) =>
-    call(
-      async () =>
-        (
-          await request<{ challenge_id: string }>(
-            registrationPath(token, kind),
-            "POST",
-            token ? { token, kind: contact.type, contact: contact.value } : loginContact(contact),
+    call(async () => {
+      const response = token
+        ? await readResponse(
+            api.POST(
+              kind === "adult"
+                ? "/api/v1/adult-invitations/registrations"
+                : "/api/v1/student-invitations/registrations",
+              { body: { token, kind: contact.type, contact: contact.value } },
+            ),
           )
-        ).challenge_id,
-    ),
+        : await readResponse(
+            api.POST("/api/v1/auth/registrations", {
+              body: { login_contact: { type: contact.type, value: contact.value } },
+            }),
+          );
+      return response.challenge_id;
+    }),
 
   completeRegistration: ({ challengeId, code, password, invitationToken, invitationKind }) =>
     call(async () => {
-      await request(`${registrationPath(invitationToken, invitationKind)}/complete`, "POST", {
-        challenge_id: challengeId,
-        code,
-        password,
-        ...(invitationToken ? { token: invitationToken } : {}),
-      });
+      const body = { challenge_id: challengeId, code, password };
+      if (invitationToken) {
+        await readResponse(
+          api.POST(
+            invitationKind === "adult"
+              ? "/api/v1/adult-invitations/registrations/complete"
+              : "/api/v1/student-invitations/registrations/complete",
+            { body: { ...body, token: invitationToken } },
+          ),
+        );
+      } else {
+        await readResponse(api.POST("/api/v1/auth/registrations/complete", { body }));
+      }
     }),
 
   login: (contact, password) =>
     call(async () => {
-      await request("/auth/login", "POST", { ...loginContact(contact), password });
+      await readResponse(
+        api.POST("/api/v1/auth/login", { body: { ...loginContact(contact), password } }),
+      );
     }),
 
   startPasswordReset: resetUnavailable,
@@ -85,7 +92,7 @@ export const httpAuthApi: AuthApi = {
 
   cabinets: () =>
     call(async () => {
-      const { roles } = await request<AccountView>("/me");
+      const { roles } = await readResponse(api.GET("/api/v1/me"));
       return {
         teacherEnabled: roles.includes("teacher"),
         studentAvailable: roles.includes("student"),
@@ -95,24 +102,27 @@ export const httpAuthApi: AuthApi = {
 
   enableTeacherCabinet: () =>
     call(async () => {
-      await request("/me/roles/teacher", "POST");
+      await readResponse(api.POST("/api/v1/me/roles/teacher"));
     }),
 
-  profile: () => call(async () => toProfile(await request<ProfileView>("/me/profile"))),
+  profile: () => call(async () => toProfile(await readResponse(api.GET("/api/v1/me/profile")))),
 
   updateProfile: ({ displayName, timezone }) =>
     call(async () =>
       toProfile(
-        await request<ProfileView>("/me/profile", "PATCH", {
-          display_name: displayName === "" ? null : displayName,
-          timezone: timezone === "" ? null : timezone,
-        }),
+        await readResponse(
+          api.PATCH("/api/v1/me/profile", {
+            body: {
+              display_name: displayName === "" ? null : displayName,
+              timezone: timezone === "" ? null : timezone,
+            },
+          }),
+        ),
       ),
     ),
 
   logout: () =>
     call(async () => {
-      await request("/auth/session", "DELETE");
-      clearApiContext();
+      await readResponse(api.DELETE("/api/v1/auth/session"));
     }),
 };
