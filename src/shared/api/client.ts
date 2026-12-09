@@ -55,6 +55,7 @@ let csrfToken: string | undefined;
 let csrfPending: Promise<string> | undefined;
 let sessionEpoch = 0;
 const responseEpochs = new WeakMap<Response, number>();
+const invitationResponses = new WeakSet<Response>();
 const contextListeners = new Set<() => void>();
 
 export function apiContextEpoch(): number {
@@ -138,6 +139,10 @@ function isSessionStart(path: string): boolean {
 async function send(request: Request): Promise<Response> {
   const epoch = sessionEpoch;
   const path = new URL(request.url).pathname.slice(API_BASE.length);
+  // Preview is authorized by its invitation token, not by the cookie session.
+  const invitationPreview =
+    request.method === "POST" &&
+    (path === "/student-invitations/preview" || path === "/adult-invitations/preview");
   if (request.method !== "GET" && !(request.method === "POST" && PUBLIC_POST_PATHS.has(path))) {
     request.headers.set("X-CSRF-Token", await ensureCsrf(epoch));
   }
@@ -151,9 +156,11 @@ async function send(request: Request): Promise<Response> {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "network_failed", FALLBACK_NETWORK);
   }
-  if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
-  if (!response.ok) throw await toApiError(response, epoch);
-  if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
+  if (!invitationPreview && epoch !== sessionEpoch)
+    throw new DOMException("Session changed", "AbortError");
+  if (!response.ok) throw await toApiError(response, invitationPreview ? -1 : epoch);
+  if (!invitationPreview && epoch !== sessionEpoch)
+    throw new DOMException("Session changed", "AbortError");
   if (request.method === "POST" && isSessionStart(path)) {
     const payload: unknown = await response.clone().json();
     if (epoch !== sessionEpoch) throw new DOMException("Session changed", "AbortError");
@@ -168,6 +175,7 @@ async function send(request: Request): Promise<Response> {
   } else if (path === "/auth/session" && request.method === "DELETE") {
     clearApiContext();
   }
+  if (invitationPreview) invitationResponses.add(response);
   responseEpochs.set(response, sessionEpoch);
   return response;
 }
@@ -187,7 +195,10 @@ export async function readResponse<T extends { response: Response; data?: unknow
   operation: Promise<T>,
 ): Promise<SuccessData<T>> {
   const output = await operation;
-  if (responseEpochs.get(output.response) !== sessionEpoch)
+  if (
+    !invitationResponses.has(output.response) &&
+    responseEpochs.get(output.response) !== sessionEpoch
+  )
     throw new DOMException("Session changed", "AbortError");
   if (output.response.ok) return output.data as SuccessData<T>;
   throw await toApiError(output.response, sessionEpoch);
