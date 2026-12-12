@@ -1,3 +1,5 @@
+import { RichText } from "../../features/assignments/ui/rich-text";
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CollectionRow } from "../../features/assignments/ui/collection-row";
 import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
 import { TasksFrame } from "../../features/assignments/ui/tasks-frame";
@@ -68,6 +70,7 @@ function MaterialEditor({
   );
   const [linkText, setLinkText] = useState(draft.links.join("\n"));
   const [tagsText, setTagsText] = useState(draft.tags.join(", "));
+  const [preview, setPreview] = useState<string | null>(null);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<{ id: string; filename: string }[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -139,11 +142,32 @@ function MaterialEditor({
           <textarea
             className={inputClass}
             rows={6}
+            maxLength={100000}
             value={draft.text}
             onChange={(e) => setDraft({ ...draft, text: e.target.value })}
             placeholder="Запишите условие или описание материала"
           />
         </label>
+        <div className="grid min-w-0 gap-3">
+          <p className="m-0 text-xs text-muted-foreground">
+            Форматирование: **жирный текст**, список с «-», формула $x^2$. Для отдельной строки
+            формулы используйте $$…$$.
+          </p>
+          <Button type="button" onClick={() => setPreview(draft.text)}>
+            Предпросмотр условия
+          </Button>
+          {preview !== null && (
+            <section
+              aria-label="Предпросмотр условия"
+              className="grid min-w-0 gap-3 rounded-xl border p-3"
+            >
+              <RichText value={preview} />
+              <Button type="button" onClick={() => setPreview(null)}>
+                Скрыть предпросмотр
+              </Button>
+            </section>
+          )}
+        </div>
         <label className={labelClass}>
           Краткое описание{" "}
           <span className="font-normal text-muted-foreground">(необязательно)</span>
@@ -537,6 +561,11 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
                     {item.text.slice(0, 400)}
                     {item.text.length > 400 ? "…" : ""}
                   </p>
+                  {item.text && (
+                    <CabinetDetails title="Посмотреть условие">
+                      <RichText value={item.text} />
+                    </CabinetDetails>
+                  )}
                   {item.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {item.tags.map((tag) => (

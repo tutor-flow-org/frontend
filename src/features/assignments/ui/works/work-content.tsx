@@ -1,3 +1,4 @@
+import { RichText } from "../rich-text";
 import { useState } from "react";
 import { worksApi, type WorkItem } from "../../api/works";
 import type { MaterialFile } from "../../api/assignments";
@@ -60,7 +61,7 @@ export function WorkContent({
       {item.material && (
         <>
           {item.material.description && <p>{item.material.description}</p>}
-          <p className="whitespace-pre-wrap">{item.material.text}</p>
+          <RichText value={item.material.text} />
           <SafeLinks links={item.material.links} />
         </>
       )}
@@ -68,7 +69,7 @@ export function WorkContent({
         <ol className="grid list-decimal gap-3 pl-5">
           {item.test.items.map((question) => (
             <li key={question.id}>
-              <p className="whitespace-pre-wrap">{question.text}</p>
+              <RichText value={question.text} />
               <SafeLinks links={question.links} />
               <ul className="list-disc pl-5">
                 {question.options.map((option, index) => (

@@ -1,3 +1,4 @@
+import { RichText } from "../rich-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Save, BookOpen, Eye } from "lucide-react";
 import {
@@ -345,9 +346,8 @@ export function TestEditor({
           <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
           {preview.items.map((item, index) => (
             <div key={item.id} className="grid gap-2 rounded-xl bg-secondary/50 p-3">
-              <p className="m-0 whitespace-pre-wrap break-words text-sm font-bold">
-                {index + 1}. {item.text}
-              </p>
+              <p className="m-0 text-sm font-bold">Вопрос {index + 1}</p>
+              <RichText value={item.text} />
               {item.links.map((link) => (
                 <span key={link} className="break-all text-sm">
                   {link}

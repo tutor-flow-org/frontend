@@ -1,0 +1,57 @@
+.content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+}
+.content > :first-child {
+  margin-top: 0;
+}
+.content > :last-child {
+  margin-bottom: 0;
+}
+.content :is(h4, h5, h6) {
+  margin-block: 1em 0.45em;
+  font-weight: 800;
+}
+.content :is(ul, ol) {
+  margin-block: 0.65em;
+  padding-left: 1.5em;
+}
+.content ul {
+  list-style: disc;
+}
+.content ol {
+  list-style: decimal;
+}
+.content li + li {
+  margin-top: 0.25em;
+}
+.content a {
+  color: var(--color-blue);
+  text-decoration: underline;
+}
+.content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 12px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-mist);
+}
+.content blockquote {
+  margin-inline: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-line-soft);
+  color: var(--color-muted);
+}
+.content :global(.katex-display) {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 4px;
+}
+.content :global(.katex-error) {
+  color: var(--color-error);
+}
