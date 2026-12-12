@@ -1,3 +1,10 @@
+import { ApiError } from "../../shared/api/client";
+import { LearnerProfileDetails } from "../../features/identity/child-accounts/learner-profile-details";
+import {
+  ChildAccountPanel,
+  ManagedAccountsDetails,
+} from "../../features/identity/child-accounts/child-account-panel";
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { StudentWorksPage } from "../../features/assignments/ui/works/student-works-page";
 import { ChevronRight } from "lucide-react";
 import { keys } from "../../shared/api/query-keys";
@@ -25,12 +32,19 @@ type Load<T> = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; value
 
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: readonly unknown[]) {
   const query = useSessionQuery(key, load);
-  const state: Load<T> = query.isError
-    ? { kind: "failed" }
-    : query.data !== undefined
-      ? { kind: "ready", value: query.data }
-      : { kind: "loading" };
-  return { state, retry: () => void query.refetch() };
+  const keepData =
+    query.data !== undefined &&
+    (!query.error ||
+      !(query.error instanceof ApiError) ||
+      query.error.status === 0 ||
+      query.error.status >= 500);
+  const state: Load<T> =
+    query.isError && !keepData
+      ? { kind: "failed" }
+      : query.data !== undefined
+        ? { kind: "ready", value: query.data }
+        : { kind: "loading" };
+  return { state, retry: () => void query.refetch(), refreshError: query.isError && keepData };
 }
 
 const Loading = () => (
@@ -57,7 +71,7 @@ function Facts({ card }: { card: CabinetCard }) {
 }
 
 function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
-  const { state } = useLoad(
+  const { state, retry, refreshError } = useLoad(
     (signal) => studentsApi.myCard(role, id, signal),
     keys.learnerCard(role, id),
   );
@@ -87,6 +101,14 @@ function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
   return (
     <>
       {back}
+      {refreshError && (
+        <p role="alert" className="grid gap-2 text-sm">
+          Не удалось обновить карточку. Показаны последние загруженные данные.
+          <Button type="button" onClick={retry}>
+            Повторить обновление карточки
+          </Button>
+        </p>
+      )}
       <div className="flex items-center gap-4">
         <Avatar initials={initialsOf(card.name || text.notSet)} color={cardColor(card.id)} large />
         <Heading title={card.name || text.notSet} />
@@ -94,6 +116,11 @@ function CardDetail({ role, id }: { role: CabinetRole; id: string }) {
       <Panel>
         <Facts card={card} />
       </Panel>
+      {role === "parent" && (
+        <CabinetDetails title="Подробнее: детский вход">
+          <ChildAccountPanel cardId={id} />
+        </CabinetDetails>
+      )}
       {role === "student" && <StudentWorksPage cardId={id} />}
       {card.archived && <p className="text-sm text-muted-foreground">{text.archived}</p>}
     </>
@@ -108,6 +135,12 @@ function CardList({ role, timezone }: { role: CabinetRole; timezone: string }) {
   return (
     <>
       <Heading title={role === "parent" ? text.parentTitle : text.studentTitle} />
+      {role === "parent" && (
+        <>
+          <LearnerProfileDetails />
+          <ManagedAccountsDetails />
+        </>
+      )}
       {state.kind === "loading" && <Loading />}
       {state.kind === "failed" && (
         <Panel>

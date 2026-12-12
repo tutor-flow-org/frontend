@@ -38,6 +38,8 @@ export const keys = {
   work: (id: string) => ["teacher", "works", "detail", id] as const,
   workGroups: ["teacher", "groups", "work-choices"] as const,
   learner: ["learner"] as const,
+  childAccounts: ["learner", "parent", "child-accounts"] as const,
+  childStatus: (cardId: string) => ["learner", "parent", "child-account", cardId] as const,
   learnerCards: (role: "student" | "parent") => ["learner", role, "cards"] as const,
   learnerCard: (role: "student" | "parent", id: string) => ["learner", role, "cards", id] as const,
   learnerSchedule: (role: "student" | "parent") => ["learner", role, "schedule"] as const,

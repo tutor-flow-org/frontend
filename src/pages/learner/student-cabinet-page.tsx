@@ -1,3 +1,4 @@
+import { LearnerProfileDetails } from "../../features/identity/child-accounts/learner-profile-details";
 import { useState } from "react";
 import { useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
@@ -133,6 +134,7 @@ export function StudentCabinetPage({
           text="Примите приглашение преподавателя, чтобы здесь появились занятия и задания."
         />
       )}
+      <LearnerProfileDetails />
       <CabinetDetails title="Подробнее: расписание и подключения">
         <MyCardsPage cabinetRole={role} timezone={timezone} />
       </CabinetDetails>
