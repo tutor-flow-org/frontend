@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, api, readResponse, allPages } from "../../../shared/api/client";
+import { ApiError, api, readResponse, allPages, describeError } from "../../../shared/api/client";
 import type { LessonOutcome, ScheduleLesson } from "../../../shared/cabinet/model/types";
 import { zonedParts, zonedToUtc } from "../../../shared/dates/zoned";
 import type { GroupPrice } from "../../groups/api/groups";
@@ -82,6 +82,7 @@ export type LiveSeries = {
 };
 export type SeriesOccurrence = { position: number; startsAt: string; conflicts: boolean };
 export type ReschedulePlan = { occurrences: SeriesOccurrence[]; preserved: number };
+export type NewLessonParticipant = { cardId: string; profileId?: string; price?: string };
 export type NewLessonInput = {
   cardId: string;
   startsAt: string;
@@ -93,6 +94,7 @@ export type NewLessonInput = {
   timezone?: string;
   groupId?: string;
   confirmation?: boolean;
+  participants?: NewLessonParticipant[];
 };
 export type NewSeriesInput = {
   cardId: string;
@@ -106,6 +108,8 @@ export type NewSeriesInput = {
   profileId?: string;
   groupId?: string;
   confirmation?: boolean;
+  participants?: NewLessonParticipant[];
+  recurrence?: Schema<"RecurrenceInput">;
 };
 export const MAX_WINDOW_DAYS = 62;
 
@@ -154,7 +158,7 @@ export function toScheduleLesson(lesson: LiveLesson, timeZone: string): Schedule
     date,
     start: time,
     durationMin: lesson.durationMinutes,
-    type: lesson.group ? "group" : "individual",
+    type: lesson.group || (lesson.participants?.length ?? 0) > 1 ? "group" : "individual",
     ...(lesson.group ? { groupTitle: lesson.group.name } : {}),
     recurring: lesson.seriesId !== null,
     status: lesson.status,
@@ -170,17 +174,21 @@ export function lessonWarning(lesson: LiveLesson): string | null {
   ];
   return `Занятие сохранено, но пересекается с ${labels.length ? labels.join(" и ") : "другими событиями"}.`;
 }
-function recipients(input: Pick<NewLessonInput, "groupId" | "cardId" | "profileId" | "price">) {
+function recipients(
+  input: Pick<NewLessonInput, "groupId" | "cardId" | "profileId" | "price" | "participants">,
+) {
   return input.groupId
     ? { group_id: input.groupId }
     : {
-        participants: [
-          {
-            card_id: input.cardId,
-            ...(input.profileId ? { profile_id: input.profileId } : {}),
-            ...(input.price !== undefined ? { price: { amount: input.price } } : {}),
-          },
-        ],
+        participants: (
+          input.participants ?? [
+            { cardId: input.cardId, profileId: input.profileId, price: input.price },
+          ]
+        ).map((person) => ({
+          card_id: person.cardId,
+          ...(person.profileId ? { profile_id: person.profileId } : {}),
+          ...(person.price !== undefined ? { price: { amount: person.price } } : {}),
+        })),
       };
 }
 const unsupported = (): never => {
@@ -355,20 +363,21 @@ export const lessonsApi = {
   ): Promise<{
     lessons: LiveLesson[];
     conflicts: { code: string; local_date: string; local_time: string }[];
+    loadError?: string;
   }> => {
     const startsAt = zonedToUtc(
       input.firstLocalStart.slice(0, 10),
       input.firstLocalStart.slice(11, 16),
       input.timezone,
+      input.recurrence?.ambiguous_time ?? undefined,
     );
     const series = await readResponse(
       api.POST("/api/v1/lesson-series", {
         body: {
           recurrence: {
-            frequency: "weekly",
+            ...(input.recurrence ?? { frequency: "weekly", count: input.count }),
             starts_at: startsAt,
             timezone: input.timezone,
-            count: input.count,
           },
           lesson: {
             starts_at: startsAt,
@@ -383,11 +392,20 @@ export const lessonsApi = {
       }),
     );
     const from = startsAt;
-    const to = new Date(new Date(startsAt).getTime() + input.count * 7 * 86_400_000).toISOString();
-    return {
-      lessons: (await lessonsApi.list(from, to)).filter((lesson) => lesson.seriesId === series.id),
-      conflicts: series.conflicts,
-    };
+    const to = new Date(
+      new Date(startsAt).getTime() + (MAX_WINDOW_DAYS - 1) * 86_400_000,
+    ).toISOString();
+    try {
+      return {
+        lessons: (await lessonsApi.list(from, to)).filter(
+          (lesson) => lesson.seriesId === series.id,
+        ),
+        conflicts: series.conflicts,
+      };
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      return { lessons: [], conflicts: series.conflicts, loadError: describeError(error) };
+    }
   },
   series: async (id: string): Promise<LiveSeries> => {
     const view = await readResponse(

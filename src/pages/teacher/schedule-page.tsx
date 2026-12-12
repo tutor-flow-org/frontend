@@ -34,6 +34,11 @@ import {
 import { livePeople } from "../../features/scheduling/ui/teacher/live-people";
 import { CalendarBlocks } from "../../features/scheduling/ui/teacher/calendar-blocks";
 import { TeacherAvailability } from "../../features/scheduling/ui/teacher/teacher-availability";
+import { calendarBlocksApi } from "../../features/scheduling/api/calendar-blocks";
+import { calendarBusy } from "../../features/scheduling/model/calendar-busy";
+import { CalendarBusyList } from "../../features/scheduling/ui/calendar-busy-list";
+import { useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
 import { useLiveSchedule } from "../../features/scheduling/ui/teacher/use-live-schedule";
 
 const text = cabinet.teacher.schedule;
@@ -48,6 +53,8 @@ export function SchedulePage() {
   const { view, date, go } = useScheduleUrl(today);
   const range = viewRange(view, date);
   const { state, reload, retry, apply } = useLiveSchedule(range, timezone);
+  const blockQuery = useSessionQuery(keys.calendarBlocks, calendarBlocksApi.list);
+  const busy = calendarBusy(blockQuery.data ?? [], timezone, range);
   const [filters, setFilters] = useState<LessonFilters>(noFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newLesson, setNewLesson] = useState<LiveLessonSeed | null>(null);
@@ -71,7 +78,18 @@ export function SchedulePage() {
     [scheduleLessons, filters],
   );
 
-  const work = workHoursFor(BASE_HOURS, scheduleLessons);
+  const work = workHoursFor(BASE_HOURS, [
+    ...scheduleLessons,
+    ...busy.map((period) => ({
+      id: period.id,
+      date: period.date,
+      start: period.start,
+      durationMin: period.gridDurationMin,
+      studentId: "",
+      type: "individual" as const,
+      recurring: false,
+    })),
+  ]);
   const data: ScheduleData = { today, now, work, lessons: scheduleLessons, showFreeWindows: false };
   const lessonCount = lessonsBetween(lessons, range.from, range.to).filter(
     (lesson) => lesson.status !== "cancelled",
@@ -120,6 +138,7 @@ export function SchedulePage() {
             date={date}
             onOpen={open}
             onCreate={(day, start) => openNew({ date: day, start })}
+            busy={busy}
           />
         )}
         {view === "day" && <DayView data={data} lessons={lessons} date={date} onOpen={open} />}
@@ -129,6 +148,7 @@ export function SchedulePage() {
             date={date}
             today={today}
             onPick={(next) => go({ view: "day", date: next })}
+            busy={busy}
           />
         )}
         {view === "list" && (
@@ -162,6 +182,15 @@ export function SchedulePage() {
         lessonCount={lessonCount}
         onFilters={setFilters}
       />
+      {blockQuery.isError && (
+        <p role="alert" className="my-3 text-sm text-destructive">
+          Личную занятость не удалось загрузить.{" "}
+          <Button disabled={blockQuery.isFetching} onClick={() => void blockQuery.refetch()}>
+            Повторить загрузку занятости
+          </Button>
+        </p>
+      )}
+      {(view === "day" || view === "list") && <CalendarBusyList periods={busy} />}
       {body()}
       <CabinetDetails title="Подробнее: личные блоки и запись">
         <CalendarBlocks timezone={timezone} />

@@ -15,7 +15,13 @@ export function livePeople(
   return {
     personOf: (lesson) => {
       const card = cards.get(lesson.studentId);
-      const name = lessons.get(lesson.id)?.group?.name ?? card?.name ?? text.unknownStudent;
+      const live = lessons.get(lesson.id);
+      const name =
+        live?.group?.name ??
+        ((live?.participants?.length ?? 0) > 1
+          ? live!.participants!.map((person) => person.name).join(", ")
+          : card?.name) ??
+        text.unknownStudent;
       return {
         name,
         initials: initialsOf(name),

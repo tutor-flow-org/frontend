@@ -1,4 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
+import { LessonParticipant, type ParticipantDraft } from "./lesson-participant";
+import { RecurrenceFields } from "./recurrence-fields";
+import { recurrenceInput, type RecurrenceDraft } from "../../model/recurrence-draft";
 import { lessonsApi, lessonWarning, type LiveLesson } from "../../api/lessons";
 import { groupsApi, rubPrice } from "../../../groups/api/groups";
 import { teachingSettingsApi } from "../../../identity/settings/api/teaching-settings";
@@ -78,7 +82,15 @@ function Field({
   );
 }
 
-function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: LiveLessonSeed }) {
+function Form({
+  seed,
+  cards,
+  timeZone,
+  onClose,
+  onCreated,
+  busy,
+  onBusyChange,
+}: Props & { seed: LiveLessonSeed; busy: boolean; onBusyChange: (busy: boolean) => void }) {
   const { notify } = useNotifier();
   // Карточка ученика существует независимо от регистрации его аккаунта (UC-005).
   const linked = cards.filter((card) => card.status === "active");
@@ -100,6 +112,16 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
   const [price, setPrice] = useState("");
   const [groupId, setGroupId] = useState("");
   const [profileId, setProfileId] = useState("");
+  const [additional, setAdditional] = useState<Record<string, ParticipantDraft>>({});
+  const [recurrence, setRecurrence] = useState<RecurrenceDraft>({
+    frequency: "weekly",
+    interval: 1,
+    end: "count",
+    until: "",
+    slots: [],
+    skipNonexistent: false,
+  });
+  const [ambiguousTime, setAmbiguousTime] = useState<"" | "earlier" | "later">("");
   const [durationTouched, setDurationTouched] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
   const settings = useSessionQuery(keys.teachingSettings, teachingSettingsApi.get);
@@ -122,15 +144,30 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
   const lookupFailure = settings.error ?? groupQuery.error ?? profileQuery.error;
   const lookupError = lookupFailure ? describeError(lookupFailure) : "";
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<{ key: string; payload: string } | null>(null);
 
-  const errors = liveDraftErrors({ ...draft, cardId: groupId || draft.cardId }, today, now);
+  const errors = liveDraftErrors(
+    {
+      ...draft,
+      count: recurrence.end === "count" ? draft.count : DEFAULT_COUNT,
+      cardId: groupId || draft.cardId,
+    },
+    today,
+    now,
+  );
   const selectedProfile = profiles.find((profile) => profile.id === profileId);
   const inheritedPrice = selectedProfile?.price.amount ?? defaultPrice;
   const explicitPrice = rubPrice(price);
-  const priceValid = Boolean(groupId || (price.trim() ? explicitPrice : inheritedPrice !== null));
+  const primaryPriceValid = Boolean(
+    groupId || (price.trim() ? explicitPrice : inheritedPrice !== null),
+  );
+  const extraParticipants = Object.entries(additional).filter(([id]) => id !== draft.cardId);
+  const additionalPrice = (value: ParticipantDraft) =>
+    rubPrice(value.price.trim() ? value.price : (defaultPrice ?? ""));
+  const additionalPriceValid =
+    Boolean(groupId) || extraParticipants.every(([, value]) => additionalPrice(value) !== null);
+  const priceValid = primaryPriceValid && additionalPriceValid;
   const errorOf = (error: LiveDraftError) =>
     tried && errors.includes(error) ? text.errors[error] : undefined;
   const update = (patch: Partial<LiveDraft>) => {
@@ -150,28 +187,54 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
     setTried(true);
     if (errors.length > 0 || busy || !priceValid || createdSeries) return;
     let startsAt: string;
+    let rule: ReturnType<typeof recurrenceInput> | undefined;
     try {
-      startsAt = zonedToUtc(draft.date, draft.start, timeZone);
+      startsAt = zonedToUtc(draft.date, draft.start, timeZone, ambiguousTime || undefined);
+      if (draft.repeat)
+        rule = {
+          ...recurrenceInput(recurrence, draft.count, draft.date),
+          ...(ambiguousTime ? { ambiguous_time: ambiguousTime } : {}),
+        };
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "Проверьте время.");
       return;
     }
+    const primaryParticipant = {
+      cardId: draft.cardId ?? "",
+      ...(explicitPrice ? { price: explicitPrice.amount } : {}),
+      ...(selectedProfile ? { profileId: selectedProfile.id } : {}),
+    };
     const recipients = groupId
       ? { groupId }
-      : {
-          ...(explicitPrice ? { price: explicitPrice.amount } : {}),
-          ...(selectedProfile ? { profileId: selectedProfile.id } : {}),
-        };
+      : extraParticipants.length
+        ? {
+            participants: [
+              {
+                ...primaryParticipant,
+                price: explicitPrice?.amount ?? inheritedPrice ?? undefined,
+              },
+              ...extraParticipants.map(([cardId, value]) => ({
+                cardId,
+                ...(value.profileId ? { profileId: value.profileId } : {}),
+                price: additionalPrice(value)!.amount,
+              })),
+            ],
+          }
+        : {
+            ...(explicitPrice ? { price: explicitPrice.amount } : {}),
+            ...(selectedProfile ? { profileId: selectedProfile.id } : {}),
+          };
     const payload = JSON.stringify({
       ...draft,
       title: draft.title.trim(),
       timeZone,
       recipients,
       confirmation,
+      rule,
     });
     const next = attemptKey(attempt, payload, () => crypto.randomUUID());
     setAttempt(next);
-    setBusy(true);
+    onBusyChange(true);
     setFailure(null);
     try {
       const single = {
@@ -191,13 +254,16 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
           clientRequestId: next.key,
           ...recipients,
           confirmation,
+          recurrence: rule,
         });
         notify(
-          `Серия сохранена. Подготовлено занятий: ${result.lessons.length}. Конфликтов: ${result.conflicts.length}.`,
+          `Серия сохранена. В ближайшем окне: ${result.lessons.length} занятий. Конфликтов: ${result.conflicts.length}.`,
         );
-        if (result.conflicts.length) {
+        if (result.conflicts.length || result.loadError) {
           setFailure(
-            `Не подготовлены даты: ${result.conflicts.map((item) => `${item.local_date} ${item.local_time}`).join(", ")}. Серия уже сохранена.`,
+            result.loadError
+              ? `Серия уже сохранена. Загрузить занятия не удалось: ${result.loadError}. Обновите расписание.`
+              : `Не подготовлены даты: ${result.conflicts.map((item) => `${item.local_date} ${item.local_time}`).join(", ")}. Серия уже сохранена.`,
           );
           // Закрытие формы после ознакомления исключает повторное создание серии.
           setCreatedSeries(result.lessons);
@@ -210,7 +276,7 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
     } catch (error) {
       setFailure(describeError(error));
     } finally {
-      setBusy(false);
+      onBusyChange(false);
     }
   };
   const [createdSeries, setCreatedSeries] = useState<LiveLesson[] | null>(null);
@@ -231,7 +297,10 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
         <SheetDescription className="m-0">{text.description}</SheetDescription>
       </SheetHeader>
 
-      <div className="grid gap-4 overflow-y-auto p-4">
+      <fieldset
+        disabled={busy || Boolean(createdSeries)}
+        className="m-0 grid min-w-0 gap-4 overflow-y-auto border-0 p-4"
+      >
         {groups.length > 0 && (
           <Field label="Группа (необязательно)">
             <select
@@ -303,7 +372,7 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
                 ? `По умолчанию ${inheritedPrice} ₽`
                 : "Укажите стоимость, 0 — бесплатный урок"
             }
-            error={tried && !priceValid ? "Укажите сумму в рублях" : undefined}
+            error={tried && !primaryPriceValid ? "Укажите сумму в рублях" : undefined}
           >
             <Input
               inputMode="decimal"
@@ -312,6 +381,51 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
               placeholder={inheritedPrice ?? "0.00"}
             />
           </Field>
+        )}
+        {!groupId && linked.some((card) => card.id !== draft.cardId) && (
+          <CabinetDetails title="Подробнее: дополнительные участники">
+            <p className="m-0 text-sm text-muted-foreground">
+              Добавьте учеников в это занятие без создания постоянной группы. Стоимость и профиль
+              можно выбрать для каждого.
+            </p>
+            {linked
+              .filter((card) => card.id !== draft.cardId)
+              .map((card) => (
+                <div key={card.id}>
+                  <label className="flex items-center gap-2 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      checked={!!additional[card.id]}
+                      onChange={(event) =>
+                        setAdditional((current) => {
+                          const next = { ...current };
+                          if (event.target.checked) next[card.id] = { price: "", profileId: "" };
+                          else delete next[card.id];
+                          return next;
+                        })
+                      }
+                    />
+                    {card.name}
+                  </label>
+                  {additional[card.id] && (
+                    <LessonParticipant
+                      cardId={card.id}
+                      name={card.name}
+                      value={additional[card.id]!}
+                      defaultPrice={defaultPrice}
+                      onChange={(value) =>
+                        setAdditional((current) => ({ ...current, [card.id]: value }))
+                      }
+                    />
+                  )}
+                </div>
+              ))}
+            {tried && !additionalPriceValid && (
+              <p role="alert" className="text-sm text-destructive">
+                Укажите стоимость для каждого участника.
+              </p>
+            )}
+          </CabinetDetails>
         )}
         {lookupError && (
           <p role="alert" className="text-sm text-destructive">
@@ -372,6 +486,21 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
             }}
           />
         </Field>
+        <CabinetDetails title="Подробнее: часовой пояс и перевод часов">
+          <p className="m-0 text-sm">Часовой пояс планирования: {timeZone}</p>
+          <label className="grid gap-1 text-sm font-bold">
+            Если время повторяется при переводе часов
+            <select
+              className="w-full rounded-xl border bg-card p-2 text-sm"
+              value={ambiguousTime}
+              onChange={(event) => setAmbiguousTime(event.target.value as typeof ambiguousTime)}
+            >
+              <option value="">Потребовать уточнение</option>
+              <option value="earlier">Первое вхождение</option>
+              <option value="later">Второе вхождение</option>
+            </select>
+          </label>
+        </CabinetDetails>
 
         {!draft.recorded && (
           <label className="flex items-center gap-2.5 text-sm font-bold">
@@ -381,27 +510,38 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
               checked={draft.repeat}
               onChange={(event) => update({ repeat: event.target.checked })}
             />
-            {text.repeat}
+            {recurrence.frequency === "weekly" && recurrence.interval === 1
+              ? text.repeat
+              : "Повторять занятие"}
           </label>
         )}
 
         {draft.repeat && !draft.recorded && (
           <div className="grid gap-3 rounded-xl border bg-secondary/40 p-3">
-            <Field
-              label={text.count}
-              hint={text.countHint(MAX_SERIES_COUNT)}
-              error={errorOf("count")}
-            >
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={MIN_SERIES_COUNT}
-                max={MAX_SERIES_COUNT}
-                value={draft.count || ""}
-                aria-invalid={Boolean(errorOf("count"))}
-                onChange={(event) => update({ count: Number(event.target.value) })}
-              />
-            </Field>
+            {recurrence.end === "count" && (
+              <Field
+                label={text.count}
+                hint={text.countHint(MAX_SERIES_COUNT)}
+                error={errorOf("count")}
+              >
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={MIN_SERIES_COUNT}
+                  max={MAX_SERIES_COUNT}
+                  value={draft.count || ""}
+                  aria-invalid={Boolean(errorOf("count"))}
+                  onChange={(event) => update({ count: Number(event.target.value) })}
+                />
+              </Field>
+            )}
+            <RecurrenceFields
+              value={recurrence}
+              date={draft.date}
+              start={draft.start}
+              duration={draft.durationMin}
+              onChange={setRecurrence}
+            />
             <p className="m-0 text-xs text-muted-foreground">
               Сервер проверит пересечения при сохранении серии.
             </p>
@@ -413,11 +553,12 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
             {failure}
           </p>
         )}
-      </div>
+      </fieldset>
 
       <SheetFooter className="mt-auto grid grid-cols-2 gap-2">
         <Button
           type="button"
+          disabled={busy}
           onClick={() => (createdSeries ? onCreated(createdSeries) : onClose())}
         >
           {text.cancel}
@@ -432,7 +573,11 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
             variant="primary"
             disabled={busy || (!groupId && linked.length === 0)}
           >
-            {draft.repeat ? text.submitSeries(draft.count) : text.submit}
+            {draft.repeat
+              ? recurrence.end === "count"
+                ? text.submitSeries(draft.count)
+                : "Создать серию"
+              : text.submit}
           </Button>
         )}
       </SheetFooter>
@@ -443,14 +588,21 @@ function Form({ seed, cards, timeZone, onClose, onCreated }: Props & { seed: Liv
 /** Новый урок рабочей сборки: разовый или серия раз в неделю (docs/api/lessons.md). */
 export function NewLessonSheet(props: Props) {
   const { seed, onClose } = props;
+  const [busy, setBusy] = useState(false);
   return (
-    <Sheet open={seed !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="gap-0">
+    <Sheet open={seed !== null} onOpenChange={(open) => !open && !busy && onClose()}>
+      <SheetContent
+        className="gap-0"
+        onEscapeKeyDown={(event) => busy && event.preventDefault()}
+        onInteractOutside={(event) => busy && event.preventDefault()}
+      >
         {seed && (
           <Form
             key={`${seed.date}-${seed.start ?? ""}-${seed.cardId ?? ""}`}
             {...props}
             seed={seed}
+            busy={busy}
+            onBusyChange={setBusy}
           />
         )}
       </SheetContent>
