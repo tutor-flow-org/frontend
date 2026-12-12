@@ -1,3 +1,5 @@
+import { Send } from "lucide-react";
+import { FeatureSoon } from "../../../../shared/cabinet/ui/feature-soon";
 import { useState } from "react";
 import { worksApi } from "../../api/works";
 import { useSessionQuery } from "../../../../shared/api/query";
@@ -80,6 +82,14 @@ function StudentWorks({ cardId }: { cardId: string }) {
                 cardId={cardId}
               />
             ))
+          )}
+          {detail.content_visible && !detail.cancelled_at && !detail.archived && (
+            <FeatureSoon
+              icon={Send}
+              title="Отправка ответов"
+              description="Сейчас доступны условия и вложения работы. Сохранение ответов и сдача через кабинет появятся после подключения этого сценария."
+              action="Сдать работу"
+            />
           )}
           <div>
             <Button onClick={() => setWorkId(null)}>Закрыть</Button>
