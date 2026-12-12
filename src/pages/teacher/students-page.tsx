@@ -15,7 +15,7 @@ import {
   UserPlus as PhUserPlus,
 } from "@phosphor-icons/react";
 import { Search, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   studentsApi,
   studentsErrorCode,
@@ -58,6 +58,10 @@ export function StudentsPage() {
   const [view, setView] = useState<"journal" | "list">("journal");
   const { state, retry, update } = useTeacherStudents();
   const { tab, studentId, go } = useLiveStudentsUrl();
+  const lastStudentId = useRef(studentId);
+  useEffect(() => {
+    if (studentId) lastStudentId.current = studentId;
+  }, [studentId]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -99,7 +103,7 @@ export function StudentsPage() {
   const restoreFocus = (event: Event) => {
     event.preventDefault();
     for (const button of document.querySelectorAll<HTMLElement>("[data-student-button]")) {
-      if (button.dataset.studentButton === studentId && button.offsetParent !== null) {
+      if (button.dataset.studentButton === lastStudentId.current && button.offsetParent !== null) {
         button.focus();
         return;
       }

@@ -77,7 +77,7 @@
   background: var(--color-mist);
 }
 .nav a[aria-current="page"] {
-  background: color-mix(in srgb, var(--color-lime) 33%, var(--color-paper));
+  background: var(--vibe-sky);
   color: var(--color-ink);
 }
 .nav a:focus:not(:focus-visible) {
@@ -604,9 +604,6 @@
   padding: 12px;
   border-radius: 14px;
   font-size: 14px;
-}
-.navigationPanel .nav a[aria-current="page"] {
-  background: #eff8cd;
 }
 .navigationPanel .nav a:focus-visible,
 .navigationClose:focus-visible {

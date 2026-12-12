@@ -219,10 +219,10 @@ export const lessonsApi = {
     } while (after);
     return results;
   },
-  get: async (id: string) =>
+  get: async (id: string, signal?: AbortSignal) =>
     toLesson(
       await readResponse(
-        api.GET("/api/v1/lessons/{lesson_id}", { params: { path: { lesson_id: id } } }),
+        api.GET("/api/v1/lessons/{lesson_id}", { signal, params: { path: { lesson_id: id } } }),
       ),
     ),
   create: async (input: NewLessonInput) =>

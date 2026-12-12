@@ -1,3 +1,4 @@
+import "@fontsource-variable/nunito-sans/wght.css";
 import {
   ArrowRight,
   CalendarDays,
@@ -37,11 +38,15 @@ import wizardStyles from "../features/identity/signup/ui/wizard.module.css";
 import type { SignupWizardModel } from "../features/identity/signup/ui/use-signup-wizard";
 import { RoleChooser } from "../sections/role-chooser";
 import { FaqQuestion } from "./faq-question";
+import { HeroIllustration } from "./hero-illustration";
 import { StartPlanDetails } from "./start-plan-details";
 import { ProPlanDetails } from "./pro-plan-details";
 import { track, type CtaPlace } from "../shared/analytics/track";
 import styles from "./landing-page.module.css";
 import pricingStyles from "./pricing-block.module.css";
+import featureStyles from "./feature-scroll.module.css";
+import aiSectionStyles from "./ai-assistant-section.module.css";
+import heroStyles from "./hero-about.module.css";
 import reviewStyles from "./reviews-final.module.css";
 import registrationStyles from "./registration-block.module.css";
 import faqStyles from "./faq-footer-block.module.css";
@@ -64,12 +69,12 @@ const REVIEW_GROUP_COPIES = 4;
 const hasDemo = env.demo || env.apiPreview || Boolean(env.demoUrl);
 const demoHref = (path = routes.teacherCabinet as string) =>
   env.apiPreview ? path : (env.demoUrl ?? path);
-const heroAsset = (name: string) => `/landing/assets/hero/${name}.png`;
+const introAsset = (name: string) => `/landing/assets/hero-about/${name}`;
 const refinedHeroAsset = (name: string) => `/landing/assets/hero-refined/${name}.webp`;
 const featureArt = {
-  schedule: { file: "calendar", width: 384, height: 352 },
-  tasks: { file: "assignments", width: 384, height: 351 },
-  finance: { file: "finance", width: 384, height: 304 },
+  schedule: { file: "calendar", object: "calendar", width: 384, height: 352 },
+  tasks: { file: "assignments", object: "checklist", width: 384, height: 351 },
+  finance: { file: "finance", object: "wallet", width: 384, height: 304 },
 } as const;
 const featureModalStyles = {
   schedule: scheduleStyles.modal,
@@ -121,31 +126,34 @@ function Brand() {
 function Header({ onLogin, onSignup }: Omit<Props, "signup">) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className={styles.header}>
-      <a href={routes.home} className={styles.heroLogo} aria-label={landing.header.publicHomeLabel}>
-        <img src="/landing/assets/brand/tutor-logo.svg" width="1724" height="390" alt="ТЬЮТОР" />
+    <header className={heroStyles.header}>
+      <a href={routes.home} className={heroStyles.logo} aria-label={landing.header.publicHomeLabel}>
+        <img src={introAsset("logo.webp")} width="324" height="87" alt="Тьютор" decoding="async" />
       </a>
-      <nav className={styles.desktopNav} aria-label={text.navLabel}>
+      <nav className={heroStyles.nav} aria-label={text.navLabel}>
         {text.nav.map((item) => (
           <a key={item.href} href={item.href}>
             {item.label}
           </a>
         ))}
       </nav>
-      <div className={styles.headerActions}>
+      <div className={heroStyles.headerActions}>
         <button
-          className={`${styles.button} ${styles.outline} ${styles.login}`}
+          className={`${heroStyles.action} ${heroStyles.outline} ${heroStyles.login}`}
           type="button"
           onClick={onLogin}
         >
           {text.login}
         </button>
-        <SignupButton onSignup={onSignup} className={styles.headerCta} />
+        <SignupButton
+          onSignup={onSignup}
+          className={`${heroStyles.action} ${heroStyles.filled} ${heroStyles.headerSignup}`}
+        />
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={styles.menuTrigger}
+              className={heroStyles.menuTrigger}
               aria-label={menuOpen ? text.closeMenu : text.menu}
             >
               {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
@@ -198,138 +206,166 @@ function Rays({ className = "" }: { className?: string }) {
 }
 function Hero({ onSignup }: SignupAction) {
   return (
-    <section className={styles.hero} aria-labelledby="hero-title">
-      <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>{text.hero.eyebrow}</p>
-        <h1 id="hero-title">
-          {text.hero.lines.map((line, index) => (
-            <span key={line} className={index === 2 ? styles.underlined : undefined}>
-              {line}
-              {index === 2 && (
-                <svg viewBox="0 0 360 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                  <path
-                    d="M4 12C94 1 237 1 351 8M65 15c103-8 192-10 276 2M192 16l80-11"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
+    <div className={heroStyles.intro}>
+      <section className={heroStyles.hero} aria-labelledby="hero-title">
+        <div className={heroStyles.copy}>
+          <h1 id="hero-title" className={heroStyles.title}>
+            {text.hero.lines.map((line, index) => (
+              <span key={line} className={index === 2 ? heroStyles.gradient : undefined}>
+                {line}
+                {index === 0 && (
+                  <img
+                    className={heroStyles.titleRays}
+                    src={introAsset("accent-rays.svg")}
+                    width="76"
+                    height="74"
+                    alt=""
+                    aria-hidden="true"
                   />
-                </svg>
-              )}
+                )}
+                {index === 2 && (
+                  <img
+                    className={heroStyles.underline}
+                    src={introAsset("accent-underline.svg")}
+                    width="460"
+                    height="34"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+            ))}
+          </h1>
+          <div className={heroStyles.actions} id={HERO_CTA_ID}>
+            <SignupButton
+              onSignup={onSignup}
+              className={`${heroStyles.action} ${heroStyles.filled}`}
+            >
+              {text.hero.cta}
+            </SignupButton>
+            <a
+              className={`${heroStyles.action} ${heroStyles.outline}`}
+              href={hasDemo ? demoHref() : "#demo"}
+            >
+              {text.hero.demo}
+            </a>
+          </div>
+        </div>
+        <div className={heroStyles.visual}>
+          <HeroIllustration />
+        </div>
+        <img
+          className={heroStyles.frontWave}
+          src={introAsset("front-wave.svg")}
+          width="1538"
+          height="450"
+          alt=""
+          aria-hidden="true"
+        />
+      </section>
+      <section className={heroStyles.about} aria-labelledby="about-title">
+        <img
+          className={heroStyles.aboutRays}
+          src={introAsset("accent-rays.svg")}
+          width="76"
+          height="74"
+          alt=""
+          aria-hidden="true"
+        />
+        <h2 id="about-title" className={heroStyles.aboutTitle}>
+          {text.about.lines.map((line, index) => (
+            <span key={line} className={index === 1 ? heroStyles.gradient : undefined}>
+              {line}
             </span>
           ))}
-        </h1>
-        <div className={styles.heroActions} id={HERO_CTA_ID}>
-          <SignupButton onSignup={onSignup}>
-            {text.hero.cta}
-            <ArrowRight aria-hidden="true" />
-          </SignupButton>
-          <a className={`${styles.button} ${styles.outline}`} href={hasDemo ? demoHref() : "#demo"}>
-            {text.hero.demo}
-          </a>
-        </div>
-      </div>
-      <div className={styles.mascotScene}>
-        <div className={styles.mascotBlob} aria-hidden="true" />
-        <Rays />
-        <img
-          className={styles.mascot}
-          src={refinedHeroAsset("fennec-study")}
-          srcSet={`${refinedHeroAsset("fennec-study-600")} 600w, ${refinedHeroAsset("fennec-study")} 1200w`}
-          sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1199px) 52vw, 600px"
-          width="1200"
-          height="900"
-          alt={text.hero.mascotAlt}
-          fetchPriority="high"
-          decoding="async"
-        />
-        <svg className={styles.heroOrbit} viewBox="0 0 640 470" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient
-              id="hero-orbit"
-              x1="0"
-              y1="390"
-              x2="0"
-              y2="465"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop stopColor="#cbe928" />
-              <stop offset="1" stopColor="#cbe928" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M84 380C-70 430 25 465 150 456 M520 294C690 250 684 302 570 356"
-            stroke="url(#hero-orbit)"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
-      <img
-        className={styles.floatMint}
-        src={heroAsset("float-mint")}
-        width="94"
-        height="96"
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-      />
-      <img
-        className={styles.floatBlue}
-        src={heroAsset("float-blue")}
-        width="72"
-        height="75"
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-      />
-    </section>
+        </h2>
+        <p>{text.about.description}</p>
+      </section>
+    </div>
   );
 }
-function FeatureCards({ onSignup }: SignupAction) {
+
+function Features({ onSignup }: SignupAction) {
   return (
-    <section id="features" className={styles.featureGrid} aria-label={text.featureLabel}>
+    <section id="features" className={featureStyles.section} aria-label={text.featureLabel}>
       {text.features.map((feature) => (
         <Dialog key={feature.id}>
-          <DialogTrigger asChild>
-            <button type="button" className={styles.featureCard} aria-label={feature.title}>
-              <svg
-                className={styles.featureWave}
-                viewBox="0 0 430 184"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id={`feature-wave-${feature.id}`} x1="0" y1="0" x2="1" y2="0">
-                    <stop stopColor={feature.id === "tasks" ? "#effbdd" : "#dff4ff"} />
-                    <stop offset="1" stopColor={feature.id === "finance" ? "#bcefe7" : "#b9efff"} />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0 184H430V86C320 97 282 163 174 184Z"
-                  fill={`url(#feature-wave-${feature.id})`}
-                />
-              </svg>
-              <span className={styles.featureArt} aria-hidden="true">
-                <img
-                  src={refinedHeroAsset(featureArt[feature.id].file)}
-                  alt=""
-                  width={featureArt[feature.id].width}
-                  height={featureArt[feature.id].height}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <Rays className={styles.featureRays} />
-              </span>
-              <span className={styles.featureTitle}>
+          <article
+            className={featureStyles.block}
+            data-feature={feature.id}
+            aria-labelledby={`feature-${feature.id}-title`}
+          >
+            <div className={featureStyles.copy}>
+              <span className={featureStyles.accent} aria-hidden="true" />
+              <h2 id={`feature-${feature.id}-title`} className={featureStyles.title}>
                 {feature.lines.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
-              </span>
-              <span className={styles.circle}>
-                <ArrowRight aria-hidden="true" />
-              </span>
-            </button>
-          </DialogTrigger>
+              </h2>
+              <p className={featureStyles.description}>{feature.description}</p>
+              <ul className={featureStyles.points}>
+                {feature.points.map((point) => (
+                  <li key={point}>
+                    <span className={featureStyles.check}>
+                      <Check aria-hidden="true" />
+                    </span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <DialogTrigger asChild>
+                <button
+                  type="button"
+                  className={featureStyles.details}
+                  aria-label={`${text.openDetails}: ${feature.title}`}
+                >
+                  {text.openDetails}
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </DialogTrigger>
+            </div>
+            <div className={featureStyles.visual}>
+              <svg
+                className={featureStyles.orbit}
+                viewBox="0 0 760 470"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M-85 407C100 557 204 281 398 237S666 298 851 48" />
+              </svg>
+              <div className={featureStyles.glass} aria-hidden="true" />
+              <figure className={featureStyles.screen}>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    className={featureStyles.preview}
+                    aria-label={`Рассмотреть: ${feature.title}`}
+                  >
+                    <img
+                      src={feature.image}
+                      width="1658"
+                      height="949"
+                      alt={feature.imageAlt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </button>
+                </DialogTrigger>
+              </figure>
+              <img
+                className={featureStyles.object}
+                src={`/landing/assets/feature-scroll/${featureArt[feature.id].object}.webp`}
+                width="640"
+                height="640"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+              />
+              <Rays className={featureStyles.rays} />
+            </div>
+          </article>
           <DialogContent
             data-landing-theme="true"
             className={`${styles.detail} ${featureModalStyles[feature.id]}`}
@@ -546,42 +582,114 @@ function Points({ items }: { items: readonly string[] }) {
     </ul>
   );
 }
-function AiStrip({ onSignup }: SignupAction) {
+function AiAssistant({ onSignup }: SignupAction) {
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
   return (
-    <section id="ai" aria-label={text.ai.title}>
+    <section id="ai" className={aiSectionStyles.section} aria-labelledby="ai-title">
       <Dialog>
-        <DialogTrigger asChild>
-          <button type="button" className={styles.aiStrip}>
-            <span className={styles.aiBadge}>
-              <Sparkles aria-hidden="true" />
-            </span>
-            <span className={styles.aiTitle}>{text.ai.title}</span>
-            <svg className={styles.aiLine} viewBox="0 0 450 160" fill="none" aria-hidden="true">
-              <path
-                d="M0 160C93 32 192 109 272 85S359 59 411 0"
-                stroke="currentColor"
-                strokeWidth="5"
-              />
-            </svg>
+        <div className={aiSectionStyles.hero}>
+          <div className={aiSectionStyles.copy}>
             <img
-              className={styles.aiArt}
-              src={refinedHeroAsset("ai-stars")}
-              width="384"
-              height="351"
+              className={aiSectionStyles.headingObject}
+              src="/landing/assets/ai-section/stars.webp"
+              width="800"
+              height="800"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+            />
+            <h2 id="ai-title" className={aiSectionStyles.title}>
+              {text.ai.titleLines.map((line, index) => (
+                <span key={line} className={index === 1 ? aiSectionStyles.brandLine : undefined}>
+                  {line}
+                </span>
+              ))}
+            </h2>
+            <p className={aiSectionStyles.description}>{text.ai.description}</p>
+          </div>
+          <div className={aiSectionStyles.scene} aria-hidden="true">
+            <div className={aiSectionStyles.tileBack} />
+            <img
+              className={aiSectionStyles.starObject}
+              src="/landing/assets/ai-section/stars.webp"
+              width="800"
+              height="800"
               alt=""
               loading="lazy"
               decoding="async"
-              aria-hidden="true"
             />
-            <span className={styles.circle}>
-              <ArrowRight aria-hidden="true" />
+            <svg className={aiSectionStyles.orbit} viewBox="0 0 540 380" fill="none">
+              <ellipse cx="270" cy="190" rx="264" ry="65" transform="rotate(-23 270 190)" />
+            </svg>
+            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.generateTag}`}>
+              <Sparkles />
+              {text.ai.highlights[0]}
             </span>
-          </button>
-        </DialogTrigger>
+            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.reviewTag}`}>
+              <ShieldCheck />
+              {text.ai.highlights[1]}
+            </span>
+            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.draftTag}`}>
+              <Check />
+              {text.ai.highlights[2]}
+            </span>
+            <Rays className={aiSectionStyles.sceneRays} />
+          </div>
+        </div>
+        <ul className={aiSectionStyles.benefits}>
+          {[...text.ai.points, text.ai.trust].map((point) => (
+            <li key={point}>
+              <span className={aiSectionStyles.check}>
+                <Check aria-hidden="true" />
+              </span>
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+        <div className={aiSectionStyles.showcase}>
+          <div className={aiSectionStyles.screenBack} aria-hidden="true" />
+          <figure className={aiSectionStyles.screen}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className={aiSectionStyles.preview}
+                aria-label={`Рассмотреть: ${text.ai.title}`}
+                onClick={(event) => (detailTrigger.current = event.currentTarget)}
+              >
+                <img
+                  src="/landing/previews/tasks.png"
+                  width="1658"
+                  height="949"
+                  alt="ИИ-помощник TutorFlow и черновик учебной работы на тестовых данных"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            </DialogTrigger>
+          </figure>
+          <img
+            className={aiSectionStyles.checklist}
+            src="/landing/assets/ai-section/checklist.webp"
+            width="480"
+            height="480"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+          />
+          <Rays className={aiSectionStyles.screenRays} />
+        </div>
         <DialogContent
           data-landing-theme="true"
           className={`${styles.detail} ${aiStyles.modal}`}
           showCloseButton={false}
+          onCloseAutoFocus={(event) => {
+            if (detailTrigger.current?.isConnected) {
+              event.preventDefault();
+              detailTrigger.current.focus();
+            }
+          }}
         >
           <div className={aiStyles.body}>
             <div className={aiStyles.decor} aria-hidden="true">
@@ -1253,8 +1361,8 @@ export function LandingPage({ signup, onLogin, onSignup }: Props) {
         <main id="landing-main">
           <div className={styles.heroStage}>
             <Hero onSignup={onSignup} />
-            <FeatureCards onSignup={onSignup} />
-            <AiStrip onSignup={onSignup} />
+            <Features onSignup={onSignup} />
+            <AiAssistant onSignup={onSignup} />
           </div>
           <div className={pricingStyles.block}>
             <Pricing onSignup={onSignup} />

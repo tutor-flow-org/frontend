@@ -8,20 +8,9 @@
   position: relative;
   isolation: isolate;
   width: min(1240px, calc(100vw - 80px));
-  margin: calc(64px + var(--landing-section-extra))
+  margin: calc(56px + var(--landing-section-extra))
     calc((100% - min(1240px, calc(100vw - 80px))) / 2) 0;
   color: var(--review-ink);
-}
-.section::before {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  inset: -12px auto -16px 50%;
-  width: 100vw;
-  background: url("/landing/assets/reviews-final/background.svg") center / 100% 100% no-repeat;
-  mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
-  transform: translateX(-50%);
-  pointer-events: none;
 }
 .header {
   position: relative;
@@ -223,7 +212,7 @@
 @media (max-width: 700px) {
   .section {
     --review-gap: 18px;
-    margin-top: calc(52px + var(--landing-section-extra));
+    margin-top: calc(44px + var(--landing-section-extra));
   }
   .header {
     min-height: 170px;

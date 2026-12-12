@@ -23,7 +23,9 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
   const promo =
     pathname === "/parent"
       ? { title: "Подключения", text: "Карточки учеников и расписание занятий" }
-      : cabinet.promo[role];
+      : role === "teacher"
+        ? null
+        : cabinet.promo[role];
   const mainIcons = {
     home: Home,
     calendar: CalendarDays,
@@ -73,12 +75,14 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
             </CabinetLink>
           ))}
       </nav>
-      <div className={styles.promo}>
-        <b>{promo.title}</b>
-        {env.demo
-          ? promo.text
-          : "Дополнительные возможности подключаются постепенно. Основные действия доступны в разделах кабинета."}
-      </div>
+      {promo && (
+        <div className={styles.promo}>
+          <b>{promo.title}</b>
+          {env.demo
+            ? promo.text
+            : "Дополнительные возможности подключаются постепенно. Основные действия доступны в разделах кабинета."}
+        </div>
+      )}
     </NavigationPanel>
   );
 }

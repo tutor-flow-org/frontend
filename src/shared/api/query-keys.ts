@@ -13,6 +13,7 @@ export const keys = {
   teachingSettings: ["teacher", "teaching-settings"] as const,
   schedule: ["teacher", "schedule"] as const,
   lessons: (from: string, to: string) => ["teacher", "schedule", "lessons", from, to] as const,
+  lesson: (id: string) => ["teacher", "schedule", "lesson", id] as const,
   calendarBlocks: ["teacher", "schedule", "blocks"] as const,
   publications: ["teacher", "schedule", "publications"] as const,
   bookings: ["teacher", "schedule", "bookings"] as const,
