@@ -1,3 +1,4 @@
+import { AssistantSoon } from "../../features/ai/ui/assistant-soon";
 import { teacherRoutes } from "../../config/routes";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -84,6 +85,7 @@ export function TestsPage() {
           Создавайте тесты из собственных вопросов. Черновики можно сохранить и закончить позже.
         </p>
       </div>
+      <AssistantSoon />
       <nav aria-label="Учебная мастерская" className="flex flex-wrap gap-3 text-sm font-bold">
         <CabinetLink href={teacherRoutes.tasksBank}>Материалы</CabinetLink>
         <CabinetLink href={teacherRoutes.tests}>Интерактивные тесты</CabinetLink>

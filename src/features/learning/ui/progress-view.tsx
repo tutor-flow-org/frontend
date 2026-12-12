@@ -11,8 +11,10 @@ const text = learnText.progress;
 export function ProgressView({
   progress,
   trainable,
+  unavailable = false,
 }: {
   progress: StudentProgress | null;
+  unavailable?: boolean;
   trainable: Set<number>;
 }) {
   return (
@@ -32,8 +34,12 @@ export function ProgressView({
       ) : (
         <section className={styles.card}>
           <div className={styles.empty}>
-            <h2>{text.noProgress}</h2>
-            <p>{text.noProgressNote}</p>
+            <h2>{unavailable ? "Статистика прогресса — скоро" : text.noProgress}</h2>
+            <p>
+              {unavailable
+                ? "Сбор статистики пока не подключён. Выполненные работы доступны в разделе «Задания»."
+                : text.noProgressNote}
+            </p>
           </div>
         </section>
       )}

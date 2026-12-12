@@ -1,3 +1,6 @@
+import { CalendarDays, CreditCard, ReceiptText, Wallet } from "lucide-react";
+import { FeatureSoon } from "../../shared/cabinet/ui/feature-soon";
+import { Button } from "../../shared/cabinet/ui/button";
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
 import { Card } from "../../shared/cabinet/ui/card";
 import { StudyHeading } from "../../features/assignments/ui/study-heading";
@@ -19,7 +22,21 @@ export function WorkingSectionPlaceholder({ section }: { section: "finance" | "r
               </svg>
             </h1>
           </div>
+          <div className="flex flex-wrap gap-2 max-[620px]:col-span-2 max-[620px]:row-start-2">
+            <Button icon={CalendarDays} disabled>
+              Период · скоро
+            </Button>
+            <Button icon={CreditCard} variant="primary" disabled>
+              Записать оплату
+            </Button>
+          </div>
         </header>
+        <p
+          role="status"
+          className="m-0 rounded-2xl border bg-card p-4 text-sm text-muted-foreground"
+        >
+          Учёт платежей готовится к подключению. Показатели ниже не содержат расчётных сумм.
+        </p>
         <MoneyTiles data={null} />
         <div className={finance.middle}>
           <Card className={finance.card} title="Доходы">
@@ -28,11 +45,21 @@ export function WorkingSectionPlaceholder({ section }: { section: "finance" | "r
             </div>
           </Card>
           <Card className={finance.card} title="Требует внимания">
-            <p>Данные об оплатах и задолженности пока недоступны.</p>
+            <FeatureSoon
+              icon={Wallet}
+              title="Оплаты и задолженность"
+              description="Ожидаемые платежи, задолженность и остатки появятся после подключения финансового учёта."
+              action="Посмотреть задолженность"
+            />
           </Card>
         </div>
         <Card className={finance.card} title="Операции">
-          <p>Здесь появится история платежей и списаний.</p>
+          <FeatureSoon
+            icon={ReceiptText}
+            title="Журнал операций"
+            description="Здесь будет история оплат и списаний с выбором периода и ученика. Финансовых операций пока нет в этом интерфейсе."
+            action="Добавить операцию"
+          />
         </Card>
         <CabinetDetails>
           <p>
