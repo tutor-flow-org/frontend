@@ -34,6 +34,20 @@ afterEach(() => {
 });
 
 describe("просмотр рабочих кабинетов через существующие HTTP-адаптеры", () => {
+  it("BR-012: отключение ученика сохраняет карточку и независимый просмотр взрослого", async () => {
+    connect(new PreviewSession());
+    const card = (await studentsApi.cards()).find((item) => item.hasStudentAccount)!;
+    expect(await studentsApi.account(card.id)).toMatchObject({ display_name: card.name });
+    await studentsApi.disconnectStudent(card.id);
+    expect(await studentsApi.card(card.id)).toMatchObject({
+      id: card.id,
+      name: card.name,
+      note: card.note,
+      hasStudentAccount: false,
+    });
+    expect(await studentsApi.myCards("student")).toEqual([]);
+    expect((await studentsApi.myCards("parent")).map((item) => item.id)).toEqual([card.id]);
+  });
   it("читает роли и сохраняет профиль только в своей сессии", async () => {
     const session = new PreviewSession();
     connect(session);

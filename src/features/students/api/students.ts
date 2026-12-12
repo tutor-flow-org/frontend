@@ -20,6 +20,7 @@ export type CabinetCard = {
 export type CardEdit = { name?: string; note?: string | null };
 export type Invitation = { id: string; expiresAt: string; welcome: string | null };
 export type ParentAccess = { id: string; parentName: string | null };
+export type IssuedInvitation = { id: string; expiresAt: string; url: string };
 
 type CardView = Schema<"CardView">;
 
@@ -36,6 +37,13 @@ export function invitationUrl(token: string, kind: "invite" | "parent-invite" = 
 }
 export function tokenFromHash(hash: string): string | null {
   return new URLSearchParams(hash.replace(/^#/, "")).get("token") || null;
+}
+function issuedInvitation(view: Schema<"InvitationView">, role: CabinetRole): IssuedInvitation {
+  return {
+    id: view.id,
+    expiresAt: view.expires_at,
+    url: invitationUrl(view.token, role === "parent" ? "parent-invite" : "invite"),
+  };
 }
 export function editBody(
   card: TeacherCard,
@@ -107,21 +115,42 @@ export const studentsApi = {
         }),
       ),
     ),
-  invite: async (id: string, role: CabinetRole) => {
+  invite: async (id: string, role: CabinetRole, welcome?: string) => {
     const view = await readResponse(
       api.POST(
         role === "parent"
           ? "/api/v1/students/cards/{card_id}/adult-invitations"
           : "/api/v1/students/cards/{card_id}/invitation",
-        { params: { path: { card_id: id } }, body: {} },
+        {
+          params: { path: { card_id: id } },
+          body: welcome === undefined ? {} : { welcome: welcome.trim() || null },
+        },
       ),
     );
-    return {
-      id: view.id,
-      expiresAt: view.expires_at,
-      url: invitationUrl(view.token, role === "parent" ? "parent-invite" : "invite"),
-    };
+    return issuedInvitation(view, role);
   },
+  account: (cardId: string, signal?: AbortSignal) =>
+    readResponse(
+      api.GET("/api/v1/students/cards/{card_id}/account", {
+        signal,
+        params: { path: { card_id: cardId } },
+      }),
+    ),
+  disconnectStudent: (cardId: string) =>
+    readResponse(
+      api.DELETE("/api/v1/students/cards/{card_id}/connection", {
+        params: { path: { card_id: cardId } },
+      }),
+    ),
+  reissueAdultInvitation: async (cardId: string, invitationId: string) =>
+    issuedInvitation(
+      await readResponse(
+        api.POST("/api/v1/students/cards/{card_id}/adult-invitations/{invitation_id}/reissue", {
+          params: { path: { card_id: cardId, invitation_id: invitationId } },
+        }),
+      ),
+      "parent",
+    ),
   revokeStudentInvitation: (id: string) =>
     readResponse(
       api.DELETE("/api/v1/students/cards/{card_id}/invitation", {

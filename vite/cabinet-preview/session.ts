@@ -48,6 +48,7 @@ export class PreviewSession {
   private profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
   private settings: Body = { default_price: price, duration_minutes: 60 };
   private cards: Card[] = [];
+  private adultCards = new Set<string>();
   private lessons: Lesson[] = [];
   private profiles = new Map<string, Body[]>();
   private blocks: Body[] = [];
@@ -79,6 +80,7 @@ export class PreviewSession {
             account_id: index === 0 ? this.accountId : null,
             archived: false,
           }));
+    this.adultCards = new Set(this.cards.slice(0, 1).map((card) => card.id));
     this.profiles.clear();
     this.blocks = [];
     this.lessons = this.cards.flatMap((card, index) => {
@@ -287,7 +289,9 @@ export class PreviewSession {
     url: URL,
   ): Reply {
     // Отдельные учебные связи, без приватных заметок преподавателя и чужих карточек.
-    const linked = this.cards.filter((card) => card.account_id === this.accountId);
+    const linked = this.cards.filter((card) =>
+      kind === "students" ? this.adultCards.has(card.id) : card.account_id === this.accountId,
+    );
     if (method !== "GET") return this.unsupported();
     if (!id)
       return page(
@@ -374,6 +378,7 @@ export class PreviewSession {
           (item) => !item.participants.some((person) => person.card_id === id),
         );
         this.profiles.delete(id);
+        this.adultCards.delete(id);
         return ok({}, 204);
       } else if (method !== "GET") return this.unsupported();
       return ok(card);
@@ -381,6 +386,18 @@ export class PreviewSession {
     if (["archive", "restore"].includes(rest) && method === "POST") {
       card.archived = rest === "archive";
       return ok(card);
+    }
+    if (rest === "account" && method === "GET") {
+      if (!card.account_id) return this.notFound();
+      return ok({
+        account_id: card.account_id,
+        display_name: card.name,
+        timezone: this.profile.timezone,
+      });
+    }
+    if (rest === "connection" && method === "DELETE") {
+      card.account_id = null;
+      return ok({}, 204);
     }
     if (["adults", "adult-invitations"].includes(rest) && method === "GET") return ok([]);
     if (rest === "profiles") {

@@ -6,6 +6,7 @@ export const keys = {
   teacherCards: ["teacher", "students"] as const,
   cardProfiles: (id: string) => ["teacher", "students", id, "profiles"] as const,
   cardParents: (id: string) => ["teacher", "students", id, "parents"] as const,
+  cardConnection: (id: string) => ["teacher", "students", id, "connection"] as const,
   groups: ["teacher", "groups"] as const,
   groupList: ["teacher", "groups", "list"] as const,
   group: (id: string) => ["teacher", "groups", id] as const,
