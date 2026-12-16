@@ -344,11 +344,6 @@
 .studentNav .divider {
   display: none;
 }
-.home .apps,
-.studentNav .apps {
-  width: 30px;
-  height: 34px;
-}
 .home .apps svg,
 .studentNav .apps svg {
   width: 19px;
@@ -385,9 +380,6 @@
   }
   .home .me {
     gap: 8px;
-  }
-  .home .apps {
-    display: none;
   }
 }
 @media (max-width: 380px) {
