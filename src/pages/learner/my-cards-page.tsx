@@ -231,11 +231,11 @@ function CardList({
       : [];
   const lessonCard = lessonId && cardId ? active[0] : undefined;
   return (
-    <>
+    <div className="grid min-w-0 gap-5">
       <Heading
         title={
           lessonCard
-            ? "Урок"
+            ? "Занятие"
             : scheduleOnly
               ? "Расписание"
               : role === "parent"
@@ -266,7 +266,7 @@ function CardList({
         </p>
       )}
       {!scheduleOnly && state.kind === "ready" && state.value.length > 0 && (
-        <ul className="m-0 grid list-none gap-2 p-0" aria-label={text.listLabel}>
+        <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2" aria-label={text.listLabel}>
           {state.value.map((card) => (
             <li key={card.id}>
               <CabinetLink
@@ -279,7 +279,7 @@ function CardList({
                 />
                 <span className="grid min-w-0 flex-1">
                   <b className="break-words text-base font-extrabold">{card.name || text.notSet}</b>
-                  <span className="truncate text-sm font-semibold text-muted-foreground">
+                  <span className="break-words text-sm font-semibold text-muted-foreground">
                     {[
                       card.archived ? text.archived : null,
                       role === "parent" ? card.teacherName : null,
@@ -319,7 +319,14 @@ function CardList({
         />
       ) : (
         (scheduleOnly || role === "parent") &&
-        active.length > 0 && <LearnerSchedule role={role} cards={active} timezone={timezone} />
+        active.length > 0 && (
+          <LearnerSchedule
+            embedded={!scheduleOnly}
+            role={role}
+            cards={active}
+            timezone={timezone}
+          />
+        )
       )}
       {!scheduleOnly && role === "parent" && (
         <>
@@ -327,7 +334,7 @@ function CardList({
           <ManagedAccountsDetails />
         </>
       )}
-    </>
+    </div>
   );
 }
 

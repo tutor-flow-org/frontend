@@ -1,3 +1,5 @@
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
+import { timezoneLabel } from "../../../shared/dates/instant";
 import { useState } from "react";
 import {
   participantSchedule as api,
@@ -101,14 +103,19 @@ export function AvailabilityPanel({
   return (
     <div className="grid gap-2">
       <div>
-        <Button aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <Button
+          className="h-auto min-h-11 max-w-full whitespace-normal py-2"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
           {open ? "Скрыть запись и удобные часы" : "Запись и удобные часы"}
         </Button>
       </div>
       {open && (
         <div className="grid gap-3 rounded-xl border p-3">
           <p className="text-sm text-muted-foreground">
-            Запись и изменение часов доступны ответственному за расписание. Часовой пояс: {zone}.
+            Запись и изменение часов доступны ответственному за расписание. Часовой пояс:{" "}
+            {timezoneLabel(zone)}.
           </p>
           <b>Свободные слоты на выбранной неделе</b>
           {!slots && !error && <p role="status">Загружаем доступность…</p>}
@@ -188,7 +195,7 @@ export function AvailabilityPanel({
           ))}
           <b>Удобные часы</b>
           {hours && (
-            <fieldset disabled={busy} className="grid gap-2">
+            <fieldset disabled={busy} className="m-0 grid min-w-0 gap-3 border-0 p-0">
               {(["free", "busy"] as const).map((type) => (
                 <div key={type} className="grid gap-1">
                   <span className="font-bold">
@@ -216,10 +223,10 @@ export function AvailabilityPanel({
                   ))}
                 </div>
               ))}
-              <label className="grid gap-1">
+              <label className={labelClass}>
                 Тип интервала
                 <select
-                  className="rounded-md border bg-card p-2"
+                  className={inputClass}
                   value={kind}
                   onChange={(event) => setKind(event.target.value as "free" | "busy")}
                 >
@@ -227,19 +234,19 @@ export function AvailabilityPanel({
                   <option value="busy">Занят</option>
                 </select>
               </label>
-              <label className="grid gap-1">
+              <label className={labelClass}>
                 Начало
                 <input
-                  className="min-w-0 rounded-md border bg-card p-2"
+                  className={inputClass}
                   type="datetime-local"
                   value={start}
                   onChange={(event) => setStart(event.target.value)}
                 />
               </label>
-              <label className="grid gap-1">
+              <label className={labelClass}>
                 Конец
                 <input
-                  className="min-w-0 rounded-md border bg-card p-2"
+                  className={inputClass}
                   type="datetime-local"
                   value={end}
                   onChange={(event) => setEnd(event.target.value)}

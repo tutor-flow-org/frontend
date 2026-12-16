@@ -1,3 +1,5 @@
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
+import { timezoneLabel } from "../../../shared/dates/instant";
 import { useState } from "react";
 import {
   participantSchedule as api,
@@ -98,6 +100,7 @@ export function LessonActions({
       {canManageSchedule && lesson.can_reply && (
         <div className="flex flex-wrap gap-2">
           <Button
+            variant="primary"
             disabled={busy}
             onClick={() =>
               void run(() => api.reply(role, lesson, "accepted"), "Участие подтверждено.")
@@ -193,17 +196,17 @@ export function LessonActions({
             editable &&
             changes &&
             !changes.some((change) => change.state === "pending") && (
-              <fieldset disabled={busy} className="grid gap-2">
+              <fieldset disabled={busy} className="m-0 grid min-w-0 gap-3 border-0 p-0">
                 <legend className="font-bold">Новый запрос</legend>
                 <p className="text-sm text-muted-foreground">
                   Запрос может отправить только ответственный за расписание. Решение принимает
                   преподаватель.
                 </p>
-                <label className="grid gap-1">
+                <label className={labelClass}>
                   Действие
                   <select
                     aria-label="Действие"
-                    className="rounded-md border bg-card p-2"
+                    className={inputClass}
                     value={kind}
                     onChange={(event) => setKind(event.target.value as ChangeKind)}
                   >
@@ -212,20 +215,20 @@ export function LessonActions({
                   </select>
                 </label>
                 {kind === "reschedule" && (
-                  <label className="grid gap-1">
-                    Предлагаемое время (необязательно), {zone}
+                  <label className={labelClass}>
+                    Предлагаемое время (необязательно), {timezoneLabel(zone)}
                     <input
-                      className="min-w-0 rounded-md border bg-card p-2"
+                      className={inputClass}
                       type="datetime-local"
                       value={start}
                       onChange={(event) => setStart(event.target.value)}
                     />
                   </label>
                 )}
-                <label className="grid gap-1">
+                <label className={labelClass}>
                   Причина (необязательно)
                   <textarea
-                    className="rounded-md border bg-card p-2"
+                    className={inputClass}
                     maxLength={1000}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
