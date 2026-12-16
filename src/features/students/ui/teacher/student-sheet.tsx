@@ -1,3 +1,5 @@
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
+import { teacherRoutes } from "../../../../config/routes";
 import { Archive, ArchiveRestore, GraduationCap, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { studentsApi, studentsErrorCode, type TeacherCard } from "../../api/students";
@@ -272,9 +274,11 @@ function LiveProfile({
                 <header className={styles.cardHeader}>
                   <h3>Оплаты ученика</h3>
                 </header>
-                <p>
-                  Учёт оплат и баланс пока не подключены. Данные об оплатах здесь ещё недоступны.
-                </p>
+                <p>Откройте занятие ученика, чтобы записать полученную оплату.</p>
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={() => setTab("lessons")}>К занятиям ученика</Button>
+                  <CabinetLink href={teacherRoutes.finance}>Журнал оплат</CabinetLink>
+                </div>
               </section>
             </TabsContent>
             <TabsContent value="notes">

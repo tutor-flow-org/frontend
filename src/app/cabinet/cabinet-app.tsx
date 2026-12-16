@@ -31,6 +31,9 @@ const AssignmentsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("../../pages/teacher/settings-page").then((m) => ({ default: m.SettingsPage })),
 );
+const FinancePage = lazy(() =>
+  import("../../pages/teacher/finance-page").then((m) => ({ default: m.FinancePage })),
+);
 const WorkingSectionPlaceholder = lazy(() =>
   import("../../pages/teacher/working-section-placeholder").then((m) => ({
     default: m.WorkingSectionPlaceholder,
@@ -48,8 +51,8 @@ const screens: Record<string, () => ReactNode> = {
   [teacherRoutes.tasksCreate]: () => <AssignmentsPage tab="create" />,
   [teacherRoutes.tasksBank]: () => <AssignmentsPage tab="bank" />,
   [teacherRoutes.tasksMine]: () => <AssignmentsPage tab="mine" />,
-  [teacherRoutes.review]: () => <WorkingSectionPlaceholder section="review" />,
-  [teacherRoutes.finance]: () => <WorkingSectionPlaceholder section="finance" />,
+  [teacherRoutes.review]: () => <WorkingSectionPlaceholder />,
+  [teacherRoutes.finance]: () => <FinancePage />,
   [studentRoutes.home]: () => <SoonPage section="student" />,
   [studentRoutes.tasks]: () => <SoonPage section="student" />,
   [studentRoutes.materials]: () => <SoonPage section="student" />,

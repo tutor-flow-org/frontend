@@ -7,7 +7,7 @@ import type { SchedulePeople } from "../schedule-people";
 
 const text = cabinet.teacher.schedule.live;
 
-/** Кто на уроке в рабочей сборке: имя и цвет — из карточки, подпись — тема урока. Оплат на сервере нет. */
+/** Кто на уроке в рабочей сборке: имя и цвет — из карточки, подпись — тема урока. */
 export function livePeople(
   lessons: Map<string, LiveLesson>,
   cards: Map<string, TeacherCard>,

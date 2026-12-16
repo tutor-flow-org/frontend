@@ -39,6 +39,7 @@ import {
   useLessonFocus,
 } from "../lesson-details";
 import styles from "../lesson-details.module.css";
+import { LessonPayments } from "../../../finance/ui/lesson-payments";
 import { LessonPanels, type Panel } from "./lesson-panels";
 
 const schedule = cabinet.teacher.schedule;
@@ -343,6 +344,7 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                     }
                   />
                 )}
+                <LessonPayments key={lesson.id} lesson={lesson} />
                 <LessonPanels
                   lesson={lesson}
                   timeZone={timeZone}
