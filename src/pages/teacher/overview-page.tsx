@@ -1,3 +1,4 @@
+import { Button as KitButton } from "@/shared/ui/kit/button";
 import { useMemo, useState } from "react";
 import { toScheduleLesson } from "../../features/scheduling/api/lessons";
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
@@ -8,6 +9,9 @@ import { useSession } from "../../shared/cabinet/session/session-context";
 import { StatusPanel } from "../../shared/cabinet/ui/status-panel";
 import { Button } from "../../shared/cabinet/ui/button";
 import { useLiveSchedule } from "../../features/scheduling/ui/teacher/use-live-schedule";
+import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { NewLessonSheet } from "../../features/scheduling/ui/teacher/new-lesson-sheet";
+import { createStudentHref } from "../../features/students/ui/teacher/use-live-students-url";
 import { LessonSheet } from "../../features/scheduling/ui/teacher/lesson-sheet";
 import { livePeople } from "../../features/scheduling/ui/teacher/live-people";
 import { MainHeading } from "../../features/overview/ui/main-heading";
@@ -23,6 +27,7 @@ export function OverviewPage() {
   const { today, now } = nowIn(timezone);
   const { state, retry, reload, apply } = useLiveSchedule(overviewRange(today), timezone);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [newLessonDate, setNewLessonDate] = useState<string | null>(null);
   const ready = state.kind === "ready" ? state : null;
   const lessons = useMemo(
     () => new Map((ready?.lessons ?? []).map((lesson) => [lesson.id, lesson])),
@@ -40,6 +45,8 @@ export function OverviewPage() {
   const data = overviewPresentation(scheduled, today, now, displayName);
   const pending = liveOverview(scheduled, today, now).toMark;
   const selected = selectedId ? (lessons.get(selectedId) ?? null) : null;
+  const activeCards = ready?.cards.filter((card) => card.status === "active") ?? [];
+  const onboarding = cabinet.teacher.overview.live;
   return (
     <>
       <div className={styles.page}>
@@ -54,6 +61,26 @@ export function OverviewPage() {
           />
         ) : (
           <>
+            {activeCards.length === 0 ? (
+              <StatusPanel
+                title={onboarding.firstTitle}
+                text={onboarding.firstText}
+                action={
+                  <KitButton asChild>
+                    <CabinetLink href={createStudentHref}>{onboarding.firstAction}</CabinetLink>
+                  </KitButton>
+                }
+              />
+            ) : scheduled.length === 0 ? (
+              <StatusPanel
+                title={onboarding.firstLessonTitle}
+                action={
+                  <Button variant="primary" onClick={() => setNewLessonDate(today)}>
+                    {onboarding.firstLessonAction}
+                  </Button>
+                }
+              />
+            ) : null}
             <OverviewHighlights data={data} waiting={null} freeWindowsCount={null} />
             <div className={styles.columns}>
               <TodayCard
@@ -95,6 +122,16 @@ export function OverviewPage() {
           </>
         )}
       </div>
+      <NewLessonSheet
+        seed={newLessonDate ? { date: newLessonDate } : null}
+        cards={activeCards}
+        timeZone={timezone}
+        onClose={() => setNewLessonDate(null)}
+        onCreated={(created) => {
+          setNewLessonDate(null);
+          apply(created);
+        }}
+      />
       <LessonSheet
         lesson={selected}
         card={selected ? (cards.get(selected.cardId) ?? null) : null}

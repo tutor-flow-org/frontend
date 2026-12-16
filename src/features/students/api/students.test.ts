@@ -155,12 +155,27 @@ describe("studentsApi", () => {
   it("ученик видит только разрешённые данные преподавателя", async () => {
     responses = [
       json({
-        items: [{ card_id: "c1", teacher_name: "Иван", archived: false, private_note: "секрет" }],
+        items: [
+          {
+            card_id: "c1",
+            teacher_name: "Иван",
+            archived: false,
+            can_manage_schedule: true,
+            private_note: "секрет",
+          },
+        ],
         next_after: null,
       }),
     ];
     await expect(studentsApi.myCards("student")).resolves.toEqual([
-      { id: "c1", name: "Иван", teacherName: "Иван", archived: false, subject: null },
+      {
+        id: "c1",
+        name: "Иван",
+        teacherName: "Иван",
+        archived: false,
+        canManageSchedule: true,
+        subject: null,
+      },
     ]);
     expect(calls[0]?.url).toBe("/api/v1/me/teachers?limit=100");
   });
@@ -177,6 +192,7 @@ describe("studentsApi", () => {
     ];
     await expect(studentsApi.myCard("parent", "c1")).resolves.toMatchObject({
       name: "Маша",
+      canManageSchedule: false,
       subject: "Математика",
     });
     expect(calls[1]?.url).toBe("/api/v1/me/students/c1/profiles?limit=100");

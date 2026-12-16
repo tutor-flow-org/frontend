@@ -15,6 +15,7 @@ export type CabinetCard = {
   name: string;
   teacherName: string | null;
   archived: boolean;
+  canManageSchedule: boolean;
   subject: string | null;
 };
 export type CardEdit = { name?: string; note?: string | null };
@@ -237,6 +238,7 @@ export const studentsApi = {
         "",
       teacherName: view.teacher_name,
       archived: view.archived,
+      canManageSchedule: view.can_manage_schedule === true,
       subject: null,
     })),
   myCard: async (role: CabinetRole, id: string, signal?: AbortSignal): Promise<CabinetCard> => {

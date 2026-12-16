@@ -1,3 +1,4 @@
+import { addDays } from "../../../../shared/dates/dates";
 import { useState, type ReactNode } from "react";
 import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { LessonParticipant, type ParticipantDraft } from "./lesson-participant";
@@ -95,6 +96,9 @@ function Form({
   // Карточка ученика существует независимо от регистрации его аккаунта (UC-005).
   const linked = cards.filter((card) => card.status === "active");
   const { today, now } = nowIn(timeZone);
+  const date = seed.date < today ? today : seed.date;
+  const defaultDate =
+    date === today && !seed.start && DEFAULT_START <= now ? addDays(today, 1) : date;
   const [draftInput, setDraft] = useState<LiveDraft>({
     cardId: linked.some((card) => card.id === seed.cardId)
       ? (seed.cardId ?? null)
@@ -102,8 +106,7 @@ function Form({
         ? (linked[0]?.id ?? null)
         : null,
     title: "",
-    // Из прошлого дня в календаре урок ставится на сегодня.
-    date: seed.date < today ? today : seed.date,
+    date: defaultDate,
     start: seed.start ?? DEFAULT_START,
     durationMin: DEFAULT_DURATION,
     repeat: false,

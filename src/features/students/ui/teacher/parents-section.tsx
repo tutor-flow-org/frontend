@@ -32,7 +32,8 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
   });
   const data = query.data;
   const failed = query.isError;
-  const [link, setLink] = useState<(IssuedInvitation & { role: CabinetRole }) | null>(null);
+  const [studentLink, setStudentLink] = useState<IssuedInvitation | null>(null);
+  const [adultLinks, setAdultLinks] = useState<IssuedInvitation[]>([]);
   const [busy, setBusy] = useState(false);
   const [welcome, setWelcome] = useState("");
   const [commandError, setCommandError] = useState("");
@@ -62,7 +63,8 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
   const invite = (role: CabinetRole) =>
     run(async () => {
       const result = await studentsApi.invite(card.id, role, welcome);
-      setLink({ ...result, role });
+      if (role === "student") setStudentLink(result);
+      else setAdultLinks((links) => [...links, result]);
     });
 
   return (
@@ -98,7 +100,7 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
                     void run(async () => {
                       await studentsApi.disconnectStudent(card.id);
                       setConfirmDisconnect(false);
-                      setLink(null);
+                      setStudentLink(null);
                       await cache.invalidate(
                         keys.teacherCards,
                         keys.learner,
@@ -172,7 +174,10 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
                         card.id,
                         invitation.id,
                       );
-                      setLink({ ...result, role: "parent" });
+                      setAdultLinks((links) => [
+                        ...links.filter((link) => link.id !== invitation.id),
+                        result,
+                      ]);
                     }, "Новая ссылка создана. Прежняя ссылка недействительна.")
                   }
                 >
@@ -184,7 +189,7 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
                   onClick={() =>
                     void run(async () => {
                       await studentsApi.revokeAdultInvitation(card.id, invitation.id);
-                      setLink(null);
+                      setAdultLinks((links) => links.filter((link) => link.id !== invitation.id));
                     }, text.invitations.revoked)
                   }
                 >
@@ -220,18 +225,18 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
           {!card.hasStudentAccount && (
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy} onClick={() => void invite("student")}>
-                {text.inviteStudent}
+                {studentLink ? "Перевыпустить ссылку ученика" : text.inviteStudent}
               </Button>
               <Button
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
                     await studentsApi.revokeStudentInvitation(card.id);
-                    setLink(null);
+                    setStudentLink(null);
                   }, text.invitations.revoked)
                 }
               >
-                {text.invitations.revoke}
+                Отозвать ссылку ученика
               </Button>
             </div>
           )}
@@ -243,17 +248,22 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
               {text.inviteParent}
             </Button>
           </span>
-          {link && (
-            <>
-              <LinkField
-                url={link.url}
-                label={link.role === "parent" ? parents.linkLabel : text.invite.linkLabel}
-              />
-              <p className="text-sm text-muted-foreground">
-                {text.invite.expires(formatInstant(link.expiresAt, timezone))}. {text.invite.once}
-              </p>
-            </>
+          {!card.hasStudentAccount && (
+            <p className="text-sm text-muted-foreground">
+              Новая ссылка ученика заменяет предыдущую.
+            </p>
           )}
+          {!card.hasStudentAccount && studentLink && (
+            <InvitationLink key={studentLink.id} link={studentLink} timezone={timezone} />
+          )}
+          {adultLinks.map((link) => (
+            <InvitationLink
+              key={link.id}
+              link={link}
+              label={parents.linkLabel}
+              timezone={timezone}
+            />
+          ))}
         </div>
       )}
       {commandError && (
@@ -267,5 +277,24 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
         </p>
       )}
     </StudentSection>
+  );
+}
+
+function InvitationLink({
+  link,
+  label,
+  timezone,
+}: {
+  link: IssuedInvitation;
+  label?: string;
+  timezone: string;
+}) {
+  return (
+    <div className="grid gap-2">
+      <LinkField url={link.url} label={label} />
+      <p className="text-sm text-muted-foreground">
+        {text.invite.expires(formatInstant(link.expiresAt, timezone))}. {text.invite.once}
+      </p>
+    </div>
   );
 }

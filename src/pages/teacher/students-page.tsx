@@ -1,5 +1,6 @@
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { navigate } from "../../app/router";
 import { teacherRoutes } from "../../config/routes";
 import { List, Table2 } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/kit/toggle-group";
@@ -36,6 +37,7 @@ import {
   TeacherStudentsTable,
 } from "../../features/students/ui/teacher/students-table";
 import {
+  createStudentHref,
   liveStudentsHref,
   useLiveStudentsUrl,
   type LiveTab,
@@ -57,12 +59,11 @@ export function StudentsPage() {
   const { timezone } = useSession();
   const [view, setView] = useState<"journal" | "list">("journal");
   const { state, retry, update } = useTeacherStudents();
-  const { tab, studentId, go } = useLiveStudentsUrl();
+  const { tab, studentId, creating, go } = useLiveStudentsUrl();
   const lastStudentId = useRef(studentId);
   useEffect(() => {
     if (studentId) lastStudentId.current = studentId;
   }, [studentId]);
-  const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -75,9 +76,8 @@ export function StudentsPage() {
     try {
       const card = await studentsApi.create(name);
       await update((data) => placeCard(data, card));
-      setCreating(false);
       setName("");
-      go({ tab: "active", studentId: card.id });
+      navigate(liveStudentsHref("active", card.id), { replace: true, scroll: false });
       notify(text.sheet.saved);
     } catch (caught) {
       setError(text.errors[studentsErrorCode(caught)]);
@@ -92,7 +92,7 @@ export function StudentsPage() {
       icon={UserPlus}
       onClick={() => {
         setError("");
-        setCreating(true);
+        navigate(createStudentHref, { scroll: false });
       }}
       disabled={state.kind !== "ready"}
     >
@@ -262,9 +262,11 @@ export function StudentsPage() {
         }}
       />
       <Dialog
-        open={creating}
+        open={creating && state.kind === "ready"}
         onOpenChange={(open) => {
-          if (!busy) setCreating(open);
+          if (!busy && !open) {
+            navigate(liveStudentsHref("active"), { replace: true, scroll: false });
+          }
         }}
       >
         <DialogContent>

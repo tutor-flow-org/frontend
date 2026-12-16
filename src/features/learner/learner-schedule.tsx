@@ -55,13 +55,14 @@ export function LearnerSchedule({
   const account = useAccountIdentity();
   const accountId = account.data?.id ?? null;
   const ids = cards.map((card) => card.id);
-  const names = new Map(cards.map((card) => [card.id, card.name]));
+  const cardsById = new Map(cards.map((card) => [card.id, card]));
   const from = zonedDayStart(week, timezone);
   const to = zonedDayStart(addDays(week, 7), timezone);
   const lessons = useSessionQuery(keys.ownLessons(role, ids, from, to), (signal) =>
     listOwnLessons(role, ids, from, to, signal),
   );
-  const onChanged = () => cache.invalidate(keys.learnerSchedule(role), keys.schedule);
+  const onChanged = () =>
+    cache.invalidate(keys.learnerSchedule(role), keys.learnerCards(role), keys.schedule);
 
   return (
     <section className="grid gap-3" aria-label={text.family.title}>
@@ -113,6 +114,7 @@ export function LearnerSchedule({
           <ol className="m-0 grid list-none gap-2 p-0">
             {lessons.data.map((lesson) => {
               const start = zonedParts(lesson.starts_at, timezone);
+              const card = cardsById.get(lesson.card_id);
               return (
                 <li
                   key={`${lesson.card_id}:${lesson.id}`}
@@ -122,8 +124,7 @@ export function LearnerSchedule({
                     {formatLongDay(start.date)} · {start.time}
                   </b>
                   <span>
-                    {lesson.title || lesson.subject || learner.schedule.lesson} ·{" "}
-                    {names.get(lesson.card_id)} ·{" "}
+                    {lesson.title || lesson.subject || learner.schedule.lesson} · {card?.name} ·{" "}
                     {learner.schedule.duration(lesson.duration_minutes)}
                   </span>
                   <span className="text-sm text-muted-foreground">
@@ -134,6 +135,7 @@ export function LearnerSchedule({
                     lesson={lesson}
                     zone={timezone}
                     accountId={accountId}
+                    canManageSchedule={card?.canManageSchedule === true}
                     onChanged={onChanged}
                   />
                 </li>
@@ -147,14 +149,20 @@ export function LearnerSchedule({
           className="grid gap-2 rounded-2xl border bg-card p-4"
         >
           <b>{card.name}</b>
-          <AvailabilityPanel
-            role={role}
-            cardId={card.id}
-            zone={timezone}
-            from={zonedDayStart(week, timezone)}
-            to={zonedDayStart(addDays(week, 7), timezone)}
-            onChanged={onChanged}
-          />
+          {card.canManageSchedule ? (
+            <AvailabilityPanel
+              role={role}
+              cardId={card.id}
+              zone={timezone}
+              from={from}
+              to={to}
+              onChanged={onChanged}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {card.archived ? learner.cards.archived : "Расписание доступно для просмотра."}
+            </p>
+          )}
         </div>
       ))}
     </section>

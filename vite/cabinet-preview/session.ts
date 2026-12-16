@@ -386,6 +386,8 @@ export class PreviewSession {
           teacher_name: "Анна · тестовый преподаватель",
           ...(kind === "students" ? { student_name: card.name } : {}),
           archived: card.archived,
+          can_manage_schedule:
+            kind === "teachers" && !card.archived && card.account_id === this.accountId,
         })),
       );
     if (!linked.some((card) => card.id === id)) return this.notFound();
