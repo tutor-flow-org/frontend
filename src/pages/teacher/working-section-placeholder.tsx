@@ -12,8 +12,8 @@ export function WorkingSectionPlaceholder() {
     <div className={review.page}>
       <StudyHeading title={cabinet.teacher.review.title} />
       <p role="status" className="m-0 rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
-        Приём ответов, проверка и публикация результатов готовятся к подключению. Назначенные работы
-        и их условия уже доступны.
+        Ответы на тесты доступны в назначенных работах. Ручная оценка и публикация результатов
+        готовятся к подключению.
       </p>
       <CabinetLink href={teacherRoutes.works}>Открыть назначенные работы</CabinetLink>
       <div className={review.columns}>
@@ -21,7 +21,7 @@ export function WorkingSectionPlaceholder() {
           <FeatureSoon
             icon={ClipboardCheck}
             title="Очередь на проверку"
-            description="После подключения сдачи здесь появятся работы с ответами учеников."
+            description="Откройте назначенную работу, чтобы увидеть сданные ответы на тест."
             action="Открыть проверку"
           />
         </Card>

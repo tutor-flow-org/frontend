@@ -1,6 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
 import { api, readResponse, allPages } from "../../../shared/api/client";
-import type { MaterialFile } from "./assignments";
 
 export type WorkSource = { assignment_id: string } | { test_id: string };
 export type WorkInput = {
@@ -18,24 +17,13 @@ export type StudentWork = Schema<"StudentWorkSummary">;
 export type QuestionPreview = Schema<"QuestionPreview">;
 export type TestPreview = Schema<"TestPreview">;
 export type BankTest = Schema<"TestPreview"> & Pick<Schema<"TestView">, "ready">;
-export type WorkItem = {
-  id: string;
-  started_at: string | null;
-  material?: {
-    title: string;
-    description: string | null;
-    text: string;
-    links: string[];
-    file_ids: string[];
-  } | null;
-  test?: TestPreview | null;
-};
-export type WorkDetail = TeacherWork & {
-  archived: boolean;
-  items: WorkItem[];
-  files: MaterialFile[];
-};
-export type StudentWorkDetail = StudentWork & { items: WorkItem[] | null; files: MaterialFile[] };
+export type WorkItem = Schema<"TeacherItemView"> | Schema<"StudentItemView">;
+export type WorkDetail = Schema<"TeacherWorkDetail">;
+export type StudentWorkDetail = Schema<"StudentWorkDetail">;
+export type StudentItem = Schema<"StudentItemView">;
+export type TestAttempt = Schema<"TestAttemptView">;
+export type TestAnswer = string | number[];
+export type TestAttemptTarget = { card_id: string; work_id: string; item_id: string };
 export type GroupChoice = Pick<Schema<"GroupView">, "id" | "name" | "archived">;
 export type ChangeResult = Schema<"WorkChangeView">;
 export type CancelResult = Schema<"WorkCancelView">;
@@ -92,6 +80,37 @@ export const worksApi = {
       (page) =>
         readResponse(api.GET("/api/v1/assignment-tests", { signal, params: { query: page } })),
       signal,
+    ),
+  startTest: (path: TestAttemptTarget) =>
+    readResponse(
+      api.POST("/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/test-attempt", {
+        params: { path },
+      }),
+    ),
+  saveTestAnswer: (
+    path: TestAttemptTarget,
+    questionId: string,
+    answer: TestAnswer | null,
+    revision: number,
+  ) =>
+    readResponse(
+      api.PUT(
+        "/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/test-attempt/answers/{question_id}",
+        {
+          params: { path: { ...path, question_id: questionId } },
+          body: { answer, revision },
+        },
+      ),
+    ),
+  submitTest: (path: TestAttemptTarget, revision: number) =>
+    readResponse(
+      api.POST(
+        "/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/test-attempt/submit",
+        {
+          params: { path },
+          body: { revision },
+        },
+      ),
     ),
   studentList: (cardId: string, signal?: AbortSignal) =>
     allPages(

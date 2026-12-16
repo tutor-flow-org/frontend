@@ -1,11 +1,10 @@
-import { Send } from "lucide-react";
-import { FeatureSoon } from "../../../../shared/cabinet/ui/feature-soon";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { worksApi } from "../../api/works";
 import { useSessionQuery } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
+import { StudentTest } from "./student-test";
 import { WorkContent } from "./work-content";
 import { workStatus } from "./model";
 
@@ -24,6 +23,8 @@ function StudentWorks({ cardId }: { cardId: string }) {
     (signal) => worksApi.studentDetail(cardId, workId ?? "", signal),
     workId !== null,
   );
+  const { refetch } = detailQuery;
+  const reload = useCallback(() => refetch(), [refetch]);
   const rows = list.data;
   const detail = workId ? detailQuery.data : undefined;
   const queryError = list.error ?? (workId ? detailQuery.error : null);
@@ -73,23 +74,25 @@ function StudentWorks({ cardId }: { cardId: string }) {
           {!detail.content_visible ? (
             <p>Содержимое ещё недоступно.</p>
           ) : (
-            detail.items?.map((item) => (
-              <WorkContent
-                key={item.id}
-                item={item}
-                files={detail.files}
-                workId={detail.id}
-                cardId={cardId}
-              />
-            ))
-          )}
-          {detail.content_visible && !detail.cancelled_at && !detail.archived && (
-            <FeatureSoon
-              icon={Send}
-              title="Отправка ответов"
-              description="Сейчас доступны условия и вложения работы. Сохранение ответов и сдача через кабинет появятся после подключения этого сценария."
-              action="Сдать работу"
-            />
+            detail.items?.map((item) =>
+              item.test ? (
+                <StudentTest
+                  key={`${detail.id}:${item.id}`}
+                  item={item}
+                  work={detail}
+                  files={detail.files}
+                  reload={reload}
+                />
+              ) : (
+                <WorkContent
+                  key={`${detail.id}:${item.id}`}
+                  item={item}
+                  files={detail.files}
+                  workId={detail.id}
+                  cardId={cardId}
+                />
+              ),
+            )
           )}
           <div>
             <Button onClick={() => setWorkId(null)}>Закрыть</Button>
