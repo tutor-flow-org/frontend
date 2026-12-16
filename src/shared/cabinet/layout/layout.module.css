@@ -383,6 +383,13 @@
   }
 }
 @media (max-width: 380px) {
+  .top,
+  .me {
+    gap: 8px;
+  }
+  .topLeft {
+    gap: 4px;
+  }
   .home .help {
     display: none;
   }

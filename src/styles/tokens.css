@@ -27,7 +27,7 @@
   --color-paper: #ffffff;
   --color-mist: #eff1f7;
   --color-muted: #5d6788;
-  --color-error: #d23c3c;
+  --color-error: #bd3232;
   --color-positive: #0f7a50;
   --color-negative-on-dark: #ffeaea;
   --color-line: #dfe3ee;
@@ -147,7 +147,7 @@
   --cab-line: #e3e7f1;
   --cab-ok-soft: #e3f6ec;
   --cab-bad-soft: #fdecec;
-  --cab-warn: #b36b00;
+  --cab-warn: #945800;
   --cab-warn-soft: #fff3dc;
   --cab-notice: #f0784f;
   --cab-photo-ink: #2a3a8f;

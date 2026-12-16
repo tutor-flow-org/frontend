@@ -4,7 +4,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 48px 24px;
+  padding: clamp(24px, 4vw, 48px) 20px;
   border: 1px dashed var(--cab-line);
   border-radius: 12px;
   color: var(--color-ink);
@@ -30,7 +30,8 @@
   overflow-wrap: anywhere;
 }
 .text {
-  max-width: 384px;
+  max-width: min(100%, 384px);
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--color-muted);
   font-size: 14px;
@@ -38,10 +39,23 @@
   line-height: 1.6;
 }
 .action {
+  max-width: 100%;
   margin-top: 6px;
 }
+
+.action > button {
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  white-space: normal;
+}
+.panel[data-tone="error"] .icon {
+  background: var(--cab-bad-soft);
+  color: var(--color-error);
+}
 .panel[data-tone="success"] .icon {
-  background: #e5f5ec;
+  background: var(--cab-ok-soft);
   color: var(--color-positive);
 }
 .panel[data-tone="loading"] .icon svg,
