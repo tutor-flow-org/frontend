@@ -7,15 +7,8 @@
 
 .root {
   --landing-section-extra: 8px;
-  /* Один непрерывный фон: мягкие переливы не привязаны к границам разделов. */
-  background:
-    radial-gradient(ellipse 85% 1150px at 98% 8%, rgb(200 233 255 / 62%), transparent 74%),
-    radial-gradient(ellipse 80% 1300px at 0% 26%, rgb(227 219 255 / 56%), transparent 72%),
-    radial-gradient(ellipse 85% 1350px at 100% 44%, rgb(211 242 228 / 58%), transparent 74%),
-    radial-gradient(ellipse 90% 1400px at 0% 64%, rgb(205 231 255 / 62%), transparent 74%),
-    radial-gradient(ellipse 80% 1250px at 100% 84%, rgb(226 218 250 / 48%), transparent 74%),
-    linear-gradient(180deg, #f3f4fd, #eff7fd 22%, #f1f9fc 44%, #f3f5fd 66%, #eff8fa);
-
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   overflow: clip;
   color: var(--landing-ink);

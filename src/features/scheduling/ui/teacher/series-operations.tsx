@@ -1,3 +1,5 @@
+import { SeriesHistory, PrepareSeries } from "./series-history";
+import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { useRef, useState } from "react";
 import {
   seriesOperationsApi,
@@ -312,6 +314,14 @@ function SeriesEditor({
     : undefined;
   return (
     <section className="grid gap-3 px-4 pt-5" aria-label="Управление серией">
+      <CabinetDetails title="Подробнее: история серии">
+        <SeriesHistory seriesId={seriesId} timezone={timeZone} />
+      </CabinetDetails>
+      {series && !series.deleted && (
+        <CabinetDetails title="Подробнее: подготовить повторения">
+          <PrepareSeries seriesId={seriesId} timezone={timeZone} onDone={onDone} />
+        </CabinetDetails>
+      )}
       <h3 className="m-0 text-xs font-bold tracking-wide text-muted-foreground uppercase">
         Регулярное расписание
       </h3>

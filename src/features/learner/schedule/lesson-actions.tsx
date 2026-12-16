@@ -9,6 +9,8 @@ import { useSessionQuery } from "../../../shared/api/query";
 import { keys } from "../../../shared/api/query-keys";
 import { describeError } from "../../../shared/api/client";
 import { Button } from "../../../shared/cabinet/ui/button";
+import { LessonJoinLink } from "../../scheduling/ui/lesson-join-link";
+import { lessonJoinUrl } from "../../scheduling/model/meeting-url";
 import {
   canWithdraw,
   confirmationLabels,
@@ -23,6 +25,7 @@ export function LessonActions({
   lesson,
   zone,
   accountId,
+  now,
   canManageSchedule,
   onChanged,
 }: {
@@ -30,6 +33,7 @@ export function LessonActions({
   lesson: OwnLesson;
   zone: string;
   accountId: string | null;
+  now: number;
   canManageSchedule: boolean;
   onChanged: () => Promise<void>;
 }) {
@@ -40,7 +44,6 @@ export function LessonActions({
   const [kind, setKind] = useState<ChangeKind>("cancel");
   const [reason, setReason] = useState("");
   const [start, setStart] = useState("");
-  const [now] = useState(() => Date.now());
   const { card_id, id, series_id } = lesson;
   const changesQuery = useSessionQuery(
     keys.learnerChanges(role, card_id, id),
@@ -85,6 +88,7 @@ export function LessonActions({
     }
   };
   const editable = editableLesson(lesson, now);
+  const joinUrl = lessonJoinUrl(lesson, now);
   return (
     <div className="grid gap-2">
       <p className="text-sm">
@@ -107,6 +111,11 @@ export function LessonActions({
           >
             Отказаться
           </Button>
+        </div>
+      )}
+      {joinUrl && (
+        <div>
+          <LessonJoinLink url={joinUrl} />
         </div>
       )}
       <div>

@@ -1,8 +1,17 @@
+import { useZonedNow } from "../../shared/dates/use-zoned-now";
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toScheduleLesson, type LiveLesson } from "../../features/scheduling/api/lessons";
+import { useLocation } from "react-router-dom";
+import {
+  lessonsApi,
+  toScheduleLesson,
+  type LiveLesson,
+} from "../../features/scheduling/api/lessons";
+import { navigate } from "../../app/router";
+import { teacherRoutes } from "../../config/routes";
+import { describeError } from "../../shared/api/client";
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
 import type { ScheduleData } from "../../shared/cabinet/model/types";
 import { cardColor } from "../../shared/cabinet/model/card-color";
@@ -14,7 +23,6 @@ import {
 import { initialsOf } from "../../features/students/model/new-student";
 import { workHoursFor } from "../../features/scheduling/model/schedule-layout";
 import { viewRange } from "../../features/scheduling/model/schedule-range";
-import { nowIn } from "../../shared/dates/zoned";
 import { useSession } from "../../shared/cabinet/session/session-context";
 import { Button } from "../../shared/cabinet/ui/button";
 import { EmptyState } from "../../shared/cabinet/ui/empty-state";
@@ -37,7 +45,7 @@ import { TeacherAvailability } from "../../features/scheduling/ui/teacher/teache
 import { calendarBlocksApi } from "../../features/scheduling/api/calendar-blocks";
 import { calendarBusy } from "../../features/scheduling/model/calendar-busy";
 import { CalendarBusyList } from "../../features/scheduling/ui/calendar-busy-list";
-import { useSessionQuery } from "../../shared/api/query";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
 import { useLiveSchedule } from "../../features/scheduling/ui/teacher/use-live-schedule";
 
@@ -48,8 +56,10 @@ const BASE_HOURS = { start: "09:00", end: "21:00", minFreeWindowMin: 90 };
 
 /** Расписание рабочей сборки: те же виды, что в демо, но уроки и действия — по API lessons. */
 export function SchedulePage() {
+  const { hash, search } = useLocation();
   const { timezone } = useSession();
-  const { today, now } = nowIn(timezone);
+  const cache = useSessionCache();
+  const { today, now } = useZonedNow(timezone);
   const { view, date, go } = useScheduleUrl(today);
   const range = viewRange(view, date);
   const { state, reload, retry, apply } = useLiveSchedule(range, timezone);
@@ -58,6 +68,12 @@ export function SchedulePage() {
   const [filters, setFilters] = useState<LessonFilters>(noFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newLesson, setNewLesson] = useState<LiveLessonSeed | null>(null);
+  const linkedId = new URLSearchParams(search).get("lesson");
+  const directLesson = useSessionQuery(
+    keys.lesson(linkedId ?? ""),
+    (signal) => lessonsApi.get(linkedId ?? "", signal),
+    !!linkedId,
+  );
 
   const ready = state.kind === "ready" ? state : null;
   const lessonsById = useMemo(
@@ -163,7 +179,23 @@ export function SchedulePage() {
     );
   };
 
-  const selected = selectedId ? (lessonsById.get(selectedId) ?? null) : null;
+  const selected = linkedId
+    ? directLesson.error
+      ? null
+      : (directLesson.data ?? null)
+    : selectedId
+      ? (lessonsById.get(selectedId) ?? null)
+      : null;
+  const closeLesson = () => {
+    setSelectedId(null);
+    if (!linkedId) return;
+    const params = new URLSearchParams(search);
+    params.delete("lesson");
+    navigate(`${teacherRoutes.schedule}${params.size ? `?${params}` : ""}${hash}`, {
+      replace: true,
+      scroll: false,
+    });
+  };
 
   return (
     <SchedulePeopleContext.Provider value={people}>
@@ -192,7 +224,21 @@ export function SchedulePage() {
       )}
       {(view === "day" || view === "list") && <CalendarBusyList periods={busy} />}
       {body()}
-      <CabinetDetails title="Подробнее: личные блоки и запись">
+      {linkedId && directLesson.isPending && <p role="status">Загружаем урок…</p>}
+      {linkedId && directLesson.error && (
+        <div role="alert" className="grid gap-2 p-4">
+          <p>{describeError(directLesson.error)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => void directLesson.refetch()}>Повторить загрузку урока</Button>
+            <Button onClick={closeLesson}>Закрыть</Button>
+          </div>
+        </div>
+      )}
+      <CabinetDetails
+        key={hash}
+        title="Подробнее: личные блоки и запись"
+        initiallyOpen={hash === "#teacher-availability"}
+      >
         <CalendarBlocks timezone={timezone} />
         <div className="m-4">
           <TeacherAvailability timezone={timezone} />
@@ -210,9 +256,15 @@ export function SchedulePage() {
         lesson={selected}
         card={selected ? (cardsById.get(selected.cardId) ?? null) : null}
         timeZone={timezone}
-        onClose={() => setSelectedId(null)}
-        onChanged={(lesson) => apply([lesson])}
-        onConflict={() => void reload()}
+        onClose={closeLesson}
+        onChanged={(lesson) => {
+          if (linkedId) void cache.set(keys.lesson(linkedId), lesson);
+          apply([lesson]);
+        }}
+        onConflict={() => {
+          void reload();
+          if (linkedId) void directLesson.refetch();
+        }}
       />
       <NewLessonSheet
         seed={newLesson}

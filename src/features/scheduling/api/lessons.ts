@@ -24,6 +24,7 @@ type LessonView = Pick<
   | "group"
 > &
   Partial<Pick<Schema<"LessonView">, "private_notes" | "total_price" | "completion_notes">> &
+  Pick<Schema<"LessonView">, "meeting_url"> &
   Partial<Pick<Schema<"LessonOperationView">, "warnings" | "more_warnings">> & {
     series_id?: Schema<"LessonView">["series_id"];
     participants: Participant[];
@@ -51,6 +52,7 @@ export type LiveLesson = {
   participants?: Participant[];
   totalPrice?: GroupPrice;
   completionNotes?: string | null;
+  meetingUrl?: string | null;
   warnings?: { code: string; event_id: string }[];
   moreWarnings?: boolean;
   isSeriesException: boolean;
@@ -113,7 +115,7 @@ export type NewSeriesInput = {
 };
 export const MAX_WINDOW_DAYS = 62;
 
-function toLesson(view: LessonView): LiveLesson {
+export function toLesson(view: LessonView): LiveLesson {
   const status: LessonOutcome = view.cancelled
     ? "cancelled"
     : view.outcome === "held"
@@ -141,6 +143,7 @@ function toLesson(view: LessonView): LiveLesson {
     participants: view.participants,
     totalPrice: view.total_price,
     completionNotes: view.completion_notes,
+    meetingUrl: view.meeting_url ?? null,
     warnings: view.warnings,
     moreWarnings: view.more_warnings,
     isSeriesException: false,
@@ -153,6 +156,7 @@ export function toScheduleLesson(lesson: LiveLesson, timeZone: string): Schedule
   const { date, time } = zonedParts(lesson.startsAt, timeZone);
   return {
     id: lesson.id,
+    title: lesson.title,
     studentId: lesson.group?.id ?? lesson.cardId,
     participantIds: lesson.participants?.map((part) => part.card_id),
     date,
@@ -204,6 +208,23 @@ async function unavailable<T>(...args: unknown[]): Promise<T> {
 }
 
 export const lessonsApi = {
+  needsCompletion: async (
+    from: string,
+    to: string,
+    signal?: AbortSignal,
+  ): Promise<LiveLesson[]> => {
+    const items = await allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/lessons/needs-completion", {
+            signal,
+            params: { query: { from, to, ...page } },
+          }),
+        ),
+      signal,
+    );
+    return items.map(toLesson);
+  },
   list: async (from: string, to: string, signal?: AbortSignal): Promise<LiveLesson[]> => {
     const results: LiveLesson[] = [];
     let after: LessonPage["next_after"] = null;
@@ -259,6 +280,15 @@ export const lessonsApi = {
             ...(changes.title !== undefined ? { title: changes.title } : {}),
             ...(changes.privateNote !== undefined ? { private_notes: changes.privateNote } : {}),
           },
+        }),
+      ),
+    ),
+  setMeetingUrl: async (lesson: LiveLesson, meetingUrl: string | null) =>
+    toLesson(
+      await readResponse(
+        api.PUT("/api/v1/lessons/{lesson_id}/meeting-link", {
+          params: { path: { lesson_id: lesson.id } },
+          body: { expected_version: lesson.version, meeting_url: meetingUrl },
         }),
       ),
     ),

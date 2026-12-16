@@ -1,131 +1,236 @@
-import { useId, useState } from "react";
-import { describeError } from "../../../shared/api/client";
+import { useId, useRef, useState } from "react";
+import { ApiError, describeError } from "../../../shared/api/client";
 import { keys } from "../../../shared/api/query-keys";
 import { useSessionCache } from "../../../shared/api/query";
+import { formatInstant } from "../../../shared/dates/instant";
+import { nowIn } from "../../../shared/dates/zoned";
 import { Button } from "../../../shared/cabinet/ui/button";
+import { useNotifier } from "../../../shared/cabinet/ui/notifications";
 import { Input } from "../../../shared/ui/kit/input";
 import { rubPrice } from "../../groups/api/groups";
-import { lessonPayments, type LessonPayment } from "../api/lesson-payments";
+import { lessonPayments, type LessonPayment, type LessonReceivable } from "../api/lesson-payments";
 
 const rubles = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
+const receiptDate = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
+export const formatRubles = (amount: string) => rubles.format(Number(amount));
+
+type Entry =
+  { balance: LessonReceivable; payment?: never } | { payment: LessonPayment; balance?: never };
+type Action = { kind: "edit"; id: string; revision?: number } | { kind: "remove" };
 
 export function PaymentEntry({
-  lessonId,
-  cardId,
-  name,
-  amount,
-  lessonLabel,
+  entry,
+  timezone,
+  compact = false,
 }: {
-  lessonId: string;
-  cardId: string;
-  name: string;
-  amount?: string;
-  lessonLabel?: string;
+  entry: Entry;
+  timezone: string;
+  compact?: boolean;
 }) {
+  const { payment, balance } = entry;
+  const row = payment ?? balance;
   const cache = useSessionCache();
+  const { notify } = useNotifier();
   const amountId = useId();
-  const [action, setAction] = useState<"edit" | "remove" | null>(null);
+  const dateId = useId();
+  const locked = useRef(false);
+  const [action, setAction] = useState<Action | null>(null);
   const [input, setInput] = useState("");
+  const [receivedOn, setReceivedOn] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
   const value = rubPrice(input);
-  const valid = value && value.amount !== "0.00";
-  const run = async (operation: () => Promise<LessonPayment | void>) => {
-    if (busy) return;
+  const today = nowIn(timezone).today;
+  const dateRequired = !payment || payment.received_on !== null;
+  const validDate = receivedOn ? receivedOn <= today : !dateRequired;
+  const valid = value && value.amount !== "0.00" && validDate;
+  const path = (id: string) => ({ lesson_id: row.lesson_id, card_id: row.card_id, payment_id: id });
 
+  const edit = () => {
+    setError("");
+    setInput(payment?.received.amount ?? balance?.balance ?? "");
+    setReceivedOn(payment ? (payment.received_on ?? "") : nowIn(timezone).today);
+    setAction({
+      kind: "edit",
+      id: payment?.id ?? crypto.randomUUID(),
+      revision: payment?.revision,
+    });
+  };
+  const cancel = () => {
+    setAction(null);
+    setError("");
+    setConflict(false);
+  };
+  const run = async (operation: () => Promise<LessonPayment | void>, message: string) => {
+    if (locked.current || conflict) return;
+    locked.current = true;
     setBusy(true);
     setError("");
     try {
-      const payment = await operation();
-      await cache.set<LessonPayment[]>(keys.lessonPayments(lessonId), (rows) => {
-        if (!rows) return rows;
-        const remaining = rows.filter((row) => row.card_id !== cardId);
-        return payment ? [...remaining, payment] : remaining;
-      });
-      setAction(null);
+      await operation();
       await cache.invalidate(keys.payments);
+      setAction(null);
+      notify(message);
     } catch (reason) {
-      setError(describeError(reason));
+      const stale = reason instanceof ApiError && reason.code === "lesson_payment_conflict";
+      setConflict(stale);
+      setError(
+        stale
+          ? "Запись уже изменилась. Обновите список перед следующим изменением."
+          : describeError(reason),
+      );
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   };
 
   return (
-    <li className="grid gap-2 rounded-xl border bg-card p-3">
+    <li className="grid gap-3 rounded-xl border bg-card p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid min-w-0 gap-1">
-          <b className="break-words">{name}</b>
-          {lessonLabel && <span className="text-sm text-muted-foreground">{lessonLabel}</span>}
+          <b className="break-words">{row.participant_name}</b>
+          {!compact && (
+            <span className="break-words text-sm text-muted-foreground">
+              {row.lesson_title || "Занятие"} · {formatInstant(row.starts_at, timezone)}
+            </span>
+          )}
+          {payment && (
+            <span className="text-sm text-muted-foreground">
+              {payment.received_on
+                ? `Поступление ${receiptDate.format(new Date(payment.received_on))}`
+                : "Дата поступления не указана"}
+            </span>
+          )}
         </div>
-        <span>{amount === undefined ? "Оплата не записана" : rubles.format(Number(amount))}</span>
+        {payment && <b>{formatRubles(payment.received.amount)}</b>}
       </div>
-      {action === "edit" ? (
+      {balance && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Начислено</dt>
+            <dd className="m-0">{formatRubles(balance.charged)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Получено</dt>
+            <dd className="m-0">{formatRubles(balance.received)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Остаток</dt>
+            <dd className="m-0 font-bold">{formatRubles(balance.balance)}</dd>
+          </div>
+        </dl>
+      )}
+      {action?.kind === "edit" ? (
         <form
           className="grid gap-2"
+          aria-label="Запись оплаты"
           onSubmit={(event) => {
             event.preventDefault();
-            if (valid) void run(() => lessonPayments.save(lessonId, cardId, value.amount));
+            if (valid)
+              void run(
+                () =>
+                  lessonPayments.save(path(action.id), {
+                    amount: value.amount,
+                    received_on: receivedOn || null,
+                    expected_revision: action.revision,
+                  }),
+                payment ? "Оплата изменена." : "Оплата записана.",
+              );
           }}
         >
-          <label className="grid gap-1 text-sm font-bold" htmlFor={amountId}>
-            Получено, ₽
-            <Input
-              id={amountId}
-              value={input}
-              inputMode="decimal"
-              maxLength={13}
-              disabled={busy}
-              onChange={(event) => setInput(event.target.value)}
-            />
-          </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-bold" htmlFor={amountId}>
+              Получено, ₽
+              <Input
+                id={amountId}
+                value={input}
+                inputMode="decimal"
+                maxLength={13}
+                disabled={busy}
+                onChange={(event) => setInput(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-sm font-bold" htmlFor={dateId}>
+              Дата поступления
+              <Input
+                id={dateId}
+                type="date"
+                value={receivedOn}
+                max={today}
+                required={dateRequired}
+                disabled={busy}
+                onChange={(event) => setReceivedOn(event.target.value)}
+              />
+            </label>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={!valid || busy}>
+            <Button type="submit" variant="primary" disabled={!valid || busy || conflict}>
               Сохранить оплату
             </Button>
-            <Button type="button" disabled={busy} onClick={() => setAction(null)}>
+            <Button type="button" disabled={busy} onClick={cancel}>
               Отмена
             </Button>
           </div>
         </form>
-      ) : action === "remove" ? (
+      ) : action?.kind === "remove" && payment ? (
         <div className="grid gap-2">
           <p>Удалить запись об оплате?</p>
           <div className="flex flex-wrap gap-2">
             <Button
-              disabled={busy}
-              onClick={() => void run(() => lessonPayments.remove(lessonId, cardId))}
+              type="button"
+              disabled={busy || conflict}
+              onClick={() =>
+                void run(
+                  () => lessonPayments.remove(path(payment.id), payment.revision),
+                  "Запись удалена. Остаток пересчитан.",
+                )
+              }
             >
               Да, удалить
             </Button>
-            <Button disabled={busy} onClick={() => setAction(null)}>
+            <Button type="button" disabled={busy} onClick={cancel}>
               Отмена
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setInput(amount ?? "");
-              setAction("edit");
-            }}
-          >
-            {amount === undefined ? "Записать оплату" : "Исправить оплату"}
-          </Button>
-          {amount !== undefined && (
-            <Button size="sm" disabled={busy} onClick={() => setAction("remove")}>
-              Удалить запись
+        (payment || (balance && Number(balance.balance) > 0)) && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={edit}
+              variant={payment ? "default" : "primary"}
+            >
+              {payment ? "Изменить оплату" : "Записать оплату"}
             </Button>
-          )}
-        </div>
+            {payment && (
+              <Button type="button" size="sm" onClick={() => setAction({ kind: "remove" })}>
+                Удалить оплату
+              </Button>
+            )}
+          </div>
+        )
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      )}
+      {conflict && (
+        <div>
+          <Button
+            type="button"
+            onClick={async () => {
+              await cache.invalidate(keys.payments);
+              cancel();
+            }}
+          >
+            Обновить список
+          </Button>
+        </div>
       )}
     </li>
   );

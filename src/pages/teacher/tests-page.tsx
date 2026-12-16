@@ -1,3 +1,4 @@
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { AssistantSoon } from "../../features/ai/ui/assistant-soon";
 import { teacherRoutes } from "../../config/routes";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
@@ -13,6 +14,12 @@ import { describeError } from "../../shared/api/client";
 import { Button } from "../../shared/cabinet/ui/button";
 import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
 import { RouteLoading } from "../../app/route-loading";
+
+const QuestionBank = lazy(() =>
+  import("../../features/assignments/ui/tests/question-bank").then((m) => ({
+    default: m.QuestionBank,
+  })),
+);
 
 const TestEditor = lazy(() =>
   import("../../features/assignments/ui/tests/test-editor").then((m) => ({
@@ -86,6 +93,11 @@ export function TestsPage() {
         </p>
       </div>
       <AssistantSoon />
+      <CabinetDetails title="Подробнее: банк отдельных вопросов">
+        <Suspense fallback={<RouteLoading />}>
+          <QuestionBank />
+        </Suspense>
+      </CabinetDetails>
       <nav aria-label="Учебная мастерская" className="flex flex-wrap gap-3 text-sm font-bold">
         <CabinetLink href={teacherRoutes.tasksBank}>Материалы</CabinetLink>
         <CabinetLink href={teacherRoutes.tests}>Интерактивные тесты</CabinetLink>

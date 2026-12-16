@@ -8,13 +8,25 @@ import { StudentTest } from "./student-test";
 import { WorkContent } from "./work-content";
 import { workStatus } from "./model";
 
-export function StudentWorksPage({ cardId }: { cardId: string }) {
-  return <StudentWorks key={cardId} cardId={cardId} />;
+export function StudentWorksPage({
+  cardId,
+  initialWorkId,
+}: {
+  cardId: string;
+  initialWorkId?: string;
+}) {
+  return (
+    <StudentWorks
+      key={`${cardId}:${initialWorkId ?? ""}`}
+      cardId={cardId}
+      initialWorkId={initialWorkId}
+    />
+  );
 }
 
-function StudentWorks({ cardId }: { cardId: string }) {
+function StudentWorks({ cardId, initialWorkId }: { cardId: string; initialWorkId?: string }) {
   const [now] = useState(() => Date.now());
-  const [workId, setWorkId] = useState<string | null>(null);
+  const [workId, setWorkId] = useState<string | null>(initialWorkId ?? null);
   const list = useSessionQuery(keys.studentWorks(cardId), (signal) =>
     worksApi.studentList(cardId, signal),
   );

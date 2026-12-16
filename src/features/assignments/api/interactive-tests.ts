@@ -1,5 +1,6 @@
 import type { Schema } from "../../../shared/api/schema";
 import { api, readResponse, allPages } from "../../../shared/api/client";
+import { assignmentBlob } from "./attachment-blob";
 
 export type AnswerType = Schema<"AnswerType">;
 export type QuestionSpec = Omit<Schema<"QuestionView">, "id" | "ready">;
@@ -52,11 +53,11 @@ export const interactiveTestsApi = {
     readResponse(
       api.DELETE("/api/v1/assignment-tests/{test_id}", { params: { path: { test_id: id } } }),
     ),
-  preview: (id: string, signal?: AbortSignal) =>
+  preview: (id: string, version?: string, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/assignment-tests/{test_id}/preview", {
         signal,
-        params: { path: { test_id: id } },
+        params: { path: { test_id: id }, query: { test_version: version } },
       }),
     ),
   saveItemToBank: (id: string, itemId: string, metadata: BankMetadata = {}) =>
@@ -99,10 +100,18 @@ export const interactiveTestsApi = {
       }),
     ),
   downloadFile: (testId: string, fileId: string, signal?: AbortSignal) =>
-    readResponse(
+    assignmentBlob(
       api.GET("/api/v1/assignment-tests/{test_id}/files/{file_id}", {
         params: { path: { test_id: testId, file_id: fileId } },
         signal,
+        parseAs: "blob",
+        headers: { Accept: "application/octet-stream, application/problem+json" },
+      }),
+    ),
+  downloadQuestionFile: (questionId: string, fileId: string) =>
+    readResponse(
+      api.GET("/api/v1/assignment-questions/{question_id}/files/{file_id}", {
+        params: { path: { question_id: questionId, file_id: fileId } },
         parseAs: "blob",
         headers: { Accept: "application/octet-stream, application/problem+json" },
       }),

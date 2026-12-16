@@ -40,6 +40,7 @@ describe("UC-012: модель конструктора", () => {
   it("редактирование снимка сохраняет ID и вложения, копия независима", () => {
     const spec = { ...blankQuestion(), text: "Вопрос", file_ids: ["f"], points: 5 };
     const test: InteractiveTest = {
+      content_version: "a".repeat(64),
       id: "t",
       title: "Тест",
       items: [{ ...spec, id: "i", ready: true }],

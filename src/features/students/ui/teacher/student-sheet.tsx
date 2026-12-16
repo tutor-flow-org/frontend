@@ -1,5 +1,6 @@
 import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
 import { teacherRoutes } from "../../../../config/routes";
+import { StudentAvailability } from "./student-availability";
 import { Archive, ArchiveRestore, GraduationCap, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { studentsApi, studentsErrorCode, type TeacherCard } from "../../api/students";
@@ -242,6 +243,13 @@ function LiveProfile({
               </div>
             </TabsContent>
             <TabsContent value="lessons">
+              <CabinetDetails title="Подробнее: удобное время ученика">
+                <StudentAvailability
+                  cardId={card.id}
+                  timezone={timezone}
+                  onCreate={(date, start) => setNewLesson({ date, start, cardId: card.id })}
+                />
+              </CabinetDetails>
               <StudentActivity
                 cardId={card.id}
                 kind="lessons"

@@ -1,14 +1,17 @@
-import type { WorkSummary, WorkSource } from "../../api/works";
+import type { BankTest, WorkSummary, WorkSource } from "../../api/works";
 import { zonedParts, zonedToUtc } from "../../../../shared/dates/zoned";
 
 export const MAX_ITEMS = 30;
 export const MAX_RECIPIENTS = 100;
 export function sourceOf(value: string): WorkSource {
-  const [kind, ...rest] = value.split(":");
-  const id = rest.join(":");
+  const [kind, id, version] = value.split(":");
   if (!id || (kind !== "material" && kind !== "test"))
     throw new Error("Выберите материал или готовый тест.");
-  return kind === "material" ? { assignment_id: id } : { test_id: id };
+  if (kind === "material") return { assignment_id: id };
+  return version ? { test_id: id, test_version: version } : { test_id: id };
+}
+export function testSourceValue(test: Pick<BankTest, "id" | "content_version">) {
+  return test.content_version ? `test:${test.id}:${test.content_version}` : `test:${test.id}`;
 }
 export function localTime(value: string | null, zone: string) {
   if (!value) return "";

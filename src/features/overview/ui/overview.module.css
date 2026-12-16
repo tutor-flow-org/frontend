@@ -563,3 +563,291 @@
     padding: 18px 0;
   }
 }
+
+/* Редизайн только рабочей главной; общие компоненты сохраняют прежний вид в демо. */
+.dashboard {
+  --home-details: #edffbe;
+  --home-line: var(--main-line);
+  position: relative;
+  isolation: isolate;
+}
+.dashboard .heading {
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.dashboard .heading h1::after {
+  content: none;
+}
+.dashboard .date {
+  box-shadow: 0 3px 8px rgb(52 83 145 / 5%);
+}
+.dashboard .metrics {
+  gap: 16px;
+  margin-bottom: 26px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+.dashboard .withPayments {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dashboard .metric,
+.dashboard .metric:first-child {
+  min-width: 0;
+  min-height: 108px;
+  gap: 8px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 25px;
+  background: linear-gradient(125deg, #fafcff, #e1edfc);
+  padding: 12px 16px;
+  box-shadow: 0 5px 16px rgb(44 76 127 / 5%);
+}
+.dashboard .metric:nth-child(2) {
+  background: linear-gradient(125deg, #fdfbff, #ece5fa);
+}
+.dashboard .metric:nth-child(3) {
+  background: linear-gradient(125deg, #fbfff9, #e2f5e5);
+}
+.dashboard .withPayments .metric:last-child {
+  background: linear-gradient(125deg, #fffdfa, #fff0d9);
+}
+.dashboard .metric:hover {
+  border-color: #b7d1f6;
+}
+.dashboard .metric > span:last-child {
+  min-width: 0;
+}
+.metricArt {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+.dashboard .metricLabel {
+  margin-bottom: 5px;
+  font-size: var(--fs-base);
+}
+.dashboard .metricValue {
+  column-gap: 6px;
+  row-gap: 0;
+}
+.dashboard .metricValue small {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.dashboard .columns {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  border: 0;
+  padding-bottom: 0;
+}
+.dashboard .columns > :first-child {
+  padding-right: 26px;
+}
+.dashboard .right {
+  gap: 24px;
+  padding-left: 26px;
+}
+.dashboard .right > :last-child {
+  padding-top: 18px;
+}
+.dashboard .section {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dashboard .sectionHead {
+  margin-bottom: 12px;
+}
+.dashboard .sectionHead h2 {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.sectionArt {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+.dashboard .lessonButton {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.dashboard .person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard .lessonButton [data-slot="avatar"] {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+}
+.dashboard .next {
+  flex-wrap: nowrap;
+  background: #e4effd;
+  box-shadow: none;
+}
+.dashboard .timeline > .next::before {
+  border-color: #c3ec87;
+  box-shadow: none;
+}
+.dashboard .nextActions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+}
+.dashboard .detailsButton {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--home-details);
+  background-image: none;
+  padding: 8px 16px;
+  color: var(--color-ink);
+  box-shadow: none;
+}
+.dashboard .detailsButton:hover:not(:disabled) {
+  background: #e1f3a9;
+}
+.dashboard .detailsButton:disabled {
+  opacity: 0.55;
+}
+.dashboard .attentionRow {
+  grid-template-columns: 36px minmax(0, 1fr) auto 28px;
+  column-gap: 10px;
+}
+.dashboard .attentionRow > button:not(.dismiss) {
+  grid-column: auto;
+  justify-self: auto;
+  margin: 0;
+  border-radius: 999px;
+}
+.dashboard .attentionRow b {
+  font-size: var(--fs-base);
+}
+.dashboard .attentionRow small {
+  line-height: 1.5;
+}
+.dashboard .bar {
+  min-height: 0;
+  background: #bddcff;
+}
+.dashboard .barToday {
+  background: var(--color-blue);
+}
+.dashboard .bar[data-zero="true"] {
+  min-height: 3px;
+  border-radius: 999px;
+}
+.dashboard .chart {
+  margin-top: 16px;
+}
+
+@media (min-width: 1024px) and (max-width: 1499px) {
+  .dashboard .next {
+    flex-wrap: wrap;
+  }
+  .dashboard .next .lessonButton {
+    flex-basis: 100%;
+  }
+  .dashboard .nextActions {
+    margin-left: auto;
+    padding-bottom: 8px;
+  }
+}
+@media (max-width: 1250px) {
+  .dashboard .withPayments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard .metric,
+  .dashboard .metric:first-child {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .dashboard .metricArt {
+    width: 68px;
+    height: 68px;
+  }
+  .dashboard .next {
+    flex-wrap: wrap;
+  }
+  .dashboard .nextActions {
+    margin-left: auto;
+    padding-bottom: 8px;
+  }
+  .dashboard .attentionRow {
+    grid-template-columns: 32px minmax(0, 1fr) 28px;
+  }
+  .dashboard .attentionRow > button:not(.dismiss) {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 5px;
+  }
+  .dashboard .dismiss {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 1023px) {
+  .dashboard .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard .columns > :first-child {
+    padding-right: 0;
+  }
+  .dashboard .right {
+    padding: 24px 0 0;
+    border-left: 0;
+  }
+  .dashboard .next {
+    flex-wrap: nowrap;
+  }
+  .dashboard .nextActions {
+    padding: 0;
+  }
+}
+@media (max-width: 700px) {
+  .dashboard .metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .dashboard .metric,
+  .dashboard .metric:first-child {
+    min-height: 96px;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+  .dashboard .metricArt {
+    width: 76px;
+    height: 76px;
+  }
+  .dashboard .heading {
+    gap: 14px;
+  }
+  .dashboard .sectionArt {
+    width: 48px;
+    height: 48px;
+  }
+  .dashboard .next {
+    flex-wrap: wrap;
+  }
+  .dashboard .next .lessonButton,
+  .dashboard .line .lessonButton {
+    flex-basis: 100%;
+  }
+  .dashboard .nextActions {
+    width: 100%;
+    margin-left: 0;
+    padding-bottom: 6px;
+  }
+}

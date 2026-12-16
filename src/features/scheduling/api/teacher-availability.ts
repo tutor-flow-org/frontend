@@ -96,6 +96,13 @@ export function publicationInput(value: PublicationInput): PublicationInput {
   };
 }
 export const teacherAvailability = {
+  timeOptions: (lessonId: string, version: number, startsAt: string[]) =>
+    readResponse(
+      api.POST("/api/v1/lessons/{lesson_id}/time-options", {
+        params: { path: { lesson_id: lessonId } },
+        body: { expected_version: version, starts_at: startsAt },
+      }),
+    ),
   list: async (signal?: AbortSignal) =>
     (
       await allPages(

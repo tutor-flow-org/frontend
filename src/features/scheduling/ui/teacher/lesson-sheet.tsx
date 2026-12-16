@@ -5,6 +5,7 @@ import {
   NotebookPen,
   Repeat,
   UserRound,
+  Video,
   XCircle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +18,8 @@ import {
   type LiveLesson,
 } from "../../api/lessons";
 import { describeError } from "../../../../shared/api/client";
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
+import { workContextHref } from "../../../assignments/ui/works/work-context";
 import { teacherRoutes } from "../../../../config/routes";
 import type { TeacherCard } from "../../../students/api/students";
 import { cabinet } from "../../../../shared/cabinet/content/cabinet.ru";
@@ -26,7 +29,7 @@ import { formatCountdown } from "../../../../shared/cabinet/model/format";
 import { lessonPhase } from "../../model/lessons";
 import { initialsOf } from "../../../students/model/new-student";
 import { toMinutes } from "../../../../shared/cabinet/model/time";
-import { nowIn } from "../../../../shared/dates/zoned";
+import { useZonedNow } from "../../../../shared/dates/use-zoned-now";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { useNotifier } from "../../../../shared/cabinet/ui/notifications";
 import { Sheet, SheetContent, SheetFooter } from "@/shared/ui/kit/sheet";
@@ -40,7 +43,11 @@ import {
 } from "../lesson-details";
 import styles from "../lesson-details.module.css";
 import { LessonPayments } from "../../../finance/ui/lesson-payments";
+import { useSessionCache } from "../../../../shared/api/query";
+import { keys } from "../../../../shared/api/query-keys";
 import { LessonPanels, type Panel } from "./lesson-panels";
+import { LessonJoinLink } from "../lesson-join-link";
+import { LessonMeeting } from "./lesson-meeting";
 
 const schedule = cabinet.teacher.schedule;
 const text = schedule.live;
@@ -98,7 +105,7 @@ function CompletionForm({
           participants.map((part) => ({
             card_id: part.card_id,
             attendance:
-              status === "no_show" && marks[part.card_id] === "present"
+              (status === "no_show" || part.cancelled) && marks[part.card_id] === "present"
                 ? "unmarked"
                 : (marks[part.card_id] ?? "unmarked"),
           })),
@@ -110,6 +117,7 @@ function CompletionForm({
         Итог
         <select
           className={field}
+          disabled={busy}
           value={status}
           onChange={(event) => setStatus(event.target.value as "completed" | "no_show")}
         >
@@ -123,8 +131,9 @@ function CompletionForm({
           {part.cancelled ? " (отменено)" : ""}
           <select
             className={field}
+            disabled={busy}
             value={
-              status === "no_show" && marks[part.card_id] === "present"
+              (status === "no_show" || part.cancelled) && marks[part.card_id] === "present"
                 ? "unmarked"
                 : (marks[part.card_id] ?? "unmarked")
             }
@@ -147,20 +156,33 @@ function CompletionForm({
         Комментарий к результату
         <textarea
           className={field}
+          disabled={busy}
+          maxLength={4000}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={2}
         />
       </label>
-      <Button type="submit" variant="primary" disabled={busy}>
-        Сохранить результат
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" disabled={busy}>
+          Сохранить результат
+        </Button>
+        {lesson.status === "completed" && (
+          <CabinetLink
+            href={workContextHref({ lessonId: lesson.id })}
+            className="text-sm font-bold text-primary underline"
+          >
+            Назначить работу участникам
+          </CabinetLink>
+        )}
+      </div>
     </form>
   );
 }
 
-/** Действия зависят от состояния и времени урока: отмена — до начала, отметка — после окончания (LES, SCHEDULE-5). */
+/** Действия зависят от состояния и времени урока: отмена — до начала, отметка — после начала (LES, SCHEDULE-5). */
 export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConflict }: Props) {
+  const cache = useSessionCache();
   const { notify } = useNotifier();
   const focus = useLessonFocus();
   const [panel, setPanel] = useState<Panel>(null);
@@ -176,27 +198,30 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
     onClose();
   };
 
-  const run = async (operation: () => Promise<LiveLesson>) => {
-    if (busy) return;
+  const run = async (operation: () => Promise<LiveLesson>, success?: string) => {
+    if (busy) return false;
     setBusy(true);
     try {
       const changed = await operation();
       onChanged(changed);
-      notify(lessonWarning(changed) ?? text.sheet.done[changed.status]);
+      notify(lessonWarning(changed) ?? success ?? text.sheet.done[changed.status]);
       setAsking(null);
       setReason("");
+      return true;
     } catch (error) {
       const code = lessonsErrorCode(error);
       notify(describeError(error));
       if (code === "versionConflict" || code === "stateConflict") onConflict();
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
   const view = lesson ? toScheduleLesson(lesson, timeZone) : null;
-  const { today, now } = nowIn(timeZone);
+  const { today, now } = useZonedNow(timeZone, lesson !== null);
   const phase = view ? lessonPhase(view, today, now) : "upcoming";
+  const canEditMeeting = lesson?.status === "scheduled" && phase !== "ended";
   const name =
     lesson?.group?.name ??
     (lesson && (lesson.participants?.length ?? 0) > 1
@@ -293,9 +318,31 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                     {lesson.description}
                   </LessonDetailsRow>
                 )}
-                <LessonDetailsRow icon={ClipboardList} label={schedule.next.homework}>
-                  <span className={styles.unavailable}>{schedule.lesson.noHomeworkApi}</span>
-                </LessonDetailsRow>
+                {lesson.status !== "completed" && (
+                  <LessonDetailsRow icon={ClipboardList} label={schedule.next.homework}>
+                    <CabinetLink
+                      href={workContextHref({ lessonId: lesson.id })}
+                      className="font-bold text-primary underline"
+                    >
+                      Назначить работу участникам
+                    </CabinetLink>
+                  </LessonDetailsRow>
+                )}
+                {canEditMeeting && (
+                  <LessonDetailsRow icon={Video} label="Онлайн-встреча">
+                    <LessonMeeting
+                      key={lesson.id}
+                      url={lesson.meetingUrl ?? null}
+                      busy={busy}
+                      onSave={(url) =>
+                        run(
+                          () => lessonsApi.setMeetingUrl(lesson, url),
+                          url ? "Ссылка на встречу сохранена." : "Ссылка на встречу удалена.",
+                        )
+                      }
+                    />
+                  </LessonDetailsRow>
+                )}
                 {lesson.preparation && (
                   <LessonDetailsRow icon={ClipboardList} label={text.facts.preparation}>
                     {lesson.preparation}
@@ -334,17 +381,21 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                     />
                   </label>
                 )}
-                {phase === "ended" && lesson.status !== "cancelled" && (
+                {phase !== "upcoming" && lesson.status !== "cancelled" && (
                   <CompletionForm
                     key={`${lesson.id}-${lesson.version}`}
                     lesson={lesson}
                     busy={busy}
                     onSave={(status, notes, marks) =>
-                      void run(() => lessonsApi.attendance(lesson, status, notes, marks))
+                      void run(async () => {
+                        const changed = await lessonsApi.attendance(lesson, status, notes, marks);
+                        void cache.invalidate(keys.payments);
+                        return changed;
+                      })
                     }
                   />
                 )}
-                <LessonPayments key={lesson.id} lesson={lesson} />
+                <LessonPayments key={lesson.id} lesson={lesson} timezone={timeZone} />
                 <LessonPanels
                   lesson={lesson}
                   timeZone={timeZone}
@@ -358,15 +409,8 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
               </div>
             </div>
             <SheetFooter className={styles.footer}>
-              {lesson.status === "scheduled" && phase !== "ended" && !asking && (
-                <>
-                  <Button variant="primary" className={styles.primary} disabled>
-                    {schedule.lesson.joinLesson}
-                  </Button>
-                  <p className="col-span-2 m-0 text-center text-xs text-muted-foreground">
-                    {schedule.lesson.noLessonLink}
-                  </p>
-                </>
+              {canEditMeeting && !asking && (
+                <LessonJoinLink url={lesson.meetingUrl} className={styles.primary} />
               )}
               {lesson.status === "scheduled" && phase === "upcoming" && !asking && (
                 <>
@@ -380,11 +424,6 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                     {schedule.lesson.cancel}
                   </Button>
                 </>
-              )}
-              {lesson.status === "scheduled" && phase === "live" && (
-                <p className="col-span-2 m-0 text-sm font-semibold text-muted-foreground">
-                  {text.sheet.markLater}
-                </p>
               )}
               {asking && (
                 <>

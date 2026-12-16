@@ -35,6 +35,29 @@ afterEach(() => {
 });
 
 describe("просмотр рабочих кабинетов через существующие HTTP-адаптеры", () => {
+  it("BR-061 BR-122: очередь без результата и снимок получателей читаются через те же API", async () => {
+    const session = new PreviewSession();
+    connect(session);
+    const from = new Date(Date.now() - 14 * 86400000).toISOString();
+    const to = new Date(Date.now() + 86400000).toISOString();
+    const pending = await lessonsApi.needsCompletion(from, to);
+    expect(pending.length).toBeGreaterThan(0);
+    expect(
+      pending.every((item) => item.status === "scheduled" && Date.parse(item.endsAt) <= Date.now()),
+    ).toBe(true);
+    const lesson = pending[0]!;
+    const recipients = session.request("GET", `/lessons/${lesson.id}/assignment-recipients`)
+      .body as { card_id: string; eligible: boolean }[];
+    expect(recipients).toContainEqual({
+      card_id: lesson.cardId,
+      name: lesson.participants?.[0]?.name,
+      eligible: true,
+    });
+    await lessonsApi.attendance(lesson, "no_show");
+    expect((await lessonsApi.needsCompletion(from, to)).some((item) => item.id === lesson.id)).toBe(
+      false,
+    );
+  });
   it("BR-019 BR-020 BR-100: детский вход доступен взрослому без роли учителя и сохраняет идентичность", async () => {
     const session = new PreviewSession();
     session.configure({ scenario: "data", roles: ["adult"] });

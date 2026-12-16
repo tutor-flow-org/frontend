@@ -7,43 +7,68 @@ import type { LiveLesson } from "../../scheduling/api/lessons";
 import { lessonPayments } from "../api/lesson-payments";
 import { PaymentEntry } from "./payment-entry";
 
-function PaymentList({ lesson }: { lesson: LiveLesson }) {
-  const query = useSessionQuery(keys.lessonPayments(lesson.id), (signal) =>
-    lessonPayments.forLesson(lesson.id, signal),
+function PaymentList({ lessonId, timezone }: { lessonId: string; timezone: string }) {
+  const balances = useSessionQuery(keys.lessonBalances(lessonId), (signal) =>
+    lessonPayments.lessonBalances(lessonId, signal),
   );
-  if (query.isError) {
+  const payments = useSessionQuery(keys.lessonPayments(lessonId), (signal) =>
+    lessonPayments.forLesson(lessonId, signal),
+  );
+  const failure = balances.error ?? payments.error;
+  if (failure) {
     return (
-      <p role="alert">
-        {describeError(query.error)} <Button onClick={() => void query.refetch()}>Повторить</Button>
-      </p>
+      <div role="alert" className="grid gap-2">
+        <p>{describeError(failure)}</p>
+        <div>
+          <Button
+            onClick={() => {
+              void balances.refetch();
+              void payments.refetch();
+            }}
+          >
+            Повторить
+          </Button>
+        </div>
+      </div>
     );
   }
-  if (!query.data) return <p role="status">Загружаем оплаты…</p>;
+  if (!balances.data || !payments.data) return <p role="status">Загружаем оплаты…</p>;
 
-  const rows = new Map(
-    (lesson.participants ?? []).map((part) => [
-      part.card_id,
-      { name: part.name, amount: undefined as string | undefined },
-    ]),
-  );
-  for (const payment of query.data) {
-    rows.set(payment.card_id, { name: payment.participant_name, amount: payment.received.amount });
-  }
-  return rows.size > 0 ? (
-    <ul className="m-0 grid list-none gap-2 p-0">
-      {[...rows].map(([cardId, row]) => (
-        <PaymentEntry key={cardId} lessonId={lesson.id} cardId={cardId} {...row} />
-      ))}
-    </ul>
-  ) : (
-    <p>У занятия нет участников.</p>
+  return (
+    <>
+      {balances.data.length > 0 ? (
+        <ul className="m-0 grid list-none gap-2 p-0" aria-label="Остаток по участникам">
+          {balances.data.map((balance) => (
+            <PaymentEntry key={balance.card_id} entry={{ balance }} timezone={timezone} compact />
+          ))}
+        </ul>
+      ) : (
+        <p>Начислений по уроку нет.</p>
+      )}
+      {payments.data.length > 0 && (
+        <div className="grid gap-2">
+          <h3 className="font-bold">История поступлений</h3>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {[...payments.data]
+              .sort((a, b) => (b.received_on ?? "").localeCompare(a.received_on ?? ""))
+              .map((payment) => (
+                <PaymentEntry key={payment.id} entry={{ payment }} timezone={timezone} compact />
+              ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 
-export function LessonPayments({ lesson }: { lesson: LiveLesson }) {
+export function LessonPayments({ lesson, timezone }: { lesson: LiveLesson; timezone: string }) {
   return (
-    <CabinetDetails title="Оплаты за урок">
-      <PaymentList lesson={lesson} />
+    <CabinetDetails
+      key={lesson.status}
+      title="Оплаты за урок"
+      initiallyOpen={lesson.status === "completed"}
+    >
+      <PaymentList lessonId={lesson.id} timezone={timezone} />
     </CabinetDetails>
   );
 }

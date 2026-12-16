@@ -34,6 +34,31 @@
       system-ui,
       sans-serif;
   }
+  .pr-test-list,
+  .pr-test-list .pr-task,
+  .pr-test-list .pr-body,
+  .pr-test-list .pr-options {
+    display: block;
+  }
+  .pr-test-list .pr-task {
+    position: relative;
+    margin-bottom: 11pt;
+    padding-left: 11mm;
+  }
+  [data-print-kind="worksheet"] .pr-test-list .pr-task {
+    break-inside: auto;
+  }
+  .pr-test-list .pr-lines,
+  .pr-test-list .pr-options {
+    break-inside: avoid;
+  }
+  .pr-test-list .pr-num {
+    position: absolute;
+    left: 0;
+  }
+  .pr-test-list .pr-body > * + * {
+    margin-top: 5pt;
+  }
 }
 
 .pr-head {

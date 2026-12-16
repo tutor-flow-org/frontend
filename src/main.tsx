@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { legalDocOf } from "./app/legal";
 import { bindRouter, usePathname } from "./app/router";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
-import { routes, teacherRoutes, studentRoutes } from "./config/routes";
+import { parentRoutes, routes, teacherRoutes, studentRoutes } from "./config/routes";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./shared/api/query";
 import "./styles/fonts";
@@ -69,6 +69,7 @@ const paths = [
     ...Object.values(routes),
     ...Object.values(teacherRoutes),
     ...Object.values(studentRoutes),
+    ...Object.values(parentRoutes),
   ]),
 ];
 const router = createBrowserRouter([

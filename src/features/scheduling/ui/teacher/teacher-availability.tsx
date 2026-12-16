@@ -377,7 +377,7 @@ export function TeacherAvailability({ timezone }: { timezone: string }) {
     }
   };
   return (
-    <section className="grid gap-3" aria-label="Свободное время и запись">
+    <section id="teacher-availability" className="grid gap-3" aria-label="Свободное время и запись">
       <h2 className="text-xl font-bold">Свободное время и запись</h2>
       {!data && !error && <p role="status">Загружаем публикации и записи…</p>}
       {error && (

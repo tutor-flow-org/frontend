@@ -3,7 +3,7 @@ import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
 import { CabinetShell } from "../../shared/cabinet/layout/cabinet-shell";
 import { SessionContext } from "../../shared/cabinet/session/session-context";
 import { lazy, Suspense, useEffect } from "react";
-import { routes } from "../../config/routes";
+import { parentRoutes, routes, studentRoutes } from "../../config/routes";
 import { LOGIN_HASH } from "../../features/identity/signup/ui/signup-start";
 import { LearnerFrame, Panel } from "../../features/learner/learner-frame";
 import { learner } from "../../features/learner/learner.ru";
@@ -28,6 +28,11 @@ const InvitePage = lazy(() =>
 );
 const ParentInvitePage = lazy(() =>
   import("../../pages/learner/invite-page").then((m) => ({ default: m.ParentInvitePage })),
+);
+const NotificationInbox = lazy(() =>
+  import("../../features/notifications/notification-inbox").then((m) => ({
+    default: m.NotificationInbox,
+  })),
 );
 
 export function LearnerApp({ pathname, page }: { pathname: string; page: LearnerPage }) {
@@ -83,12 +88,19 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
         </Panel>
       );
     }
+    if (pathname === parentRoutes.notifications || pathname === studentRoutes.notifications)
+      return <NotificationInbox cabinetRole={page === "parent" ? "adult" : "student"} />;
     if (page === "parent")
-      return <MyCardsPage cabinetRole="parent" timezone={state.account.profile.timezone} />;
+      return (
+        <MyCardsPage
+          cabinetRole="parent"
+          timezone={state.account.profile.timezone}
+          scheduleOnly={pathname === parentRoutes.schedule}
+        />
+      );
     return (
       <StudentCabinetPage
         pathname={pathname}
-        role={page}
         displayName={state.account.profile.displayName}
         timezone={state.account.profile.timezone}
       />

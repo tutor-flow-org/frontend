@@ -1,6 +1,8 @@
 import { RichText } from "../rich-text";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Save, BookOpen, Eye } from "lucide-react";
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
+import { workContextHref } from "../works/work-context";
 import {
   interactiveTestsApi,
   type InteractiveTest,
@@ -327,12 +329,22 @@ export function TestEditor({
               preview
                 ? setPreview(null)
                 : void operation(async () =>
-                    setPreview(await interactiveTestsApi.preview(initial.id)),
+                    setPreview(
+                      await interactiveTestsApi.preview(initial.id, saved.content_version),
+                    ),
                   )
             }
           >
             {preview ? "Закрыть просмотр" : "Просмотр ученика"}
           </Button>
+          {saved.ready && !dirty && !busy && (
+            <CabinetLink
+              href={workContextHref({ testId: saved.id, testVersion: saved.content_version })}
+              className="inline-flex items-center rounded-lg border px-3 py-2 text-sm font-bold text-primary"
+            >
+              Назначить тест
+            </CabinetLink>
+          )}
         </div>
       </fieldset>
       {error && (
@@ -347,42 +359,52 @@ export function TestEditor({
       )}
       {preview && (
         <section className="grid gap-3 rounded-xl border p-4" aria-label="Предварительный просмотр">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
-            {saved.ready && (
-              <Suspense fallback={null}>
-                <TestPrint test={preview} />
-              </Suspense>
-            )}
-          </div>
-          {preview.items.map((item, index) => (
-            <div key={item.id} className="grid gap-2 rounded-xl bg-secondary/50 p-3">
-              <p className="m-0 text-sm font-bold">Вопрос {index + 1}</p>
-              <RichText value={item.text} />
-              {item.links.map((link) => (
-                <span key={link} className="break-all text-sm">
-                  {link}
-                </span>
-              ))}
-              {isChoice(item.answer_type) ? (
-                item.options.map((option, i) => (
-                  <label key={i} className="flex gap-2 text-sm">
-                    <input
-                      type={item.answer_type === "single" ? "radio" : "checkbox"}
-                      name={`preview-${item.id}`}
-                    />
-                    {option}
-                  </label>
+          <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
+          <Suspense fallback={<p role="status">Готовим предпросмотр…</p>}>
+            <TestPrint test={saved} preview={preview}>
+              {(images) =>
+                preview.items.map((item, index) => (
+                  <div key={item.id} className="grid gap-2 rounded-xl bg-secondary/50 p-3">
+                    <p className="m-0 text-sm font-bold">Вопрос {index + 1}</p>
+                    <RichText value={item.text} />
+                    {item.links.map((link) => (
+                      <span key={link} className="break-all text-sm">
+                        {link}
+                      </span>
+                    ))}
+                    {item.file_ids.map((id) => {
+                      const url = images?.get(id);
+                      return url ? (
+                        <img
+                          key={id}
+                          src={url}
+                          alt="Иллюстрация к заданию"
+                          className="max-h-96 max-w-full rounded-lg object-contain"
+                        />
+                      ) : null;
+                    })}
+                    {isChoice(item.answer_type) ? (
+                      item.options.map((option, i) => (
+                        <label key={i} className="flex gap-2 text-sm">
+                          <input
+                            type={item.answer_type === "single" ? "radio" : "checkbox"}
+                            name={`preview-${item.id}`}
+                          />
+                          {option}
+                        </label>
+                      ))
+                    ) : (
+                      <textarea
+                        className={inputClass}
+                        aria-label={`Ответ на вопрос ${index + 1}`}
+                        rows={item.answer_type === "short" ? 1 : 3}
+                      />
+                    )}
+                  </div>
                 ))
-              ) : (
-                <textarea
-                  className={inputClass}
-                  aria-label={`Ответ на вопрос ${index + 1}`}
-                  rows={item.answer_type === "short" ? 1 : 3}
-                />
-              )}
-            </div>
-          ))}
+              }
+            </TestPrint>
+          </Suspense>
           <p className="m-0 text-xs text-muted-foreground">
             Просмотр не создаёт попытку и не сохраняет ответы.
           </p>

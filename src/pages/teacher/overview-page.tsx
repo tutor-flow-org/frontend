@@ -1,15 +1,20 @@
 import { Button as KitButton } from "@/shared/ui/kit/button";
 import { useMemo, useState } from "react";
-import { toScheduleLesson } from "../../features/scheduling/api/lessons";
+import {
+  lessonsApi,
+  toScheduleLesson,
+  type LiveLesson,
+} from "../../features/scheduling/api/lessons";
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
-import { overviewRange, liveOverview } from "../../features/overview/model/live-overview";
+import { overviewRange } from "../../features/overview/model/live-overview";
 import { overviewPresentation } from "../../features/overview/model/overview-presentation";
-import { nowIn } from "../../shared/dates/zoned";
+import { useZonedNow } from "../../shared/dates/use-zoned-now";
+import { addDays } from "../../shared/dates/dates";
+import { zonedDayStart } from "../../shared/dates/zoned";
 import { useSession } from "../../shared/cabinet/session/session-context";
 import { StatusPanel } from "../../shared/cabinet/ui/status-panel";
 import { Button } from "../../shared/cabinet/ui/button";
 import { useLiveSchedule } from "../../features/scheduling/ui/teacher/use-live-schedule";
-import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { NewLessonSheet } from "../../features/scheduling/ui/teacher/new-lesson-sheet";
 import { createStudentHref } from "../../features/students/ui/teacher/use-live-students-url";
 import { LessonSheet } from "../../features/scheduling/ui/teacher/lesson-sheet";
@@ -19,19 +24,55 @@ import { OverviewHighlights } from "../../features/overview/ui/overview-highligh
 import { TodayCard } from "../../features/overview/ui/today-card";
 import { AttentionCard } from "../../features/overview/ui/attention-card";
 import { WeekCard } from "../../features/overview/ui/week-card";
+import { useSessionCache, useSessionQuery } from "../../shared/api/query";
+import { keys } from "../../shared/api/query-keys";
+import { describeError } from "../../shared/api/client";
+import { teacherAvailability } from "../../features/scheduling/api/teacher-availability";
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { teacherRoutes } from "../../config/routes";
+import { lessonPayments } from "../../features/finance/api/lesson-payments";
+import { worksApi } from "../../features/assignments/api/works";
+import { whenLabel } from "../../features/scheduling/ui/teacher/lesson-panels";
 import styles from "../../features/overview/ui/overview.module.css";
 
-/** Прежняя композиция кабинета; данные и действия — через рабочие адаптеры. */
+/** Привычная композиция; расписание, отметки и доступность читаются независимо. */
 export function OverviewPage() {
   const { timezone, displayName } = useSession();
-  const { today, now } = nowIn(timezone);
-  const { state, retry, reload, apply } = useLiveSchedule(overviewRange(today), timezone);
+  const cache = useSessionCache();
+  const { today, now } = useZonedNow(timezone);
+  const range = overviewRange(today);
+  const { state, retry, reload, apply } = useLiveSchedule(range, timezone);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newLessonDate, setNewLessonDate] = useState<string | null>(null);
+  const [since, setSince] = useState("");
+  const pendingFrom = since || range.from;
+  const from = zonedDayStart(pendingFrom, timezone);
+  const to = zonedDayStart(addDays(today, 1), timezone);
+  const completion = useSessionQuery(keys.needsCompletion(from, to), (signal) =>
+    lessonsApi.needsCompletion(from, to, signal),
+  );
+  const publications = useSessionQuery(keys.publications, teacherAvailability.list);
+  const bookings = useSessionQuery(keys.bookings, teacherAvailability.bookings);
+  const unpaid = useSessionQuery(keys.unpaidLessonCount, lessonPayments.outstandingCount);
+  const reviews = useSessionQuery(keys.workReviews(true, null), (signal) =>
+    worksApi.reviewQueue(true, null, signal),
+  );
+  const waiting = reviews.data
+    ? reviews.data.next_after
+      ? `${reviews.data.items.length}+`
+      : reviews.data.items.length
+    : null;
   const ready = state.kind === "ready" ? state : null;
   const lessons = useMemo(
-    () => new Map((ready?.lessons ?? []).map((lesson) => [lesson.id, lesson])),
-    [ready?.lessons],
+    () =>
+      new Map(
+        [...(completion.data ?? []), ...(ready?.lessons ?? [])].map((lesson) => [
+          lesson.id,
+          lesson,
+        ]),
+      ),
+    [ready?.lessons, completion.data],
   );
   const cards = useMemo(
     () => new Map((ready?.cards ?? []).map((card) => [card.id, card])),
@@ -43,13 +84,22 @@ export function OverviewPage() {
     [ready?.lessons, timezone],
   );
   const data = overviewPresentation(scheduled, today, now, displayName);
-  const pending = liveOverview(scheduled, today, now).toMark;
+  const pending = completion.data ?? [];
+  const attention = pending.map((lesson) => ({
+    id: lesson.id,
+    kind: "lesson" as const,
+    title: people.personOf(toScheduleLesson(lesson, timezone)).name,
+    note: `${whenLabel(lesson.startsAt, timezone)} · ${lesson.durationMinutes} мин`,
+    actionLabel: "Отметить",
+  }));
   const selected = selectedId ? (lessons.get(selectedId) ?? null) : null;
   const activeCards = ready?.cards.filter((card) => card.status === "active") ?? [];
   const onboarding = cabinet.teacher.overview.live;
+  const activePublications = publications.data?.filter((item) => item.active).length ?? null;
+  const pendingBookings = bookings.data?.filter((item) => item.state === "pending");
   return (
     <>
-      <div className={styles.page}>
+      <div className={`${styles.page} ${styles.dashboard}`}>
         <MainHeading today={today} />
         {state.kind === "loading" ? (
           <StatusPanel tone="loading" title={cabinet.teacher.schedule.live.loading} />
@@ -81,9 +131,21 @@ export function OverviewPage() {
                 }
               />
             ) : null}
-            <OverviewHighlights data={data} waiting={null} freeWindowsCount={null} />
+            <OverviewHighlights
+              data={data}
+              waiting={waiting}
+              publicationCount={activePublications}
+              unpaidCount={unpaid.data?.count ?? null}
+              loading={{
+                reviews: reviews.isPending,
+                publications: publications.isPending,
+                payments: unpaid.isPending,
+              }}
+              illustrated
+            />
             <div className={styles.columns}>
               <TodayCard
+                showIcon
                 lessons={{ today: data.today, tomorrow: data.tomorrow }}
                 today={today}
                 freeWindows={[]}
@@ -94,31 +156,92 @@ export function OverviewPage() {
                 onOpen={setSelectedId}
                 onMark={setSelectedId}
                 onJoin={setSelectedId}
-                personOf={(row) => {
-                  const lesson = scheduled.find((lesson) => lesson.id === row.id)!;
-                  return people.personOf(lesson);
-                }}
+                personOf={(row) =>
+                  people.personOf(toScheduleLesson(lessons.get(row.id)!, timezone))
+                }
               />
               <div className={styles.right}>
-                <AttentionCard
-                  items={data.attention}
-                  onAction={() => setSelectedId(pending[0]?.id ?? null)}
-                />
-                <WeekCard week={data.week} today={today} showCapacity={false} />
+                {completion.isError ? (
+                  <StatusPanel
+                    tone="error"
+                    title="Не удалось загрузить занятия без результата"
+                    action={<Button onClick={() => void completion.refetch()}>Повторить</Button>}
+                  />
+                ) : completion.isPending ? (
+                  <StatusPanel tone="loading" title="Проверяем неотмеченные занятия…" />
+                ) : (
+                  <AttentionCard
+                    showIcon
+                    items={attention}
+                    onAction={(item) => setSelectedId(item.id ?? null)}
+                  />
+                )}
+                <WeekCard week={data.week} today={today} showCapacity={false} showIcon />
               </div>
             </div>
-            <details className="mt-5 rounded-2xl border bg-card p-4">
-              <summary className="cursor-pointer font-bold">Подробнее</summary>
-              <p>
-                Показаны занятия из расписания. Проверка работ, финансовые показатели и
-                опубликованные свободные окна подключаются отдельно.
-              </p>
-              {pending.map((lesson) => (
-                <Button key={lesson.id} onClick={() => setSelectedId(lesson.id)}>
-                  {people.personOf(lesson).name} · {lesson.date} · {lesson.start}
-                </Button>
-              ))}
-            </details>
+            <CabinetDetails title="Подробнее: отметки и запись на занятия">
+              <section className="grid gap-3" aria-label="Занятия без результата">
+                <h2 className="text-lg font-bold">
+                  Без отметки: {completion.data ? pending.length : "—"}
+                </h2>
+                <label className="grid w-fit gap-1 text-sm font-bold">
+                  Показывать с даты
+                  <input
+                    type="date"
+                    className="rounded-xl border bg-card p-2"
+                    value={pendingFrom}
+                    min={addDays(today, -61)}
+                    max={today}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value >= addDays(today, -61) && value <= today) setSince(value);
+                    }}
+                  />
+                </label>
+                <p className="text-sm text-muted-foreground">
+                  Закончившиеся занятия без результата за выбранный период. Проведение не отмечается
+                  автоматически.
+                </p>
+                {pending.map((lesson) => (
+                  <Button
+                    className="h-auto min-h-10 max-w-full whitespace-normal text-left"
+                    key={lesson.id}
+                    onClick={() => setSelectedId(lesson.id)}
+                  >
+                    {people.personOf(toScheduleLesson(lesson, timezone)).name} ·{" "}
+                    {whenLabel(lesson.startsAt, timezone)}
+                  </Button>
+                ))}
+              </section>
+              <section className="grid gap-2" aria-label="Запись на занятия">
+                <h2 className="text-lg font-bold">Запись на занятия</h2>
+                {publications.isError ? (
+                  <p role="alert">
+                    {describeError(publications.error)}{" "}
+                    <Button onClick={() => void publications.refetch()}>
+                      Повторить доступные часы
+                    </Button>
+                  </p>
+                ) : (
+                  <p>Активных публикаций: {activePublications ?? "загружаем…"}</p>
+                )}
+                {bookings.isError ? (
+                  <p role="alert">
+                    {describeError(bookings.error)}{" "}
+                    <Button onClick={() => void bookings.refetch()}>Повторить заявки</Button>
+                  </p>
+                ) : (
+                  <p>Заявок ожидают решения: {pendingBookings?.length ?? "загружаем…"}</p>
+                )}
+                <CabinetLink href={`${teacherRoutes.schedule}#teacher-availability`}>
+                  Настроить часы и разобрать заявки
+                </CabinetLink>
+                <p className="text-sm text-muted-foreground">
+                  Публикации — ваши предложения времени для записи. Это не число свободных слотов:
+                  они зависят от получателя, занятости и правил записи.
+                </p>
+              </section>
+            </CabinetDetails>
           </>
         )}
       </div>
@@ -137,7 +260,13 @@ export function OverviewPage() {
         card={selected ? (cards.get(selected.cardId) ?? null) : null}
         timeZone={timezone}
         onClose={() => setSelectedId(null)}
-        onChanged={(lesson) => apply([lesson])}
+        onChanged={(lesson) => {
+          void cache.set<LiveLesson[]>(keys.needsCompletion(from, to), (old) =>
+            old?.filter((item) => item.id !== lesson.id),
+          );
+          apply([lesson]);
+          if (lesson.startsAt < from || lesson.startsAt >= to) setSelectedId(null);
+        }}
         onConflict={() => void reload()}
       />
     </>

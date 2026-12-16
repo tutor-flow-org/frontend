@@ -314,7 +314,7 @@ export const cabinet = {
       outcome: {
         scheduled: "Запланирован",
         completed: "Проведён",
-        no_show: "Не пришёл",
+        no_show: "Не состоялось",
         cancelled: "Отменён",
       },
       // Рабочая сборка: уроки по API lessons (ADR интерфейса, SCHEDULE-7…).
@@ -345,7 +345,7 @@ export const cabinet = {
           done: {
             cancelled: "Урок отменён",
             completed: "Урок отмечен проведённым",
-            no_show: "Отмечено: не пришёл",
+            no_show: "Отмечено: занятие не состоялось",
             scheduled: "Урок снова запланирован",
           },
         },

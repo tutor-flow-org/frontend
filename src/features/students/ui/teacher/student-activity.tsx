@@ -1,3 +1,4 @@
+import { workContextHref } from "../../../assignments/ui/works/work-context";
 import { useState } from "react";
 import { lessonsApi, type LiveLesson } from "../../../scheduling/api/lessons";
 import { worksApi } from "../../../assignments/api/works";
@@ -119,6 +120,14 @@ export function StudentActivity({
               <p>Выданных заданий пока нет.</p>
             ))}
         </>
+      )}
+      {kind === "tasks" && (
+        <CabinetLink
+          className="mt-3 font-bold text-primary underline"
+          href={workContextHref({ cardId })}
+        >
+          Назначить работу ученику
+        </CabinetLink>
       )}
       <CabinetLink
         className="mt-4 w-fit font-bold text-[var(--color-blue)] underline"

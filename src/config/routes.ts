@@ -23,13 +23,21 @@ export const teacherRoutes = {
   tasksMine: "/teacher/tasks/mine",
   review: "/teacher/review",
   finance: "/teacher/finance",
+  notifications: "/teacher/notifications",
 } as const;
 
 export const studentRoutes = {
   home: "/student",
+  schedule: "/student/schedule",
+  notifications: "/student/notifications",
   tasks: "/student/tasks",
   materials: "/student/materials",
   trainer: "/student/trainer",
   exam: "/student/exam",
   progress: "/student/progress",
+} as const;
+
+export const parentRoutes = {
+  schedule: "/parent/schedule",
+  notifications: "/parent/notifications",
 } as const;

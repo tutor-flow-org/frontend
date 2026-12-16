@@ -45,6 +45,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("lessonsApi, текущий scheduling contract", () => {
+  it("BR-061: загружает серверную очередь без результата с курсором и заданным окном", async () => {
+    responses.push(
+      json({ items: [view], next_after: view.id }),
+      json({ items: [{ ...view, id: "second" }], next_after: null }),
+    );
+    const items = await lessonsApi.needsCompletion("2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z");
+    expect(items.map((item) => item.id)).toEqual([view.id, "second"]);
+    const urls = calls.map((call) => new URL(call.url, "http://test"));
+    expect(urls[0]?.pathname).toBe("/api/v1/lessons/needs-completion");
+    expect(urls[1]?.searchParams.get("after_id")).toBe(view.id);
+    expect(
+      urls.every(
+        (url) =>
+          url.searchParams.get("from") === "2026-11-01T00:00:00Z" &&
+          url.searchParams.get("to") === "2026-12-01T00:00:00Z",
+      ),
+    ).toBe(true);
+  });
   it("BR-037: не выдаёт сохранённую серию за неуспешную команду при отказе загрузки календаря", async () => {
     responses.push(
       json({ csrf_token: "csrf" }),

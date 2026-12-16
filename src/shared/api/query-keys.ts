@@ -7,6 +7,16 @@ export const keys = {
   cardProfiles: (id: string) => ["teacher", "students", id, "profiles"] as const,
   cardParents: (id: string) => ["teacher", "students", id, "parents"] as const,
   cardConnection: (id: string) => ["teacher", "students", id, "connection"] as const,
+  cardResponsibility: (id: string) => ["teacher", "students", id, "responsibility"] as const,
+  cardHours: (id: string, from: string, to: string) =>
+    ["teacher", "schedule", "card-hours", id, from, to] as const,
+  cardMatches: (id: string, from: string, to: string) =>
+    ["teacher", "schedule", "matches", id, from, to] as const,
+  learnerGroups: (role: "student" | "parent", id: string) =>
+    ["learner", role, "groups", id] as const,
+  groupLessons: (id: string, from: string, to: string) =>
+    ["teacher", "schedule", "group", id, from, to] as const,
+  seriesHistory: (id: string) => ["teacher", "schedule", "series-history", id] as const,
   groups: ["teacher", "groups"] as const,
   groupList: ["teacher", "groups", "list"] as const,
   group: (id: string) => ["teacher", "groups", id] as const,
@@ -14,10 +24,17 @@ export const keys = {
   teachingSettings: ["teacher", "teaching-settings"] as const,
   payments: ["teacher", "payments"] as const,
   lessonPayments: (id: string) => ["teacher", "payments", "lesson", id] as const,
+  lessonBalances: (id: string) => ["teacher", "payments", "balance", id] as const,
+  unpaidLessonCount: ["teacher", "payments", "count"] as const,
+  outstandingPayments: (cursor: { starts_at: string; lesson_id: string; card_id: string } | null) =>
+    ["teacher", "payments", "outstanding", cursor] as const,
   monthPayments: (from: string, to: string) => ["teacher", "payments", "month", from, to] as const,
   schedule: ["teacher", "schedule"] as const,
   lessons: (from: string, to: string) => ["teacher", "schedule", "lessons", from, to] as const,
   lesson: (id: string) => ["teacher", "schedule", "lesson", id] as const,
+  needsCompletion: (from: string, to: string) =>
+    ["teacher", "schedule", "needs-completion", from, to] as const,
+  lessonRecipients: (id: string) => ["teacher", "schedule", "recipients", id] as const,
   calendarBlocks: ["teacher", "schedule", "blocks"] as const,
   publications: ["teacher", "schedule", "publications"] as const,
   bookings: ["teacher", "schedule", "bookings"] as const,
@@ -39,13 +56,18 @@ export const keys = {
     ["teacher", "works", "list", filters] as const,
   workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
   work: (id: string) => ["teacher", "works", "detail", id] as const,
+  workReviews: (pending: boolean, afterId: string | null) =>
+    ["teacher", "works", "review", pending, afterId] as const,
   workGroups: ["teacher", "groups", "work-choices"] as const,
   learner: ["learner"] as const,
+  notifications: (role: "teacher" | "student" | "adult") => ["notifications", role] as const,
   childAccounts: ["learner", "parent", "child-accounts"] as const,
   childStatus: (cardId: string) => ["learner", "parent", "child-account", cardId] as const,
   learnerCards: (role: "student" | "parent") => ["learner", role, "cards"] as const,
   learnerCard: (role: "student" | "parent", id: string) => ["learner", role, "cards", id] as const,
   learnerSchedule: (role: "student" | "parent") => ["learner", role, "schedule"] as const,
+  ownLesson: (role: "student" | "parent", cardId: string, lessonId: string) =>
+    ["learner", role, "schedule", "lesson", cardId, lessonId] as const,
   ownLessons: (role: "student" | "parent", ids: string[], from: string, to: string) =>
     ["learner", role, "schedule", "lessons", [...ids].sort(), from, to] as const,
   learnerChanges: (role: "student" | "parent", cardId: string, lessonId: string) =>
@@ -61,6 +83,7 @@ export const keys = {
   learnerWorks: (role: "student" | "parent", ids: string[]) =>
     ["learner", role, "works", "all", [...ids].sort()] as const,
   studentWorks: (cardId: string) => ["learner", "student", "works", cardId] as const,
+  adultWorkResults: (cardId: string) => ["learner", "parent", "works", cardId] as const,
   studentWork: (cardId: string, workId: string) =>
     ["learner", "student", "works", cardId, workId] as const,
 };

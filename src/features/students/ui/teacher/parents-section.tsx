@@ -1,3 +1,5 @@
+import { SchedulingResponsibility } from "./scheduling-responsibility";
+import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { useState } from "react";
 import {
   studentsApi,
@@ -44,7 +46,13 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
     card.hasStudentAccount,
   );
 
-  const load = () => cache.invalidate(keys.cardParents(card.id), keys.learner);
+  const load = () =>
+    cache.invalidate(
+      keys.cardParents(card.id),
+      keys.cardResponsibility(card.id),
+      keys.cardConnection(card.id),
+      keys.learner,
+    );
   const run = async (operation: () => Promise<unknown>, done?: string) => {
     if (busy) return;
     setBusy(true);
@@ -69,6 +77,9 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
 
   return (
     <StudentSection title={parents.connectionsTitle}>
+      <CabinetDetails title="Подробнее: ответственный за расписание">
+        <SchedulingResponsibility card={card} />
+      </CabinetDetails>
       {card.hasStudentAccount && (
         <section
           className="grid gap-3 rounded-xl border bg-secondary/40 p-3.5"

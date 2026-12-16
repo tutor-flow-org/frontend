@@ -57,6 +57,20 @@ export function editBody(
   return Object.keys(body).length ? body : null;
 }
 export const studentsApi = {
+  schedulingResponsibility: (cardId: string, signal?: AbortSignal) =>
+    readResponse(
+      api.GET("/api/v1/students/cards/{card_id}/responsibilities/scheduling", {
+        signal,
+        params: { path: { card_id: cardId } },
+      }),
+    ),
+  assignScheduling: (cardId: string, accountId: string) =>
+    readResponse(
+      api.PUT("/api/v1/students/cards/{card_id}/responsibilities/scheduling", {
+        params: { path: { card_id: cardId } },
+        body: { account_id: accountId },
+      }),
+    ),
   cards: async (signal?: AbortSignal) =>
     (
       await allPages(
@@ -216,6 +230,15 @@ export const studentsApi = {
     );
     return { role, cardId: result.card_id };
   },
+  disconnectMyCard: (role: CabinetRole, cardId: string) =>
+    readResponse(
+      api.DELETE(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/connection"
+          : "/api/v1/me/teachers/{card_id}/connection",
+        { params: { path: { card_id: cardId } } },
+      ),
+    ),
   myCards: async (role: CabinetRole, signal?: AbortSignal): Promise<CabinetCard[]> =>
     (
       await allPages(

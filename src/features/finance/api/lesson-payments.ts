@@ -2,13 +2,36 @@ import { allPages, api, readResponse } from "../../../shared/api/client";
 import type { Schema } from "../../../shared/api/schema";
 
 export type LessonPayment = Schema<"LessonPaymentView">;
+export type LessonReceivable = Schema<"LessonReceivableView">;
+export type ReceivableCursor = Schema<"ReceivableCursor">;
+
+type PaymentPath = { lesson_id: string; card_id: string; payment_id: string };
 
 export const lessonPayments = {
-  list: (from: string, to: string, signal?: AbortSignal) =>
+  outstanding: (after: ReceivableCursor | null, signal?: AbortSignal) =>
+    readResponse(
+      api.GET("/api/v1/lesson-receivables", {
+        signal,
+        params: {
+          query: {
+            limit: 30,
+            after_start: after?.starts_at,
+            after_lesson_id: after?.lesson_id,
+            after_card_id: after?.card_id,
+          },
+        },
+      }),
+    ),
+  outstandingCount: (signal?: AbortSignal) =>
+    readResponse(api.GET("/api/v1/lesson-receivables/count", { signal })),
+  history: (from: string, to: string, signal?: AbortSignal) =>
     allPages(
       (page) =>
         readResponse(
-          api.GET("/api/v1/lesson-payments", { signal, params: { query: { from, to, ...page } } }),
+          api.GET("/api/v1/lesson-payment-history", {
+            signal,
+            params: { query: { from, to, ...page } },
+          }),
         ),
       signal,
     ),
@@ -23,17 +46,24 @@ export const lessonPayments = {
         ),
       signal,
     ),
-  save: (lessonId: string, cardId: string, amount: string) =>
+  lessonBalances: (lessonId: string, signal?: AbortSignal) =>
     readResponse(
-      api.PUT("/api/v1/lessons/{lesson_id}/payments/{card_id}", {
-        params: { path: { lesson_id: lessonId, card_id: cardId } },
-        body: { amount, currency: "RUB" },
+      api.GET("/api/v1/lessons/{lesson_id}/balances", {
+        signal,
+        params: { path: { lesson_id: lessonId } },
       }),
     ),
-  remove: (lessonId: string, cardId: string) =>
+  save: (path: PaymentPath, body: Schema<"PaymentEntryInput">) =>
     readResponse(
-      api.DELETE("/api/v1/lessons/{lesson_id}/payments/{card_id}", {
-        params: { path: { lesson_id: lessonId, card_id: cardId } },
+      api.PUT("/api/v1/lessons/{lesson_id}/payments/{card_id}/entries/{payment_id}", {
+        params: { path },
+        body,
+      }),
+    ),
+  remove: (path: PaymentPath, expectedRevision: number) =>
+    readResponse(
+      api.DELETE("/api/v1/lessons/{lesson_id}/payments/{card_id}/entries/{payment_id}", {
+        params: { path, query: { expected_revision: expectedRevision } },
       }),
     ),
 };

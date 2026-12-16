@@ -8,6 +8,8 @@ export type StudentHomeLesson = {
   start: string;
   subject: string;
   teacher: string;
+  meetingUrl?: string | null;
+  href?: string;
   kind: "russian" | "math";
 };
 

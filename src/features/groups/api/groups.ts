@@ -18,6 +18,30 @@ export function rubPrice(value: string): GroupPrice | null {
 }
 
 export const groupsApi = {
+  lessons: (id: string, from: string, to: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/groups/{group_id}/lessons", {
+            signal,
+            params: { path: { group_id: id }, query: { from, to, ...page } },
+          }),
+        ),
+      signal,
+    ),
+  ownGroups: (role: "student" | "parent", cardId: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET(
+            role === "parent"
+              ? "/api/v1/me/students/{card_id}/groups"
+              : "/api/v1/me/teachers/{card_id}/groups",
+            { signal, params: { path: { card_id: cardId }, query: page } },
+          ),
+        ),
+      signal,
+    ),
   list: (signal?: AbortSignal) =>
     allPages(
       (page) =>

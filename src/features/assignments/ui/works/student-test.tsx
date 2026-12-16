@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, describeError } from "../../../../shared/api/client";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ApiError } from "../../../../shared/api/client";
 import { useSessionCache } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import type { MaterialFile } from "../../api/assignments";
 import {
+  describeWorkError,
   worksApi,
   type QuestionPreview,
   type StudentItem,
@@ -14,6 +15,7 @@ import {
 } from "../../api/works";
 import { inputClass } from "../field-styles";
 import { WorkContent } from "./work-content";
+import { RichText } from "../rich-text";
 
 type Draft = Record<string, TestAnswer | null>;
 
@@ -31,6 +33,7 @@ function AnswerField({
   onChange: (value: TestAnswer | null) => void;
 }) {
   const name = `Ответ на вопрос ${index + 1}`;
+  const fieldId = useId();
   if (question.answer_type === "multiple" || question.answer_type === "single") {
     const checked = Array.isArray(value) ? value : [];
     const multiple = question.answer_type === "multiple";
@@ -41,7 +44,7 @@ function AnswerField({
             <input
               className="mt-1"
               type={multiple ? "checkbox" : "radio"}
-              name={question.id}
+              name={fieldId}
               checked={checked.includes(optionIndex)}
               onChange={(event) =>
                 onChange(
@@ -98,6 +101,7 @@ export function StudentTest({
   const cache = useSessionCache();
   const { card_id, id: workId } = work;
   const { id: itemId, attempt } = item;
+  const result = item.result;
   const timeLimit = item.test?.time_limit_seconds ?? null;
   const target = { card_id, work_id: workId, item_id: itemId };
   const timeLeft =
@@ -127,7 +131,7 @@ export function StudentTest({
 
   const recordError = (reason: unknown) => {
     setVersionConflict(reason instanceof ApiError && reason.code === "work_conflict");
-    setError(describeError(reason));
+    setError(describeWorkError(reason));
   };
 
   const save = useCallback(
@@ -173,6 +177,14 @@ export function StudentTest({
   useEffect(() => {
     if (expired) void reload();
   }, [expired, reload]);
+  useEffect(() => {
+    if (!submitted) return;
+    const refresh = () => {
+      if (!document.hidden) void reload();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [submitted, reload]);
   useEffect(() => {
     if (!canEdit || !attempt || !pending || busy || error || confirm) return;
     const timer = window.setTimeout(() => void save(), 900);
@@ -223,9 +235,29 @@ export function StudentTest({
       {attempt && (
         <div className="grid gap-2">
           {submitted ? (
-            <p role="status">
-              Тест сдан.{pending > 0 && " Ответы, которые не успели сохраниться, не вошли в сдачу."}
-            </p>
+            <>
+              <p role="status">
+                Тест сдан.
+                {pending > 0 && " Ответы, которые не успели сохраниться, не вошли в сдачу."}
+              </p>
+              {result ? (
+                <div className="grid gap-1 rounded-xl bg-secondary/60 p-3">
+                  <b>
+                    Результат: {result.points} из {result.maximum_points}
+                  </b>
+                  {result.comment && (
+                    <p className="whitespace-pre-wrap break-words">{result.comment}</p>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <p>Результат появится после публикации преподавателем.</p>
+                  <Button size="sm" onClick={() => void reload()}>
+                    Обновить результат
+                  </Button>
+                </div>
+              )}
+            </>
           ) : expired ? (
             <div className="flex flex-wrap gap-2 items-center">
               <p>Время вышло. Проверяем состояние сдачи.</p>
@@ -247,6 +279,25 @@ export function StudentTest({
         workId={workId}
         cardId={card_id}
         questionOrder={attempt?.question_order}
+        renderFeedback={
+          result
+            ? (question) => {
+                const key = result.keys[question.id];
+                return (
+                  <div className="grid gap-1 rounded-lg bg-secondary/60 p-2 text-sm">
+                    <p className="font-bold">Баллы: {result.question_points[question.id] ?? 0}</p>
+                    {key && key.correct_indices.length > 0 && (
+                      <p>
+                        Правильный ответ:{" "}
+                        {key.correct_indices.map((index) => question.options[index]).join(", ")}
+                      </p>
+                    )}
+                    {key?.explanation && <RichText value={key.explanation} />}
+                  </div>
+                );
+              }
+            : undefined
+        }
         renderAnswer={
           attempt
             ? (question, index) => {

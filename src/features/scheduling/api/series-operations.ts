@@ -1,5 +1,5 @@
 import type { Schema } from "../../../shared/api/schema";
-import { ApiError, api, readResponse } from "../../../shared/api/client";
+import { ApiError, api, readResponse, allPages } from "../../../shared/api/client";
 
 export type Frequency = Schema<"Frequency">;
 export type WeeklySlot = Schema<"WeeklySlotInput">;
@@ -46,6 +46,24 @@ export type SeriesCommand =
   | { kind: "pause"; input: PauseInput };
 
 export const seriesOperationsApi = {
+  history: (id: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/lesson-series/{series_id}/history", {
+            signal,
+            params: { path: { series_id: id }, query: page },
+          }),
+        ),
+      signal,
+    ),
+  prepare: (id: string, startsAt: string, endsAt: string) =>
+    readResponse(
+      api.POST("/api/v1/lesson-series/{series_id}/prepare", {
+        params: { path: { series_id: id } },
+        body: { starts_at: startsAt, ends_at: endsAt },
+      }),
+    ),
   get: (id: string, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/lesson-series/{series_id}", { params: { path: { series_id: id } }, signal }),
