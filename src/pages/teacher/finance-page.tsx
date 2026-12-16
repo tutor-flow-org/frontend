@@ -1,3 +1,6 @@
+import { CalendarDays, ReceiptText, Wallet } from "lucide-react";
+import { StatusPanel } from "../../shared/cabinet/ui/status-panel";
+import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { useState } from "react";
 import { teacherRoutes } from "../../config/routes";
 import { useSession } from "../../shared/cabinet/session/session-context";
@@ -38,27 +41,50 @@ export function FinancePage() {
 
   return (
     <section className={styles.page}>
-      <header className={styles.heading}>
-        <h1>Финансы</h1>
-        <CabinetLink href={teacherRoutes.schedule}>Перейти к урокам</CabinetLink>
-      </header>
-      <section id="outstanding" aria-labelledby="outstanding-title" className="grid gap-3">
-        <h2 id="outstanding-title" className="text-xl font-bold">
+      <PageHead
+        title="Финансы"
+        actions={
+          <CabinetLink
+            className="inline-flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-bold text-primary no-underline hover:bg-accent"
+            href={teacherRoutes.schedule}
+          >
+            <CalendarDays size={18} aria-hidden="true" />К расписанию
+          </CabinetLink>
+        }
+      />
+      <section
+        id="outstanding"
+        aria-labelledby="outstanding-title"
+        className="grid min-w-0 gap-4 rounded-3xl border bg-card p-4 sm:p-6"
+      >
+        <h2 id="outstanding-title" className="m-0 text-xl font-extrabold">
           Ожидают оплаты
         </h2>
         {outstanding.isError ? (
-          <div role="alert">
-            <p>{describeError(outstanding.error)}</p>
-            <Button onClick={() => void outstanding.refetch()}>Повторить загрузку остатков</Button>
-          </div>
+          <StatusPanel
+            tone="error"
+            title="Не удалось загрузить остатки"
+            text={describeError(outstanding.error)}
+            action={
+              <Button loading={outstanding.isFetching} onClick={() => void outstanding.refetch()}>
+                Повторить загрузку остатков
+              </Button>
+            }
+          />
         ) : !outstanding.data ? (
-          <p role="status">Загружаем остатки…</p>
+          <StatusPanel tone="loading" title="Загружаем остатки…" />
         ) : outstanding.data.items.length === 0 ? (
-          <p>
-            {pages.length
-              ? "На этой странице больше нет занятий."
-              : "Занятий с остатком к оплате нет."}
-          </p>
+          <StatusPanel
+            icon={<Wallet />}
+            title={
+              pages.length ? "На этой странице больше нет занятий" : "Нет неоплаченных занятий"
+            }
+            text={
+              pages.length
+                ? "Вернитесь на предыдущую страницу."
+                : "Когда вы отметите платное занятие как проведённое, здесь можно будет записать оплату."
+            }
+          />
         ) : (
           <ul className="m-0 grid list-none gap-2 p-0">
             {outstanding.data.items.map((balance) => (
@@ -85,30 +111,47 @@ export function FinancePage() {
           </div>
         )}
       </section>
-      <section aria-labelledby="payment-history-title" className="grid gap-3">
-        <h2 id="payment-history-title" className="text-xl font-bold">
-          История поступлений
-        </h2>
-        <label className="grid w-fit gap-1 text-sm font-bold" htmlFor="payments-month">
-          Месяц поступлений
-          <Input
-            id="payments-month"
-            type="month"
-            value={month}
-            onChange={(event) => {
-              if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) setMonth(event.target.value);
-            }}
-          />
-        </label>
+      <section
+        aria-labelledby="payment-history-title"
+        className="grid min-w-0 gap-4 rounded-3xl border bg-card p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="payment-history-title" className="m-0 text-xl font-extrabold">
+            История поступлений
+          </h2>
+          <label className="grid w-fit gap-1 text-sm font-bold" htmlFor="payments-month">
+            Месяц поступлений
+            <Input
+              id="payments-month"
+              className="min-h-11 border-muted-foreground"
+              type="month"
+              value={month}
+              onChange={(event) => {
+                if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value))
+                  setMonth(event.target.value);
+              }}
+            />
+          </label>
+        </div>
         {history.isError ? (
-          <div role="alert">
-            <p>{describeError(history.error)}</p>
-            <Button onClick={() => void history.refetch()}>Повторить загрузку истории</Button>
-          </div>
+          <StatusPanel
+            tone="error"
+            title="Не удалось загрузить историю"
+            text={describeError(history.error)}
+            action={
+              <Button loading={history.isFetching} onClick={() => void history.refetch()}>
+                Повторить загрузку истории
+              </Button>
+            }
+          />
         ) : !rows ? (
-          <p role="status">Загружаем поступления…</p>
+          <StatusPanel tone="loading" title="Загружаем поступления…" />
         ) : rows.length === 0 ? (
-          <p>Поступлений за выбранный месяц пока нет.</p>
+          <StatusPanel
+            icon={<ReceiptText />}
+            title="За выбранный месяц поступлений нет"
+            text="Выберите другой месяц, чтобы посмотреть предыдущие оплаты."
+          />
         ) : (
           <ul className="m-0 grid list-none gap-2 p-0">
             {rows.map((payment) => (
