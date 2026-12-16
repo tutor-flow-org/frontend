@@ -98,10 +98,11 @@ export const interactiveTestsApi = {
         params: { path: { question_id: id } },
       }),
     ),
-  downloadFile: (testId: string, fileId: string) =>
+  downloadFile: (testId: string, fileId: string, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/assignment-tests/{test_id}/files/{file_id}", {
         params: { path: { test_id: testId, file_id: fileId } },
+        signal,
         parseAs: "blob",
         headers: { Accept: "application/octet-stream, application/problem+json" },
       }),

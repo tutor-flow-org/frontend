@@ -1,5 +1,5 @@
 import { RichText } from "../rich-text";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Save, BookOpen, Eye } from "lucide-react";
 import {
   interactiveTestsApi,
@@ -24,6 +24,10 @@ import {
   questionSpec,
   toInput,
 } from "./model";
+
+const TestPrint = lazy(() =>
+  import("./test-print").then((module) => ({ default: module.TestPrint })),
+);
 
 export function TestEditor({
   initial,
@@ -343,7 +347,14 @@ export function TestEditor({
       )}
       {preview && (
         <section className="grid gap-3 rounded-xl border p-4" aria-label="Предварительный просмотр">
-          <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
+            {saved.ready && (
+              <Suspense fallback={null}>
+                <TestPrint test={preview} />
+              </Suspense>
+            )}
+          </div>
           {preview.items.map((item, index) => (
             <div key={item.id} className="grid gap-2 rounded-xl bg-secondary/50 p-3">
               <p className="m-0 text-sm font-bold">Вопрос {index + 1}</p>

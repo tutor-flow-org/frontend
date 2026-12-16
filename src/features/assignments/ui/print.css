@@ -19,11 +19,11 @@
       color: #6b7280;
     }
   }
-  html,
-  body {
+  html:has(.print-root),
+  body:has(> .print-root) {
     background: #fff !important;
   }
-  body > *:not(.print-root) {
+  body:has(> .print-root) > *:not(.print-root) {
     display: none !important;
   }
   .print-root {
@@ -207,4 +207,11 @@
   font-size: 8.5pt;
   color: #6b7280;
   font-weight: 600;
+}
+
+.pr-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100mm;
+  object-fit: contain;
 }
