@@ -1,3 +1,4 @@
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { useState } from "react";
 import type { LiveLesson } from "../../api/lessons";
 import { teacherAvailability } from "../../api/teacher-availability";
@@ -56,7 +57,8 @@ export function LessonTimeOptions({
     <section className="grid gap-3" aria-label="Варианты переноса">
       <h4 className="font-bold">Предложить варианты переноса</h4>
       <p className="text-sm text-muted-foreground">
-        Участник выберет один вариант. До выбора время не резервируется. Часовой пояс: {timezone}.
+        Участник выберет один вариант. До выбора время не резервируется. Часовой пояс:{" "}
+        {timezoneLabel(timezone)}.
       </p>
       {values.map((value, index) => (
         <label key={index} className="grid gap-1 text-sm font-bold">

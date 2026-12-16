@@ -1,5 +1,8 @@
+import { FormError } from "@/shared/cabinet/ui/form-error";
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { addDays } from "../../../../shared/dates/dates";
-import { useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { useLessonFocus } from "../lesson-details";
 import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { LessonParticipant, LessonProfileSelect } from "./lesson-participant";
 import { RecurrenceFields } from "./recurrence-fields";
@@ -74,16 +77,24 @@ function Field({
   label: string;
   hint?: string;
   error?: string;
-  children: ReactNode;
+  children:
+    ReactNode | ((props: { "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode);
 }) {
+  const messageId = useId();
   return (
     <label className={styles.field}>
       <span className={styles.label}>
         {label}
         {hint && <span className={styles.hint}>{hint}</span>}
       </span>
-      {children}
-      {error && <span className="text-sm font-semibold text-[var(--color-error)]">{error}</span>}
+      {typeof children === "function"
+        ? children({ "aria-invalid": !!error, "aria-describedby": error ? messageId : undefined })
+        : children}
+      {error && (
+        <span id={messageId} className={styles.error}>
+          {error}
+        </span>
+      )}
     </label>
   );
 }
@@ -175,6 +186,7 @@ function Form({
   const failedProfiles = profileQueries.filter((query) => query.isError);
   const lookupFailure = settings.error ?? groupQuery.error ?? failedProfiles[0]?.error;
   const lookupError = lookupFailure ? describeError(lookupFailure) : "";
+  const form = useRef<HTMLFormElement>(null);
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<{ key: string; payload: string } | null>(null);
@@ -196,6 +208,7 @@ function Form({
   const extraByCard = new Map(extraParticipants.map((part) => [part.cardId, part]));
   const pricing = [primary, ...extraParticipants.map((participant) => participant.pricing)];
   const profilesLoading = !!cardId && profileQueries.some((query) => query.isPending);
+  const pricePending = primary.needsProfileChoice || profilesLoading || profileQuery.isError;
   const priceValid =
     !!groupId ||
     (!!cardId &&
@@ -222,7 +235,13 @@ function Form({
 
   const submit = async () => {
     setTried(true);
-    if (errors.length > 0 || busy || !priceValid || createdSeries) return;
+    if (busy || createdSeries || profilesLoading) return;
+    if (errors.length > 0 || !priceValid) {
+      requestAnimationFrame(() => {
+        form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus();
+      });
+      return;
+    }
     let startsAt: string;
     let rule: ReturnType<typeof recurrenceInput> | undefined;
     try {
@@ -304,7 +323,7 @@ function Form({
         onCreated([created]);
       }
     } catch (error) {
-      setFailure(describeError(error));
+      setFailure(`${describeError(error)} Данные остались в форме. Можно повторить отправку.`);
     } finally {
       onBusyChange(false);
     }
@@ -313,6 +332,7 @@ function Form({
 
   return (
     <form
+      ref={form}
       className={styles.form}
       noValidate
       onSubmit={(event) => {
@@ -354,29 +374,27 @@ function Form({
               </p>
             ) : (
               <Field label={text.student} error={errorOf("student")}>
-                <Select
-                  value={draft.cardId ?? ""}
-                  onValueChange={(cardId) => {
-                    setProfileId(null);
-                    setPrice("");
-                    update({ cardId });
-                  }}
-                >
-                  <SelectTrigger
-                    aria-label={text.student}
-                    aria-invalid={Boolean(errorOf("student"))}
-                    className="w-full"
+                {(accessibility) => (
+                  <Select
+                    value={draft.cardId ?? ""}
+                    onValueChange={(cardId) => {
+                      setProfileId(null);
+                      setPrice("");
+                      update({ cardId });
+                    }}
                   >
-                    <SelectValue placeholder={text.chooseStudent} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {linked.map((card) => (
-                      <SelectItem key={card.id} value={card.id}>
-                        {card.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger {...accessibility} aria-label={text.student} className="w-full">
+                      <SelectValue placeholder={text.chooseStudent} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {linked.map((card) => (
+                        <SelectItem key={card.id} value={card.id}>
+                          {card.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </Field>
             ))}
           {!groupId && profiles.length > 0 && (
@@ -384,38 +402,62 @@ function Form({
               label="Учебный профиль"
               error={tried && primary.needsProfileChoice ? "Выберите профиль ученика" : undefined}
             >
-              <LessonProfileSelect
-                profiles={profiles}
-                profileId={primary.profile?.id ?? (profileId === "" ? "" : null)}
-                onChange={setProfileId}
-              />
+              {(accessibility) => (
+                <LessonProfileSelect
+                  {...accessibility}
+                  profiles={profiles}
+                  profileId={primary.profile?.id ?? (profileId === "" ? "" : null)}
+                  onChange={setProfileId}
+                />
+              )}
             </Field>
           )}
           {!groupId && (
             <Field
               label="Стоимость урока, ₽"
               hint={
-                primary.needsProfileChoice || profilesLoading
+                pricePending
                   ? undefined
                   : primary.inherited !== null
                     ? `По умолчанию ${primary.inherited} ₽`
                     : "Укажите стоимость, 0 — бесплатный урок"
               }
               error={
-                tried && !primary.needsProfileChoice && !profilesLoading && primary.amount === null
+                tried && !!cardId && !pricePending && primary.amount === null
                   ? "Укажите сумму в рублях"
                   : undefined
               }
             >
-              <Input
-                inputMode="decimal"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-                placeholder={
-                  primary.needsProfileChoice || profilesLoading ? "" : (primary.inherited ?? "0.00")
-                }
-              />
+              {(accessibility) => (
+                <Input
+                  {...accessibility}
+                  inputMode="decimal"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  placeholder={pricePending ? "" : (primary.inherited ?? "0.00")}
+                />
+              )}
             </Field>
+          )}
+          {lookupError && (
+            <div role="alert" tabIndex={-1} className={styles.error}>
+              <p>
+                {failedProfiles.length
+                  ? "Не удалось загрузить учебные профили."
+                  : "Не удалось загрузить настройки занятия."}{" "}
+                {lookupError}
+              </p>
+              <Button
+                type="button"
+                onClick={() => {
+                  for (const query of [settings, groupQuery, ...failedProfiles]) {
+                    if (query.isError) void query.refetch();
+                  }
+                }}
+              >
+                Повторить загрузку
+              </Button>
+            </div>
           )}
           {profilesLoading && (
             <p role="status" className="text-sm">
@@ -468,7 +510,7 @@ function Form({
                 extraParticipants.some(
                   ({ pricing }) => pricing.needsProfileChoice || pricing.amount === null,
                 ) && (
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" tabIndex={-1} className={styles.error}>
                     Проверьте профиль и стоимость для каждого участника.
                   </p>
                 )}
@@ -479,44 +521,51 @@ function Form({
           <div className={styles.dateTime}>
             <Field
               label={text.date}
-              error={errorOf("date") ?? errorOf("past") ?? errorOf("future")}
+              error={!draft.date ? errorOf("date") : (errorOf("past") ?? errorOf("future"))}
             >
-              <Input
-                type="date"
-                value={draft.date}
-                min={draft.recorded ? undefined : today}
-                max={draft.recorded ? today : undefined}
-                aria-invalid={Boolean(errorOf("past") ?? errorOf("future"))}
-                onChange={(event) => update({ date: event.target.value })}
-              />
+              {(accessibility) => (
+                <Input
+                  {...accessibility}
+                  type="date"
+                  value={draft.date}
+                  min={draft.recorded ? undefined : today}
+                  max={draft.recorded ? today : undefined}
+                  onChange={(event) => update({ date: event.target.value })}
+                />
+              )}
             </Field>
-            <Field label={text.time}>
-              <Input
-                type="time"
-                step={TIME_STEP_MIN * 60}
-                value={draft.start}
-                onChange={(event) => update({ start: event.target.value })}
-              />
+            <Field label={text.time} error={!draft.start ? errorOf("date") : undefined}>
+              {(accessibility) => (
+                <Input
+                  {...accessibility}
+                  type="time"
+                  step={TIME_STEP_MIN * 60}
+                  value={draft.start}
+                  onChange={(event) => update({ start: event.target.value })}
+                />
+              )}
             </Field>
           </div>
 
           <Field label={text.duration} error={errorOf("duration")}>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={MIN_LIVE_DURATION}
-              max={MAX_LIVE_DURATION}
-              step={1}
-              value={draft.durationMin || ""}
-              aria-invalid={Boolean(errorOf("duration"))}
-              onChange={(event) => {
-                setDurationTouched(true);
-                update({ durationMin: Number(event.target.value) });
-              }}
-            />
+            {(accessibility) => (
+              <Input
+                {...accessibility}
+                type="number"
+                inputMode="numeric"
+                min={MIN_LIVE_DURATION}
+                max={MAX_LIVE_DURATION}
+                step={1}
+                value={draft.durationMin || ""}
+                onChange={(event) => {
+                  setDurationTouched(true);
+                  update({ durationMin: Number(event.target.value) });
+                }}
+              />
+            )}
           </Field>
           <CabinetDetails title="Подробнее: часовой пояс и перевод часов">
-            <p className="m-0 text-sm">Часовой пояс планирования: {timeZone}</p>
+            <p className="m-0 text-sm">Часовой пояс планирования: {timezoneLabel(timeZone)}</p>
             <label className="grid gap-1 text-sm font-bold">
               Если время повторяется при переводе часов
               <select
@@ -553,15 +602,17 @@ function Form({
                   hint={text.countHint(MAX_SERIES_COUNT)}
                   error={errorOf("count")}
                 >
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_SERIES_COUNT}
-                    max={MAX_SERIES_COUNT}
-                    value={draft.count || ""}
-                    aria-invalid={Boolean(errorOf("count"))}
-                    onChange={(event) => update({ count: Number(event.target.value) })}
-                  />
+                  {(accessibility) => (
+                    <Input
+                      {...accessibility}
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_SERIES_COUNT}
+                      max={MAX_SERIES_COUNT}
+                      value={draft.count || ""}
+                      onChange={(event) => update({ count: Number(event.target.value) })}
+                    />
+                  )}
                 </Field>
               )}
               <RecurrenceFields
@@ -596,24 +647,7 @@ function Form({
             />
           </Field>
         </Block>
-        {lookupError && (
-          <p role="alert" className="text-sm text-destructive">
-            Не удалось загрузить часть настроек: {lookupError}
-          </p>
-        )}
-        {failedProfiles.length > 0 && (
-          <Button
-            type="button"
-            onClick={() => failedProfiles.forEach((query) => void query.refetch())}
-          >
-            Повторить загрузку профилей
-          </Button>
-        )}
-        {failure && (
-          <p className="m-0 text-sm font-semibold text-destructive" role="alert">
-            {failure}
-          </p>
-        )}
+        {failure && <FormError>{failure}</FormError>}
       </fieldset>
 
       <DialogFooter className={styles.footer}>
@@ -647,7 +681,12 @@ function Form({
             <Button
               type="submit"
               variant="primary"
-              disabled={busy || profilesLoading || (!groupId && linked.length === 0)}
+              loading={busy}
+              disabled={
+                profilesLoading ||
+                failedProfiles.some((query) => !query.data) ||
+                (!groupId && linked.length === 0)
+              }
             >
               {draft.repeat
                 ? recurrence.end === "count"
@@ -665,10 +704,12 @@ function Form({
 /** Новый урок или серия: прежнее оформление кабинета и действующий HTTP-сценарий. */
 export function NewLessonSheet(props: Props) {
   const { seed, onClose } = props;
+  const focus = useLessonFocus();
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={seed !== null} onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
+        {...focus}
         className={`${styles.panel} flex flex-col gap-0 overflow-hidden p-0 sm:max-w-none`}
         onEscapeKeyDown={(event) => busy && event.preventDefault()}
         onInteractOutside={(event) => busy && event.preventDefault()}

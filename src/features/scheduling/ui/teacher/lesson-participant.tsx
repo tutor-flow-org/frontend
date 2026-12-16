@@ -6,13 +6,17 @@ export function LessonProfileSelect({
   profiles,
   profileId,
   onChange,
+  ...accessibility
 }: {
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   profiles: LearningProfile[];
   profileId: string | null;
   onChange: (id: string) => void;
 }) {
   return (
     <select
+      {...accessibility}
       className="w-full rounded-xl border bg-card p-2 text-sm"
       value={profileId === "" ? "none" : (profileId ?? "")}
       onChange={(event) => onChange(event.target.value === "none" ? "" : event.target.value)}
