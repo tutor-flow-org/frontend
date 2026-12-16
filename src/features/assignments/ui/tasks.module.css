@@ -401,6 +401,12 @@
   }
 }
 
+@media (max-width: 360px) {
+  .tabs [data-slot="tabs-trigger"] {
+    padding-inline: 5px;
+    font-size: var(--fs-xs);
+  }
+}
 @media (max-width: 430px) {
   .params {
     grid-template-columns: minmax(0, 1fr);

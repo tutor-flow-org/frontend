@@ -1,3 +1,4 @@
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { lazy, Suspense, useState } from "react";
 import { worksApi, type WorkDetail, type TeacherWork } from "../../api/works";
 import { teacherRoutes } from "../../../../config/routes";
@@ -88,7 +89,7 @@ export function WorkDetailPanel({
       </p>
       <p>
         Открытие: {localTime(detail.opens_at, zone)} · Срок:{" "}
-        {localTime(detail.due_at, zone) || "без срока"} ({zone})
+        {localTime(detail.due_at, zone) || "без срока"} ({timezoneLabel(zone)})
       </p>
       {detail.items.map((item) => (
         <div className="grid gap-2 rounded-xl border p-3" key={item.id}>
@@ -117,7 +118,7 @@ export function WorkDetailPanel({
         </div>
       ))}
       {eligible.length > 0 && (
-        <fieldset disabled={busy} className="grid gap-3">
+        <fieldset disabled={busy} className="m-0 grid min-w-0 gap-3 border-0 p-0">
           <legend className="font-bold">Изменения для получателей этой работы</legend>
           {eligible.map((item) => (
             <label key={item.id} className="flex gap-2">

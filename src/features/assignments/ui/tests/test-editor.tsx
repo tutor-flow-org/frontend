@@ -1,3 +1,4 @@
+import { FormError } from "@/shared/cabinet/ui/form-error";
 import { RichText } from "../rich-text";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Save, BookOpen, Eye } from "lucide-react";
@@ -14,7 +15,7 @@ import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { QuestionEditor } from "./question-editor";
-import { inputClass, labelClass } from "../field-styles";
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 import {
   answerLabels,
   blankQuestion,
@@ -138,7 +139,7 @@ export function TestEditor({
 
   return (
     <section
-      className="grid gap-4 rounded-3xl border bg-card p-5 shadow-sm"
+      className="grid min-w-0 gap-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5"
       aria-label="Редактор теста"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -147,7 +148,7 @@ export function TestEditor({
           {busy
             ? "Сохраняем / загружаем…"
             : dirty
-              ? "Есть несохранённые изменения"
+              ? "Сохраните изменения для предпросмотра"
               : saved.ready
                 ? "Готов"
                 : "Черновик"}
@@ -163,7 +164,7 @@ export function TestEditor({
           Закрыть
         </Button>
       </div>
-      <fieldset disabled={busy} className="grid gap-4">
+      <fieldset disabled={busy} className="m-0 grid min-w-0 gap-4 border-0 p-0">
         <label className={labelClass}>
           Название
           <input
@@ -347,11 +348,7 @@ export function TestEditor({
           )}
         </div>
       </fieldset>
-      {error && (
-        <p role="alert" className="m-0 text-sm font-bold text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       {notice && (
         <p role="status" className="m-0 text-sm text-muted-foreground">
           {notice}

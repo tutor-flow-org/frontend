@@ -1,7 +1,8 @@
+import { FormError } from "@/shared/cabinet/ui/form-error";
 import { RichText } from "../../features/assignments/ui/rich-text";
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CollectionRow } from "../../features/assignments/ui/collection-row";
-import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 import { TasksFrame } from "../../features/assignments/ui/tasks-frame";
 import {
   BookOpen,
@@ -115,7 +116,7 @@ function MaterialEditor({
       className="grid gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm"
       aria-label={current ? "Изменить учебный материал" : "Новый учебный материал"}
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-xl font-extrabold">
           {current ? "Редактировать материал" : "Новый материал"}
         </h2>
@@ -125,7 +126,7 @@ function MaterialEditor({
       </div>
       <fieldset disabled={busy} className="m-0 grid min-w-0 gap-4 border-0 p-0">
         <p className="m-0 text-sm text-muted-foreground">
-          Достаточно условия задания или ссылки. Название и классификация необязательны.
+          Добавьте условие, ссылку или файл. Название и классификация необязательны.
         </p>
         <label className={labelClass}>
           Название <span className="font-normal text-muted-foreground">(необязательно)</span>
@@ -262,14 +263,15 @@ function MaterialEditor({
             ))}
           </fieldset>
         )}
-        {error && (
-          <p role="alert" className="m-0 text-sm font-bold text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <FormError>{error}</FormError>}
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" type="submit" disabled={busy || !hasContent}>
-            {busy ? "Сохраняем…" : "Сохранить материал"}
+          {!hasContent && (
+            <span className="w-full text-sm text-muted-foreground">
+              Для сохранения добавьте условие, ссылку или файл.
+            </span>
+          )}
+          <Button variant="primary" type="submit" loading={busy} disabled={!hasContent}>
+            Сохранить материал
           </Button>
           <Button type="button" onClick={onCancel} disabled={busy}>
             Отмена

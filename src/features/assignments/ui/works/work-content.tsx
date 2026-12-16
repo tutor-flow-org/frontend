@@ -11,7 +11,7 @@ import { testImageTypes } from "../../api/attachment-blob";
 
 function SafeLinks({ links }: { links: string[] }) {
   return (
-    <ul className="grid gap-1">
+    <ul className="m-0 grid list-none gap-1 p-0">
       {links
         .filter((link) => /^https?:\/\//i.test(link))
         .map((link) => (
@@ -98,7 +98,7 @@ export function WorkContent({
       })
     : questions;
   return (
-    <div className="grid gap-2 break-words">
+    <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
       <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
       {!cardId && showCopy && (
         <div>
@@ -117,7 +117,7 @@ export function WorkContent({
       {item.test && (
         <>
           {submission && <p className="text-sm font-bold">Тест сдан</p>}
-          <ol className="grid gap-3">
+          <ol className="m-0 grid list-none gap-3 p-0">
             {ordered.map((question, index) => {
               const answer = submission?.answers[question.id];
               const score = submission?.automatic_points[question.id];
