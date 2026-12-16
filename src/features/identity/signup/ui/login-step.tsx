@@ -61,11 +61,14 @@ export function LoginStep(model: SignupWizardModel) {
           {text.submit}
         </Button>
       </form>
-      {env.demo && (
-        <button type="button" className={styles.textButton} onClick={wizard.startReset}>
-          {text.forgot}
-        </button>
-      )}
+      <button
+        type="button"
+        className={styles.textButton}
+        disabled={state.busy}
+        onClick={wizard.startReset}
+      >
+        {text.forgot}
+      </button>
     </>
   );
 }

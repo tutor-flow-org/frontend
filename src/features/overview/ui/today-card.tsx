@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, CircleMinus } from "lucide-react";
 import { useState } from "react";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import type { Person } from "../../../shared/cabinet/model/types";
@@ -42,7 +42,11 @@ function LessonLine({ lesson, mark, onOpen, onMark, personOf }: LineProps) {
         <Avatar initials={student.initials} color={student.color} />
         <span className={styles.person}>
           <b>{student.name}</b>
-          <small>{lesson.goal}</small>
+          <small>
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
         </span>
       </button>
       {mark === "toMark" && (
@@ -52,6 +56,12 @@ function LessonLine({ lesson, mark, onOpen, onMark, personOf }: LineProps) {
       )}
       {mark === "marked" && (
         <Check size={16} className="flex-none text-muted-foreground" aria-label={text.doneLabel} />
+      )}
+      {mark === "notHeld" && (
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          <CircleMinus size={16} aria-hidden="true" />
+          Не состоялось
+        </span>
       )}
     </li>
   );
@@ -83,12 +93,16 @@ function NextLesson({
         <Avatar initials={student.initials} color={student.color} />
         <span className={styles.person}>
           <b>{student.name}</b>
-          <small>{lesson.goal}</small>
+          <small>
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
         </span>
       </button>
       <div className={styles.nextActions}>
         <span className={styles.countdown}>{formatCountdown(lesson.minutes)}</span>
-        <Button variant="lime" onClick={onJoin}>
+        <Button variant="lime" className={styles.detailsButton} onClick={onJoin}>
           {joinLabel ?? text.join}
           <ArrowRight size={16} aria-hidden="true" />
         </Button>
@@ -130,6 +144,7 @@ type Props = {
   personOf: PersonOf;
   markedIds?: string[];
   joinLabel?: string;
+  showIcon?: boolean;
   onMark?: (id: string) => void;
   onJoin?: (id: string) => void;
 };
@@ -144,10 +159,13 @@ export function TodayCard({
   onJoin,
   markedIds = [],
   joinLabel,
+  showIcon = false,
 }: Props) {
   const { notify, notifySoon } = useNotifier();
   const [marked, setMarked] = useState<string[]>([]);
-  const nextIndex = lessons.today.findIndex((lesson) => !lesson.past);
+  const nextIndex = lessons.today.findIndex(
+    (lesson) => !lesson.past && (!lesson.outcome || lesson.outcome === "scheduled"),
+  );
 
   const markDone = (id: string) => {
     if (onMark) {
@@ -170,7 +188,7 @@ export function TodayCard({
   );
 
   return (
-    <OverviewSection title={text.title}>
+    <OverviewSection title={text.title} icon={showIcon ? "upcoming-lessons" : undefined}>
       <h3 className={styles.day}>{cabinet.teacher.overview.mainDate(formatDayMonth(today))}</h3>
       {lessons.today.length === 0 ? (
         <EmptyToday windows={freeWindows} today={today} />

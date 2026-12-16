@@ -1,4 +1,4 @@
-import { routes, teacherRoutes, studentRoutes } from "../config/routes";
+import { parentRoutes, routes, teacherRoutes, studentRoutes } from "../config/routes";
 
 const cabinetPaths = new Set<string>([
   ...Object.values(teacherRoutes),
@@ -14,6 +14,11 @@ export function learnerPageOf(pathname: string): LearnerPage | null {
   if (pathname === routes.parentInvite) return "parentInvite";
   if (pathname === routes.studentCabinet || pathname.startsWith(`${routes.studentCabinet}/`))
     return "student";
-  if (pathname === routes.parentCabinet) return "parent";
+  if (
+    pathname === routes.parentCabinet ||
+    pathname === parentRoutes.schedule ||
+    pathname === parentRoutes.notifications
+  )
+    return "parent";
   return null;
 }

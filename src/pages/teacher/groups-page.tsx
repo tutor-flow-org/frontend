@@ -1,11 +1,12 @@
+import { rubPrice } from "../../shared/money/rubles";
+import { GroupLessons } from "../../features/groups/ui/group-lessons";
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+import { useSession } from "../../shared/cabinet/session/session-context";
+import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { workContextHref } from "../../features/assignments/ui/works/work-context";
 import { Archive, ArchiveRestore, Plus, Trash2, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import {
-  groupsApi,
-  rubPrice,
-  type Group,
-  type GroupMember,
-} from "../../features/groups/api/groups";
+import { groupsApi, type Group, type GroupMember } from "../../features/groups/api/groups";
 import { studentsApi, type TeacherCard } from "../../features/students/api/students";
 import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
@@ -87,6 +88,7 @@ function GroupEditor({
   onClose: () => void;
 }) {
   const cache = useSessionCache();
+  const { timezone } = useSession();
   const groupQuery = useSessionQuery(keys.group(initial.id), (signal) =>
     groupsApi.get(initial.id, signal),
   );
@@ -140,6 +142,17 @@ function GroupEditor({
   };
   return (
     <section className={panel} aria-label="Редактор группы">
+      <CabinetDetails title="Подробнее: занятия группы">
+        <GroupLessons id={initial.id} timezone={timezone} cards={cards} />
+      </CabinetDetails>
+      {!group.archived && (
+        <CabinetLink
+          className="font-bold text-primary underline"
+          href={workContextHref({ groupId: group.id })}
+        >
+          Назначить работу группе
+        </CabinetLink>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-xl font-extrabold">{group.name}</h2>
         <Button disabled={busy} onClick={onClose}>

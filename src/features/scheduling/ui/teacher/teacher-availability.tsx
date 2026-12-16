@@ -1,3 +1,4 @@
+import { rubPrice } from "../../../../shared/money/rubles";
 import { useState, type FormEvent } from "react";
 import {
   teacherAvailability as api,
@@ -7,7 +8,7 @@ import {
   type Booking,
 } from "../../api/teacher-availability";
 import { studentsApi, type TeacherCard } from "../../../students/api/students";
-import { groupsApi, rubPrice, type Group } from "../../../groups/api/groups";
+import { groupsApi, type Group } from "../../../groups/api/groups";
 import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
@@ -377,7 +378,7 @@ export function TeacherAvailability({ timezone }: { timezone: string }) {
     }
   };
   return (
-    <section className="grid gap-3" aria-label="Свободное время и запись">
+    <section id="teacher-availability" className="grid gap-3" aria-label="Свободное время и запись">
       <h2 className="text-xl font-bold">Свободное время и запись</h2>
       {!data && !error && <p role="status">Загружаем публикации и записи…</p>}
       {error && (

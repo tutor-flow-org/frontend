@@ -1,3 +1,4 @@
+import type { Schema } from "../../src/shared/api/schema";
 import { randomUUID } from "node:crypto";
 import { zonedToUtc } from "../../src/shared/dates/zoned.ts";
 import type { OwnLesson } from "../../src/features/scheduling/api/participant-schedule";
@@ -48,9 +49,12 @@ export class PreviewSession {
   private profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
   private settings: Body = { default_price: price, duration_minutes: 60 };
   private cards: Card[] = [];
+  private adultCards = new Set<string>();
   private lessons: Lesson[] = [];
+  private responsibilities = new Map<string, string>();
   private profiles = new Map<string, Body[]>();
   private blocks: Body[] = [];
+  private children = new Map<string, Schema<"ChildManagementView">>();
 
   constructor() {
     this.seed();
@@ -79,7 +83,10 @@ export class PreviewSession {
             account_id: index === 0 ? this.accountId : null,
             archived: false,
           }));
+    this.adultCards = new Set(this.cards.slice(0, 2).map((card) => card.id));
     this.profiles.clear();
+    this.responsibilities.clear();
+    this.children.clear();
     this.blocks = [];
     this.lessons = this.cards.flatMap((card, index) => {
       this.profiles.set(card.id, [
@@ -120,6 +127,7 @@ export class PreviewSession {
       private_notes: null,
       cancellation_reason: null,
       completion_notes: null,
+      meeting_url: null,
       cancelled: false,
       outcome: "unrecorded",
       series_id: null,
@@ -160,7 +168,12 @@ export class PreviewSession {
         "Войдите в тестовую сессию или сбросьте просмотр.",
       );
     if (route === "/me" && method === "GET")
-      return ok({ id: this.accountId, roles: this.options.roles });
+      return ok({
+        id: this.accountId,
+        roles: this.options.roles,
+        login_contact: { type: "email", value: "preview@example.test" },
+        workspace_id: this.accountId,
+      });
     if (route === "/me/profile") {
       if (method === "PATCH") {
         if (body.display_name !== undefined)
@@ -174,12 +187,56 @@ export class PreviewSession {
       return ok({}, 204);
     }
     const own = route.match(/^\/me\/(teachers|students)(?:\/([^/]+)(?:\/(.*))?)?$/);
-    const requiredRole = own ? (own[1] === "teachers" ? "student" : "adult") : "teacher";
+    const notificationRole = route === "/me/notifications" ? url.searchParams.get("role") : null;
+    if (
+      route === "/me/notifications" &&
+      notificationRole !== "teacher" &&
+      notificationRole !== "student" &&
+      notificationRole !== "adult"
+    )
+      return problem(422, "validation_error", "Укажите кабинет.");
+    const requiredRole =
+      notificationRole === "teacher" ||
+      notificationRole === "student" ||
+      notificationRole === "adult"
+        ? notificationRole
+        : own
+          ? own[1] === "teachers"
+            ? "student"
+            : "adult"
+          : route.startsWith("/me/child-accounts")
+            ? "adult"
+            : "teacher";
     if (!this.options.roles.includes(requiredRole))
       return problem(403, "forbidden", "Этот кабинет недоступен тестовому аккаунту.");
     if (this.options.scenario === "error" && method === "GET") {
       return problem(503, "unavailable", "Тестовая ошибка загрузки. Нажмите повтор загрузки.");
     }
+    if (route === "/me/notifications" && method === "GET") return ok([]);
+    if (route === "/me/child-accounts" && method === "GET")
+      return ok([...this.children.values()].filter((child) => child.manager_id === this.accountId));
+    const childCommand = route.match(
+      /^\/me\/child-accounts\/([^/]+)\/(password\/reset|management|transfer)$/,
+    );
+    if (childCommand) {
+      const child = this.children.get(childCommand[1]!);
+      if (!child || child.manager_id !== this.accountId)
+        return problem(403, "forbidden", "Вы не управляете этим тестовым входом.");
+      if (childCommand[2] === "password/reset" && method === "POST")
+        return this.childCredentials(child.account_id);
+      if (childCommand[2] === "management" && method === "DELETE") {
+        child.manager_id = null;
+        child.pending_manager_id = null;
+        return ok({}, 204);
+      }
+      if (childCommand[2] === "transfer" && method === "DELETE") {
+        child.pending_manager_id = null;
+        return ok({}, 204);
+      }
+      return this.unsupported();
+    }
+    if (own?.[1] === "students" && own[3]?.startsWith("child-account"))
+      return this.childRequest(method, own[2]!, own[3], body);
     if (own) return this.ownRequest(method, own[1]!, own[2], own[3] ?? "", url);
     if (route === "/me/teaching-settings") {
       if (method === "PATCH") this.settings = { ...this.settings, ...body };
@@ -226,6 +283,19 @@ export class PreviewSession {
         return ok(lesson, 201);
       }
     }
+    if (method === "GET" && route === "/lessons/needs-completion")
+      return {
+        status: 200,
+        body: {
+          items: this.filteredLessons(url).filter(
+            (lesson) =>
+              !lesson.cancelled &&
+              lesson.outcome === "unrecorded" &&
+              Date.parse(lesson.starts_at) + lesson.duration_minutes * 60_000 <= Date.now(),
+          ),
+          next_after: null,
+        },
+      };
     const lessonRoute = route.match(/^\/lessons\/([^/]+)(?:\/(.*))?$/);
     if (lessonRoute)
       return this.lessonRequest(method, lessonRoute[1]!, lessonRoute[2] ?? "", body, url);
@@ -253,6 +323,7 @@ export class PreviewSession {
       this.blocks = this.blocks.filter((block) => block.id !== blockId);
       return ok({}, 204);
     }
+    if (method === "GET" && route === "/lesson-receivables/count") return ok({ count: 0 });
     // Эти существующие экраны можно осмотреть в пустом состоянии. Запись здесь не имитируется.
     if (
       method === "GET" &&
@@ -263,6 +334,9 @@ export class PreviewSession {
         "/assignment-tests",
         "/assignment-questions",
         "/works",
+        "/work-reviews",
+        "/lesson-receivables",
+        "/lesson-payment-history",
         "/availability",
         "/bookings",
       ].includes(route)
@@ -279,6 +353,54 @@ export class PreviewSession {
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   }
 
+  private childCredentials(childId: string): Reply {
+    return ok({ account_id: childId, login: childId, password: `preview-${randomUUID()}` });
+  }
+
+  private childRequest(method: string, cardId: string, rest: string, body: Body): Reply {
+    const card = this.cards.find((item) => item.id === cardId && this.adultCards.has(item.id));
+    if (!card) return problem(404, "not_found", "Тестовая карточка недоступна.");
+    const child = card.account_id ? this.children.get(card.account_id) : undefined;
+    if (rest === "child-account" && method === "GET")
+      return ok({
+        can_create: !card.archived && !card.account_id,
+        management: child ?? null,
+        transfer_targets:
+          child?.manager_id === this.accountId
+            ? [
+                {
+                  account_id: "preview-other-adult",
+                  display_name: "Второй взрослый · тестовый профиль",
+                },
+              ]
+            : [],
+      });
+    if (rest === "child-account" && method === "POST" && !card.account_id && !card.archived) {
+      const childId = randomUUID();
+      card.account_id = childId;
+      this.children.set(childId, {
+        account_id: childId,
+        manager_id: this.accountId,
+        pending_manager_id: null,
+      });
+      return { ...this.childCredentials(childId), status: 201 };
+    }
+    if (
+      rest === "child-account/transfer" &&
+      method === "POST" &&
+      child?.manager_id === this.accountId &&
+      body.target_id === "preview-other-adult"
+    ) {
+      child.pending_manager_id = String(body.target_id);
+      return ok({}, 204);
+    }
+    return problem(
+      409,
+      "preview_state_conflict",
+      "Это действие недоступно в текущем состоянии тестового входа.",
+    );
+  }
+
   private ownRequest(
     method: string,
     kind: string,
@@ -287,7 +409,17 @@ export class PreviewSession {
     url: URL,
   ): Reply {
     // Отдельные учебные связи, без приватных заметок преподавателя и чужих карточек.
-    const linked = this.cards.filter((card) => card.account_id === this.accountId);
+    const linked = this.cards.filter((card) =>
+      kind === "students" ? this.adultCards.has(card.id) : card.account_id === this.accountId,
+    );
+    const card = linked.find((item) => item.id === id);
+    if (method === "DELETE" && rest === "connection") {
+      if (!card) return this.notFound();
+      if (kind === "students") this.adultCards.delete(card.id);
+      else card.account_id = null;
+      this.responsibilities.delete(card.id);
+      return ok({}, 204);
+    }
     if (method !== "GET") return this.unsupported();
     if (!id)
       return page(
@@ -296,9 +428,14 @@ export class PreviewSession {
           teacher_name: "Анна · тестовый преподаватель",
           ...(kind === "students" ? { student_name: card.name } : {}),
           archived: card.archived,
+          can_manage_schedule:
+            !card.archived &&
+            (this.responsibilities.get(card.id) ?? card.account_id) === this.accountId &&
+            (kind === "teachers" || card.account_id !== this.accountId),
         })),
       );
-    if (!linked.some((card) => card.id === id)) return this.notFound();
+    if (!card || !id) return this.notFound();
+    if (rest === "groups") return page([]);
     if (rest === "profiles")
       return page(
         (this.profiles.get(id) ?? []).map(
@@ -314,50 +451,65 @@ export class PreviewSession {
         ),
       );
     if (rest === "lessons")
-      return page(
-        this.filteredLessons(url)
-          .filter((lesson) => lesson.participants.some((person) => person.card_id === id))
-          .map((lesson) => {
-            const {
-              id: lessonId,
-              starts_at,
-              duration_minutes,
-              title,
-              subject,
-              outcome,
-              cancelled,
-              version,
-              group,
-              series_id,
-            } = lesson;
-            return {
-              id: lessonId,
-              card_id: id,
-              starts_at,
-              duration_minutes,
-              title,
-              subject,
-              outcome,
-              cancelled,
-              version,
-              group,
-              series_id,
-              participation_cancelled: false,
-              can_reply: false,
-              confirmation: { state: "not_required", deadline: null, replied_at: null },
-            } satisfies OwnLesson;
-          }),
-      );
-    if (["works", "bookings"].includes(rest)) return page([]);
+      return page(this.filteredLessons(url).flatMap((lesson) => this.ownLesson(lesson, id) ?? []));
+    const lessonId = rest.match(/^lessons\/([^/]+)$/)?.[1];
+    if (lessonId) {
+      const lesson = this.lessons.find((item) => item.id === lessonId);
+      const own = lesson && this.ownLesson(lesson, id);
+      return own ? ok(own) : this.notFound();
+    }
+    if (["works", "work-results", "bookings"].includes(rest)) return page([]);
     if (rest === "available-slots") return ok([]);
     if (rest === "availability") return ok({ card_id: id, version: 1, free: [], busy: [] });
     if (/^lessons\/[^/]+\/change-requests$/.test(rest)) return page([]);
     return this.unsupported();
   }
 
+  private ownLesson(lesson: Lesson, cardId: string): OwnLesson | null {
+    const participant = lesson.participants.find((item) => item.card_id === cardId);
+    if (!participant) return null;
+    return {
+      id: lesson.id,
+      card_id: cardId,
+      starts_at: lesson.starts_at,
+      duration_minutes: lesson.duration_minutes,
+      title: lesson.title,
+      subject: lesson.subject,
+      outcome: lesson.outcome,
+      cancelled: lesson.cancelled,
+      version: lesson.version,
+      group: lesson.group,
+      series_id: lesson.series_id,
+      meeting_url: lesson.cancelled || participant.cancelled ? null : lesson.meeting_url,
+      participation_cancelled: participant.cancelled,
+      can_reply: false,
+      confirmation: participant.confirmation,
+    };
+  }
+
   private cardRequest(method: string, id: string, rest: string, body: Body): Reply {
     const card = this.cards.find((item) => item.id === id);
     if (!card) return this.notFound();
+    if (method === "GET" && ["availability", "availability/matches"].includes(rest)) return ok([]);
+    if (rest === "responsibilities/scheduling") {
+      if (method === "PUT") {
+        const accountId = text(body.account_id);
+        if (
+          !accountId ||
+          (accountId !== card.account_id &&
+            !(accountId === this.accountId && this.adultCards.has(card.id)))
+        )
+          return problem(422, "invalid_responsibility", "Выберите подключённого участника.");
+        this.responsibilities.set(card.id, accountId);
+      } else if (method !== "GET") return this.unsupported();
+      const accountId = this.responsibilities.get(card.id) ?? card.account_id;
+      return ok({
+        card_id: card.id,
+        account_id: accountId,
+        role: accountId ? (accountId === card.account_id ? "student" : "adult") : null,
+        category: "scheduling",
+      });
+    }
     if (!rest) {
       if (method === "PATCH") {
         if (body.name !== undefined) {
@@ -374,6 +526,7 @@ export class PreviewSession {
           (item) => !item.participants.some((person) => person.card_id === id),
         );
         this.profiles.delete(id);
+        this.adultCards.delete(id);
         return ok({}, 204);
       } else if (method !== "GET") return this.unsupported();
       return ok(card);
@@ -381,6 +534,18 @@ export class PreviewSession {
     if (["archive", "restore"].includes(rest) && method === "POST") {
       card.archived = rest === "archive";
       return ok(card);
+    }
+    if (rest === "account" && method === "GET") {
+      if (!card.account_id) return this.notFound();
+      return ok({
+        account_id: card.account_id,
+        display_name: card.name,
+        timezone: this.profile.timezone,
+      });
+    }
+    if (rest === "connection" && method === "DELETE") {
+      card.account_id = null;
+      return ok({}, 204);
     }
     if (["adults", "adult-invitations"].includes(rest) && method === "GET") return ok([]);
     if (rest === "profiles") {
@@ -413,6 +578,14 @@ export class PreviewSession {
     if (!lesson) return this.notFound();
     if (method === "GET") {
       if (!rest) return ok(lesson);
+      if (rest === "assignment-recipients")
+        return ok(
+          lesson.participants.map((part) => ({
+            card_id: part.card_id,
+            name: part.name,
+            eligible: this.cards.some((card) => card.id === part.card_id && !card.archived),
+          })),
+        );
       if (rest === "change-requests") return page([]);
       if (rest === "history")
         return page([{ lesson, kind: "created", happened_at: lesson.starts_at }]);
@@ -420,6 +593,7 @@ export class PreviewSession {
     }
     if (!(
       (!rest && ["PATCH", "DELETE"].includes(method)) ||
+      (rest === "meeting-link" && method === "PUT") ||
       (["cancellation", "completion"].includes(rest) && method === "POST")
     ))
       return this.unsupported();
@@ -454,6 +628,7 @@ export class PreviewSession {
         if (person) person.attendance = String(item.attendance);
       }
     }
+    if (rest === "meeting-link") lesson.meeting_url = text(body.meeting_url);
     lesson.version++;
     return ok(lesson);
   }

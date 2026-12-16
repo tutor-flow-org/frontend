@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
-import { rubPrice } from "../../../groups/api/groups";
+import { rubPrice } from "../../../../shared/money/rubles";
 import { teachingSettingsApi } from "../api/teaching-settings";
 import { Button } from "../../../../shared/cabinet/ui/button";
 

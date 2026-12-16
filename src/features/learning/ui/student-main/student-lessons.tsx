@@ -1,7 +1,9 @@
 import { BookOpen, Calculator, CalendarDays, ArrowRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { addDays, formatDayMonth } from "../../../../shared/dates/dates";
 import type { StudentHomeLesson } from "../../model/student-home";
+import { LessonJoinLink } from "../../../scheduling/ui/lesson-join-link";
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
 import {
   Dialog,
   DialogContent,
@@ -32,8 +34,21 @@ function Lesson({ lesson, today }: { lesson: StudentHomeLesson; today: string })
         <Icon aria-hidden="true" />
       </span>
       <span className={styles.lessonPerson}>
-        <b>{lesson.subject}</b>
+        {lesson.href ? (
+          <CabinetLink
+            href={lesson.href}
+            className="font-bold text-primary underline-offset-2 hover:underline"
+          >
+            {lesson.subject}
+          </CabinetLink>
+        ) : (
+          <b>{lesson.subject}</b>
+        )}
         <span>{lesson.teacher}</span>
+        <LessonJoinLink
+          url={lesson.meetingUrl}
+          className="w-fit max-w-full whitespace-normal text-left"
+        />
       </span>
     </li>
   );
@@ -42,9 +57,13 @@ function Lesson({ lesson, today }: { lesson: StudentHomeLesson; today: string })
 export function StudentLessons({
   lessons,
   today,
+  scheduleHref,
+  status,
 }: {
   lessons: StudentHomeLesson[];
   today: string;
+  scheduleHref?: string;
+  status?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,25 +77,33 @@ export function StudentLessons({
           <CalendarDays aria-hidden="true" />
         </span>
         <h2 id="student-lessons-heading">{text.lessons}</h2>
-        <button
-          ref={trigger}
-          type="button"
-          className={styles.textLink}
-          onClick={() => setOpen(true)}
-        >
-          {text.allLessons}
-          <ArrowRight aria-hidden="true" />
-        </button>
+        {scheduleHref ? (
+          <CabinetLink href={scheduleHref} className={styles.textLink}>
+            {text.allLessons}
+            <ArrowRight aria-hidden="true" />
+          </CabinetLink>
+        ) : (
+          <button
+            ref={trigger}
+            type="button"
+            className={styles.textLink}
+            onClick={() => setOpen(true)}
+          >
+            {text.allLessons}
+            <ArrowRight aria-hidden="true" />
+          </button>
+        )}
       </header>
-      {lessons.length === 0 ? (
-        <p className={styles.empty}>{text.noLessons}</p>
-      ) : (
-        <ul className={styles.lessonList}>
-          {lessons.slice(0, 2).map((lesson) => (
-            <Lesson key={lesson.id} lesson={lesson} today={today} />
-          ))}
-        </ul>
-      )}
+      {status ??
+        (lessons.length === 0 ? (
+          <p className={styles.empty}>{text.noLessons}</p>
+        ) : (
+          <ul className={styles.lessonList}>
+            {lessons.slice(0, 2).map((lesson) => (
+              <Lesson key={lesson.id} lesson={lesson} today={today} />
+            ))}
+          </ul>
+        ))}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className={styles.lessonsDialog}

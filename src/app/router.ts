@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 import type { createBrowserRouter } from "react-router-dom";
 
@@ -12,8 +13,21 @@ export function usePathname() {
   return useLocation().pathname;
 }
 
+function subscribeHash(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  window.addEventListener("app:navigate", listener);
+  return () => {
+    window.removeEventListener("hashchange", listener);
+    window.removeEventListener("app:navigate", listener);
+  };
+}
+
+function readHash() {
+  return window.location.hash;
+}
+
 export function useHash() {
-  return useLocation().hash;
+  return useSyncExternalStore(subscribeHash, readHash);
 }
 
 export function useSearch() {

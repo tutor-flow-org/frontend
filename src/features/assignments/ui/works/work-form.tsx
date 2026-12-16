@@ -3,7 +3,8 @@ import type { WorkInput, GroupChoice, BankTest } from "../../api/works";
 import type { Assignment } from "../../api/assignments";
 import type { TeacherCard } from "../../../students/api/students";
 import { Button } from "../../../../shared/cabinet/ui/button";
-import { dates, MAX_ITEMS, MAX_RECIPIENTS, sourceOf } from "./model";
+import { dates, MAX_ITEMS, MAX_RECIPIENTS, sourceOf, testSourceValue } from "./model";
+import type { WorkContext } from "./work-context";
 
 export type WorkChoices = {
   materials: Assignment[];
@@ -47,7 +48,7 @@ export function SourceSelect({
         {choices.tests
           .filter((item) => item.ready)
           .map((item) => (
-            <option key={item.id} value={`test:${item.id}`}>
+            <option key={item.id} value={testSourceValue(item)}>
               {item.title}
             </option>
           ))}
@@ -61,16 +62,37 @@ export function WorkForm({
   zone,
   busy,
   onCreate,
+  context = {},
 }: {
   choices: WorkChoices;
   zone: string;
   busy: boolean;
   onCreate: (input: WorkInput) => Promise<boolean>;
+  context?: WorkContext;
 }) {
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => {
+    if (!context.testId || !context.testVersion) return [];
+    return [testSourceValue({ id: context.testId, content_version: context.testVersion })];
+  });
   const [source, setSource] = useState("");
-  const [cards, setCards] = useState<string[]>([]);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [cards, setCards] = useState<string[]>(() => {
+    const active = new Set(
+      choices.cards.filter((card) => card.status === "active").map((card) => card.id),
+    );
+    return [
+      ...new Set([
+        ...(context.recipients ?? []).filter((item) => item.eligible).map((item) => item.card_id),
+        ...(context.cardId ? [context.cardId] : []),
+      ]),
+    ].filter((id) => active.has(id));
+  });
+  const [groups, setGroups] = useState<string[]>(() =>
+    context.groupId &&
+    choices.groups.some((group) => group.id === context.groupId && !group.archived)
+      ? [context.groupId]
+      : [],
+  );
+  const [linkLesson, setLinkLesson] = useState(Boolean(context.lessonId));
   const [title, setTitle] = useState("");
   const [opens, setOpens] = useState("");
   const [due, setDue] = useState("");
@@ -92,6 +114,15 @@ export function WorkForm({
         title: title.trim() || null,
         ...dates(opens, due, zone),
         allow_late: allowLate,
+        ...(context.lessonId && linkLesson
+          ? {
+              lesson_id: context.lessonId,
+              include_lesson_participants: true,
+              exclude_card_ids: (context.recipients ?? [])
+                .filter((item) => !cards.includes(item.card_id))
+                .map((item) => item.card_id),
+            }
+          : {}),
       });
       if (saved) {
         setSelected([]);
@@ -115,6 +146,28 @@ export function WorkForm({
     >
       <h2 className="text-xl font-bold">Назначить работу</h2>
       <fieldset disabled={busy} className="grid gap-3">
+        {context.lessonId && (
+          <div className="grid gap-2 rounded-xl border bg-secondary/40 p-3">
+            <label className="flex gap-2">
+              <input
+                type="checkbox"
+                checked={linkLesson}
+                onChange={(event) => setLinkLesson(event.target.checked)}
+              />
+              Связать работу с занятием
+            </label>
+            <p className="text-sm text-muted-foreground">
+              Участники занятия уже выбраны. Снимите отметки у тех, кому работа не нужна.
+            </p>
+            {context.recipients
+              ?.filter((item) => !item.eligible)
+              .map((item) => (
+                <p key={item.card_id} className="text-sm text-muted-foreground">
+                  {item.name} — новые назначения недоступны.
+                </p>
+              ))}
+          </div>
+        )}
         <label className="grid gap-1">
           Название (необязательно)
           <input

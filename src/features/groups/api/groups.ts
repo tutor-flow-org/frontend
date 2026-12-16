@@ -6,18 +6,31 @@ export type Group = Schema<"GroupView">;
 export type GroupInput = Required<Schema<"GroupCreate">>;
 export type GroupMember = Schema<"MemberView">;
 
-/** RUB: сохраняем десятичную строку, не переводим цену в float. */
-export function rubPrice(value: string): GroupPrice | null {
-  const amount = value.trim().replace(",", ".");
-  if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount)) return null;
-  const [whole = "0", fraction = ""] = amount.split(".");
-  return {
-    amount: `${whole.replace(/^0+(?=\d)/, "")}.${fraction.padEnd(2, "0")}`,
-    currency: "RUB",
-  };
-}
-
 export const groupsApi = {
+  lessons: (id: string, from: string, to: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/groups/{group_id}/lessons", {
+            signal,
+            params: { path: { group_id: id }, query: { from, to, ...page } },
+          }),
+        ),
+      signal,
+    ),
+  ownGroups: (role: "student" | "parent", cardId: string, signal?: AbortSignal) =>
+    allPages(
+      (page) =>
+        readResponse(
+          api.GET(
+            role === "parent"
+              ? "/api/v1/me/students/{card_id}/groups"
+              : "/api/v1/me/teachers/{card_id}/groups",
+            { signal, params: { path: { card_id: cardId }, query: page } },
+          ),
+        ),
+      signal,
+    ),
   list: (signal?: AbortSignal) =>
     allPages(
       (page) =>

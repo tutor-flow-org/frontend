@@ -17,7 +17,10 @@ export type LessonState = Pick<
   | "participation_cancelled"
 >;
 export type OwnLesson = LessonState &
-  Pick<Schema<"OwnLessonView">, "version" | "can_reply" | "confirmation" | "group" | "series_id">;
+  Pick<
+    Schema<"OwnLessonView">,
+    "version" | "can_reply" | "confirmation" | "group" | "series_id" | "meeting_url"
+  >;
 export type OwnSeries = {
   id: string;
   version: number;
@@ -66,6 +69,15 @@ function windowInput(window: HoursWindow) {
   };
 }
 export const participantSchedule = {
+  lesson: (role: CabinetRole, cardId: string, lessonId: string, signal?: AbortSignal) =>
+    readResponse(
+      api.GET(
+        role === "parent"
+          ? "/api/v1/me/students/{card_id}/lessons/{lesson_id}"
+          : "/api/v1/me/teachers/{card_id}/lessons/{lesson_id}",
+        { signal, params: { path: { card_id: cardId, lesson_id: lessonId } } },
+      ),
+    ),
   lessons: (role: CabinetRole, cardId: string, from: string, to: string, signal?: AbortSignal) =>
     allPages(
       (page) =>

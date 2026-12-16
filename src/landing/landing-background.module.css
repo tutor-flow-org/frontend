@@ -1,0 +1,204 @@
+.palette {
+  --landing-bg-base: #f8faff;
+  --landing-bg-lavender: #f0edff;
+  --landing-bg-ice: #e1eeff;
+  --landing-bg-pastel-blue: #c5e7ff;
+  --landing-bg-blue: #a7ddf8;
+  --landing-bg-turquoise: #d5f9f4;
+  --landing-bg-mint: #dcfbcb;
+  --landing-bg-white: #fff;
+  --landing-bg-lime: #baf000;
+  --landing-bg-wash: 0.65;
+  --landing-bg-glass: 0.7;
+}
+
+.page,
+.hero,
+.scene,
+.atmosphere,
+.frontWave {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.page {
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 88% 9% at 20% 1%, var(--landing-bg-lavender), transparent 78%),
+    radial-gradient(
+      ellipse 85% 13% at 100% 20%,
+      color-mix(in srgb, var(--landing-bg-ice) 65%, transparent),
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 80% 14% at 0% 50%,
+      color-mix(in srgb, var(--landing-bg-lavender) 65%, transparent),
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 90% 14% at 100% 75%,
+      color-mix(in srgb, var(--landing-bg-turquoise) 60%, transparent),
+      transparent 80%
+    ),
+    linear-gradient(
+      170deg,
+      var(--landing-bg-base),
+      var(--landing-bg-white) 36%,
+      var(--landing-bg-base) 66%,
+      var(--landing-bg-ice) 100%
+    );
+}
+.waves {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hero {
+  z-index: -2;
+  top: -90px;
+  bottom: -180px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 36% 38% at 78% 29%, var(--landing-bg-white), transparent 80%),
+    radial-gradient(
+      ellipse 47% 47% at 88% 40%,
+      color-mix(in srgb, var(--landing-bg-blue) 70%, transparent),
+      transparent 82%
+    ),
+    radial-gradient(ellipse 35% 33% at 66% 58%, var(--landing-bg-turquoise), transparent 80%),
+    radial-gradient(
+      ellipse 44% 34% at 13% 8%,
+      color-mix(in srgb, var(--landing-bg-lavender) 70%, transparent),
+      transparent 85%
+    ),
+    radial-gradient(
+      ellipse 55% 22% at 19% 73%,
+      color-mix(in srgb, var(--landing-bg-ice) 70%, transparent),
+      transparent 88%
+    );
+}
+.scene {
+  z-index: -1;
+  inset: -10% -12% -3% -5%;
+}
+.scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: var(--landing-bg-glass);
+}
+.scene::before {
+  position: absolute;
+  top: 9%;
+  right: 24%;
+  width: clamp(150px, 23vw, 340px);
+  height: clamp(150px, 23vw, 340px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--landing-bg-white), transparent 72%);
+  filter: blur(18px);
+  content: "";
+}
+.frontWave {
+  display: block;
+}
+.atmosphere {
+  --wash-first: var(--landing-bg-ice);
+  --wash-second: var(--landing-bg-turquoise);
+  --wash-x: 78%;
+  --wash-y: 60%;
+  z-index: -1;
+  top: calc(-1 * clamp(100px, 12vw, 190px));
+  bottom: calc(-1 * clamp(100px, 12vw, 190px));
+  left: 50%;
+  width: 100vw;
+  opacity: var(--landing-bg-wash);
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 58% 47% at var(--wash-x) 44%, var(--wash-first), transparent 80%),
+    radial-gradient(
+      ellipse 42% 34% at calc(100% - var(--wash-x)) var(--wash-y),
+      var(--wash-second),
+      transparent 86%
+    );
+}
+.atmosphere[data-tone="about"] {
+  --wash-first: var(--landing-bg-white);
+  --wash-second: var(--landing-bg-mint);
+  --wash-x: 30%;
+  --landing-bg-wash: 0.55;
+}
+.atmosphere[data-tone="schedule"] {
+  --wash-first: var(--landing-bg-pastel-blue);
+  --wash-second: var(--landing-bg-ice);
+  --wash-x: 82%;
+}
+.atmosphere[data-tone="tasks"] {
+  --wash-first: var(--landing-bg-turquoise);
+  --wash-second: var(--landing-bg-mint);
+  --wash-x: 18%;
+}
+.atmosphere[data-tone="finance"] {
+  --wash-first: var(--landing-bg-ice);
+  --wash-second: var(--landing-bg-lavender);
+  --wash-x: 80%;
+}
+.atmosphere[data-tone="ai"] {
+  --wash-first: var(--landing-bg-pastel-blue);
+  --wash-second: var(--landing-bg-lavender);
+  --wash-x: 78%;
+  --landing-bg-wash: 0.85;
+}
+.atmosphere[data-tone="pricing"] {
+  --wash-first: var(--landing-bg-white);
+  --wash-second: var(--landing-bg-ice);
+  --wash-x: 50%;
+  --landing-bg-wash: 0.55;
+}
+.atmosphere[data-tone="demo"] {
+  --wash-first: var(--landing-bg-ice);
+  --wash-second: var(--landing-bg-white);
+  --wash-x: 80%;
+  --landing-bg-wash: 0.5;
+}
+.atmosphere[data-tone="reviews"] {
+  --wash-first: var(--landing-bg-ice);
+  --wash-second: var(--landing-bg-turquoise);
+  --wash-x: 22%;
+}
+.atmosphere[data-tone="registration"] {
+  --wash-first: var(--landing-bg-white);
+  --wash-second: var(--landing-bg-white);
+  --wash-x: 50%;
+  --landing-bg-wash: 0.8;
+}
+.atmosphere[data-tone="faq"] {
+  --wash-first: var(--landing-bg-lavender);
+  --wash-second: var(--landing-bg-ice);
+  --wash-x: 86%;
+  --landing-bg-wash: 0.6;
+}
+
+@media (max-width: 768px) {
+  .palette {
+    --landing-bg-glass: 0.48;
+  }
+  .waves {
+    opacity: 0.6;
+  }
+  .quietWave,
+  .secondaryGlass {
+    display: none;
+  }
+  .hero {
+    opacity: 0.7;
+  }
+  .scene::before {
+    filter: none;
+  }
+  .atmosphere {
+    opacity: calc(var(--landing-bg-wash) * 0.65);
+  }
+}

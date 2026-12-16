@@ -10,6 +10,8 @@ const FALLBACK_NETWORK = "Не удалось связаться с TutorFlow. �
 const CONTEXT_RESET_CODES = new Set(["authentication_required", "csrf_invalid"]);
 const PUBLIC_POST_PATHS = new Set([
   "/auth/login",
+  "/auth/password-resets",
+  "/auth/password-resets/complete",
   "/auth/registrations",
   "/auth/registrations/complete",
   ...["student-invitations", "adult-invitations"].flatMap((kind) =>

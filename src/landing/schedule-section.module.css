@@ -1,0 +1,236 @@
+.block[data-feature="schedule"] {
+  grid-template-columns: minmax(0, 0.52fr) minmax(0, 1fr);
+  gap: clamp(40px, 4vw, 64px);
+  min-height: 0;
+  padding-block: clamp(70px, 6vw, 96px);
+  --feature-muted: #4d6182;
+  --feature-lime: #c5f000;
+}
+
+.block h2 {
+  font-size: clamp(40px, 3.55vw, 52px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.block p {
+  margin-top: 20px;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.48;
+}
+
+.block ul {
+  gap: 16px;
+  margin-top: 25px;
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 600;
+  line-height: 1.42;
+}
+
+.block li {
+  gap: 12px;
+}
+
+.block li > span:first-child {
+  flex-basis: 29px;
+  height: 29px;
+  background: radial-gradient(circle, #d2edff, #eaf6ff);
+}
+
+.block li svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+
+.visual {
+  position: relative;
+  isolation: isolate;
+  grid-area: screen;
+  min-width: 0;
+  padding: 28px 18px 24px 0;
+}
+
+.visual::before {
+  position: absolute;
+  z-index: -2;
+  inset: -16% -8% -20% -15%;
+  background: radial-gradient(ellipse at 60% 48%, #88d7f880, #b5e5fb55 42%, transparent 73%);
+  pointer-events: none;
+  content: "";
+}
+
+.halo {
+  position: absolute;
+  z-index: -1;
+  inset: -18% -7% -9% -14%;
+  width: 121%;
+  height: 127%;
+  pointer-events: none;
+}
+
+.accents {
+  position: absolute;
+  z-index: -1;
+  inset: -96px auto auto -64px;
+  width: 100%;
+  height: calc(100% + 56px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.frame {
+  position: relative;
+  margin: 0;
+  padding: clamp(7px, 0.9vw, 13px);
+  border: 2px solid #fffffff0;
+  border-radius: clamp(24px, 3vw, 42px);
+  background: linear-gradient(145deg, #fffffff5, #e9f4ffc9 54%, #d7edffed);
+  box-shadow:
+    0 28px 38px -20px #087af575,
+    0 8px 18px -8px #389ddd50,
+    inset 0 2px 6px #fff;
+  transform: perspective(1500px) rotateY(-4deg) rotateX(3deg) rotateZ(-1.5deg) skewX(-3deg);
+  transform-origin: 50% 55%;
+}
+
+.frame::before {
+  position: absolute;
+  z-index: -1;
+  inset: 10px -17px -19px 12px;
+  border: 2px solid #c8effff0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #e9fbffc9, #b9e8fff2 55%, #7cc5f7c9);
+  box-shadow:
+    inset -3px -4px 8px #58b6f344,
+    0 3px 4px #1486db26;
+  pointer-events: none;
+  content: "";
+}
+
+.frame::after {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #ffffffd9;
+  border-radius: calc(clamp(24px, 3vw, 42px) - 5px);
+  pointer-events: none;
+  content: "";
+}
+
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(17px, 2.2vw, 30px);
+}
+
+.calendar {
+  position: absolute;
+  z-index: 2;
+  top: -66px;
+  right: -12px;
+  width: clamp(140px, 15vw, 205px);
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (min-width: 851px) and (max-width: 900px) {
+  .block[data-feature="schedule"] {
+    grid-template-areas: "copy screen";
+  }
+}
+
+@media (max-width: 1100px) {
+  .block h2 {
+    font-size: clamp(32px, 3.55vw, 40px);
+  }
+}
+
+@media (max-width: 850px) {
+  .block[data-feature="schedule"] {
+    grid-template-areas: "copy" "screen";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    padding-block: 48px 56px;
+  }
+
+  .block p {
+    max-width: 540px;
+    font-size: 18px;
+  }
+
+  .block ul {
+    font-size: 16px;
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+    padding: 18px 22px 18px 12px;
+  }
+
+  .visual::before {
+    inset: -5% 0 -5% -2%;
+  }
+
+  .calendar {
+    top: -36px;
+    right: 0;
+    width: clamp(80px, 16vw, 120px);
+  }
+
+  .accents {
+    inset: -60px auto auto -14px;
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 520px) {
+  .block[data-feature="schedule"] {
+    padding-block: 36px 38px;
+  }
+
+  .block h2 {
+    font-size: 32px;
+  }
+
+  .block p {
+    margin-top: 18px;
+    font-size: 16px;
+  }
+
+  .block ul {
+    gap: 14px;
+    margin-top: 24px;
+    font-size: 15px;
+  }
+
+  .block li > span:first-child {
+    flex-basis: 26px;
+    height: 26px;
+  }
+
+  .frame {
+    border-radius: 24px;
+    transform: perspective(1000px) rotateY(-2deg) rotateZ(-1.5deg) skewX(-2deg);
+  }
+
+  .frame::before {
+    inset: 7px -10px -12px 8px;
+  }
+
+  .frame::after {
+    border-radius: 19px;
+  }
+
+  .halo {
+    opacity: 0.65;
+  }
+
+  .calendar {
+    width: 90px;
+  }
+}

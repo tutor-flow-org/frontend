@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { LocalTimeError, nowIn, zonedDayStart, zonedParts, zonedToUtc } from "./zoned";
 
+it("BR-038: явный выбор вхождения не сдвигает несуществующее время", () => {
+  expect(zonedToUtc("2026-10-25", "02:30", "Europe/Berlin", "earlier")).toBe(
+    "2026-10-25T00:30:00Z",
+  );
+  expect(zonedToUtc("2026-10-25", "02:30", "Europe/Berlin", "later")).toBe("2026-10-25T01:30:00Z");
+  expect(() => zonedToUtc("2026-03-29", "02:30", "Europe/Berlin", "later")).toThrow(LocalTimeError);
+});
+
 describe("zoned", () => {
   it("момент UTC — дата и время в зоне профиля, через полночь", () => {
     expect(zonedParts("2026-11-23T20:30:00Z", "Asia/Novosibirsk")).toEqual({

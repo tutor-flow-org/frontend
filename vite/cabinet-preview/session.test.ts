@@ -7,6 +7,7 @@ import { participantSchedule } from "../../src/features/scheduling/api/participa
 import { clearApiContext } from "../../src/shared/api/client";
 import { testFetch } from "../../src/shared/api/test-fetch";
 import { PreviewSession } from "./session";
+import { childAccountsApi } from "../../src/features/identity/child-accounts/api";
 
 function connect(session: PreviewSession) {
   clearApiContext();
@@ -34,6 +35,71 @@ afterEach(() => {
 });
 
 describe("просмотр рабочих кабинетов через существующие HTTP-адаптеры", () => {
+  it("BR-061 BR-122: очередь без результата и снимок получателей читаются через те же API", async () => {
+    const session = new PreviewSession();
+    connect(session);
+    const from = new Date(Date.now() - 14 * 86400000).toISOString();
+    const to = new Date(Date.now() + 86400000).toISOString();
+    const pending = await lessonsApi.needsCompletion(from, to);
+    expect(pending.length).toBeGreaterThan(0);
+    expect(
+      pending.every((item) => item.status === "scheduled" && Date.parse(item.endsAt) <= Date.now()),
+    ).toBe(true);
+    const lesson = pending[0]!;
+    const recipients = session.request("GET", `/lessons/${lesson.id}/assignment-recipients`)
+      .body as { card_id: string; eligible: boolean }[];
+    expect(recipients).toContainEqual({
+      card_id: lesson.cardId,
+      name: lesson.participants?.[0]?.name,
+      eligible: true,
+    });
+    await lessonsApi.attendance(lesson, "no_show");
+    expect((await lessonsApi.needsCompletion(from, to)).some((item) => item.id === lesson.id)).toBe(
+      false,
+    );
+  });
+  it("BR-019 BR-020 BR-100: детский вход доступен взрослому без роли учителя и сохраняет идентичность", async () => {
+    const session = new PreviewSession();
+    session.configure({ scenario: "data", roles: ["adult"] });
+    connect(session);
+    const cards = await studentsApi.myCards("parent");
+    const card = cards[1]!;
+    expect((await childAccountsApi.status(cards[0]!.id)).can_create).toBe(false);
+    expect((await childAccountsApi.status(card.id)).can_create).toBe(true);
+    const created = await childAccountsApi.create(card.id);
+    expect((await childAccountsApi.status(card.id)).can_create).toBe(false);
+    await expect(childAccountsApi.create(card.id)).rejects.toMatchObject({ status: 409 });
+    const reset = await childAccountsApi.reset(created.account_id);
+    expect(reset.account_id).toBe(created.account_id);
+    expect(reset.password).not.toBe(created.password);
+    await childAccountsApi.offer(card.id, "preview-other-adult");
+    expect((await childAccountsApi.list())[0]?.pending_manager_id).toBe("preview-other-adult");
+    await childAccountsApi.cancelTransfer(created.account_id);
+    expect((await childAccountsApi.list())[0]?.pending_manager_id).toBeNull();
+    await childAccountsApi.release(created.account_id);
+    expect(await childAccountsApi.list()).toEqual([]);
+    await expect(childAccountsApi.reset(created.account_id)).rejects.toMatchObject({ status: 403 });
+    expect((await childAccountsApi.status(card.id)).management?.account_id).toBe(
+      created.account_id,
+    );
+  });
+  it("BR-012: отключение ученика сохраняет карточку и независимый просмотр взрослого", async () => {
+    connect(new PreviewSession());
+    const card = (await studentsApi.cards()).find((item) => item.hasStudentAccount)!;
+    expect(await studentsApi.account(card.id)).toMatchObject({ display_name: card.name });
+    const adultCards = await studentsApi.myCards("parent");
+    await studentsApi.disconnectStudent(card.id);
+    expect(await studentsApi.card(card.id)).toMatchObject({
+      id: card.id,
+      name: card.name,
+      note: card.note,
+      hasStudentAccount: false,
+    });
+    expect(await studentsApi.myCards("student")).toEqual([]);
+    expect((await studentsApi.myCards("parent")).map((item) => item.id)).toEqual(
+      adultCards.map((item) => item.id),
+    );
+  });
   it("читает роли и сохраняет профиль только в своей сессии", async () => {
     const session = new PreviewSession();
     connect(session);

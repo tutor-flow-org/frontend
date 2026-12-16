@@ -1,3 +1,6 @@
+import { RichText } from "../../features/assignments/ui/rich-text";
+import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+import { CollectionRow } from "../../features/assignments/ui/collection-row";
 import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
 import { TasksFrame } from "../../features/assignments/ui/tasks-frame";
 import {
@@ -10,7 +13,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   assignmentsApi,
   type Assignment,
@@ -46,7 +49,11 @@ function MaterialEditor({
   busy: boolean;
   error: string | null;
   onCancel: () => void;
-  onSave: (input: AssignmentInput, files: File[]) => Promise<void>;
+  onSave: (
+    input: AssignmentInput,
+    files: File[],
+    onUploaded: (file: File, id: string) => void,
+  ) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<AssignmentInput>(() =>
     current
@@ -63,9 +70,14 @@ function MaterialEditor({
   );
   const [linkText, setLinkText] = useState(draft.links.join("\n"));
   const [tagsText, setTagsText] = useState(draft.tags.join(", "));
+  const [preview, setPreview] = useState<string | null>(null);
   const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<{ id: string; filename: string }[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const attachedFiles = [...(current?.files ?? []), ...uploadedFiles];
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     void onSave(
       {
         ...draft,
@@ -86,6 +98,12 @@ function MaterialEditor({
         ],
       },
       newFiles,
+      (file, id) => {
+        if (fileInput.current) fileInput.current.value = "";
+        setUploadedFiles((current) => [...current, { id, filename: file.name }]);
+        setDraft((current) => ({ ...current, file_ids: [...current.file_ids, id] }));
+        setNewFiles((current) => current.filter((value) => value !== file));
+      },
     );
   };
   const hasContent = Boolean(
@@ -101,137 +119,163 @@ function MaterialEditor({
         <h2 className="m-0 text-xl font-extrabold">
           {current ? "Редактировать материал" : "Новый материал"}
         </h2>
-        <Button type="button" onClick={onCancel}>
+        <Button type="button" disabled={busy} onClick={onCancel}>
           Закрыть
         </Button>
       </div>
-      <p className="m-0 text-sm text-muted-foreground">
-        Достаточно условия задания или ссылки. Название и классификация необязательны.
-      </p>
-      <label className={labelClass}>
-        Название <span className="font-normal text-muted-foreground">(необязательно)</span>
-        <input
-          className={inputClass}
-          maxLength={160}
-          value={draft.title ?? ""}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-          placeholder="Например, Уравнения с одной переменной"
-        />
-      </label>
-      <label className={labelClass}>
-        Условие задания
-        <textarea
-          className={inputClass}
-          rows={6}
-          value={draft.text}
-          onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-          placeholder="Запишите условие или описание материала"
-        />
-      </label>
-      <label className={labelClass}>
-        Краткое описание <span className="font-normal text-muted-foreground">(необязательно)</span>
-        <textarea
-          className={inputClass}
-          rows={2}
-          value={draft.description ?? ""}
-          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-        />
-      </label>
-      <label className={labelClass}>
-        Ссылки <span className="font-normal text-muted-foreground">(по одной на строку)</span>
-        <textarea
-          className={inputClass}
-          rows={2}
-          value={linkText}
-          onChange={(e) => setLinkText(e.target.value)}
-          placeholder="https://…"
-        />
-      </label>
-      <label className={labelClass}>
-        Теги <span className="font-normal text-muted-foreground">(через запятую)</span>
-        <input
-          className={inputClass}
-          value={tagsText}
-          onChange={(e) => setTagsText(e.target.value)}
-          placeholder="алгебра, 7 класс"
-        />
-      </label>
-      <label className={labelClass}>
-        Добавить файлы{" "}
-        <span className="font-normal text-muted-foreground">
-          (условия, изображения или конспекты)
-        </span>
-        <input
-          className={inputClass}
-          type="file"
-          multiple
-          onChange={(event) => setNewFiles(Array.from(event.target.files ?? []))}
-        />
-        {newFiles.length > 0 && (
-          <span className="text-xs font-normal text-muted-foreground">
-            Выбрано файлов: {newFiles.length}. Загрузятся при сохранении.
+      <fieldset disabled={busy} className="m-0 grid min-w-0 gap-4 border-0 p-0">
+        <p className="m-0 text-sm text-muted-foreground">
+          Достаточно условия задания или ссылки. Название и классификация необязательны.
+        </p>
+        <label className={labelClass}>
+          Название <span className="font-normal text-muted-foreground">(необязательно)</span>
+          <input
+            className={inputClass}
+            maxLength={160}
+            value={draft.title ?? ""}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            placeholder="Например, Уравнения с одной переменной"
+          />
+        </label>
+        <label className={labelClass}>
+          Условие задания
+          <textarea
+            className={inputClass}
+            rows={6}
+            maxLength={100000}
+            value={draft.text}
+            onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+            placeholder="Запишите условие или описание материала"
+          />
+        </label>
+        <div className="grid min-w-0 gap-3">
+          <p className="m-0 text-xs text-muted-foreground">
+            Форматирование: **жирный текст**, список с «-», формула $x^2$. Для отдельной строки
+            формулы используйте $$…$$.
+          </p>
+          <Button type="button" onClick={() => setPreview(draft.text)}>
+            Предпросмотр условия
+          </Button>
+          {preview !== null && (
+            <section
+              aria-label="Предпросмотр условия"
+              className="grid min-w-0 gap-3 rounded-xl border p-3"
+            >
+              <RichText value={preview} />
+              <Button type="button" onClick={() => setPreview(null)}>
+                Скрыть предпросмотр
+              </Button>
+            </section>
+          )}
+        </div>
+        <label className={labelClass}>
+          Краткое описание{" "}
+          <span className="font-normal text-muted-foreground">(необязательно)</span>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={draft.description ?? ""}
+            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+          />
+        </label>
+        <label className={labelClass}>
+          Ссылки <span className="font-normal text-muted-foreground">(по одной на строку)</span>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={linkText}
+            onChange={(e) => setLinkText(e.target.value)}
+            placeholder="https://…"
+          />
+        </label>
+        <label className={labelClass}>
+          Теги <span className="font-normal text-muted-foreground">(через запятую)</span>
+          <input
+            className={inputClass}
+            value={tagsText}
+            onChange={(e) => setTagsText(e.target.value)}
+            placeholder="алгебра, 7 класс"
+          />
+        </label>
+        <label className={labelClass}>
+          Добавить файлы{" "}
+          <span className="font-normal text-muted-foreground">
+            (условия, изображения или конспекты)
           </span>
+          <input
+            className={inputClass}
+            ref={fileInput}
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.pptx,.txt,.csv"
+            multiple
+            onChange={(event) => setNewFiles(Array.from(event.target.files ?? []))}
+          />
+          {newFiles.length > 0 && (
+            <span className="text-xs font-normal text-muted-foreground">
+              Ожидают загрузки: {newFiles.map((file) => file.name).join(", ")}.
+            </span>
+          )}
+        </label>
+        {collections.length > 0 && (
+          <fieldset className="grid gap-2 rounded-xl border p-3">
+            <legend className="px-1 text-sm font-bold">Коллекции</legend>
+            <div className="flex flex-wrap gap-3">
+              {collections.map((collection) => (
+                <label className="flex items-center gap-2 text-sm" key={collection.id}>
+                  <input
+                    type="checkbox"
+                    checked={draft.collection_ids.includes(collection.id)}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        collection_ids: event.target.checked
+                          ? [...draft.collection_ids, collection.id]
+                          : draft.collection_ids.filter((id) => id !== collection.id),
+                      })
+                    }
+                  />
+                  {collection.title}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
-      </label>
-      {collections.length > 0 && (
-        <fieldset className="grid gap-2 rounded-xl border p-3">
-          <legend className="px-1 text-sm font-bold">Коллекции</legend>
-          <div className="flex flex-wrap gap-3">
-            {collections.map((collection) => (
-              <label className="flex items-center gap-2 text-sm" key={collection.id}>
+        {attachedFiles.length > 0 && (
+          <fieldset className="grid gap-2 rounded-xl border p-3">
+            <legend className="px-1 text-sm font-bold">Приложенные файлы</legend>
+            {attachedFiles.map((file) => (
+              <label key={file.id} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={draft.collection_ids.includes(collection.id)}
+                  checked={draft.file_ids.includes(file.id)}
                   onChange={(event) =>
                     setDraft({
                       ...draft,
-                      collection_ids: event.target.checked
-                        ? [...draft.collection_ids, collection.id]
-                        : draft.collection_ids.filter((id) => id !== collection.id),
+                      file_ids: event.target.checked
+                        ? [...draft.file_ids, file.id]
+                        : draft.file_ids.filter((id) => id !== file.id),
                     })
                   }
                 />
-                {collection.title}
+                {file.filename}
               </label>
             ))}
-          </div>
-        </fieldset>
-      )}
-      {current && current.files.length > 0 && (
-        <fieldset className="grid gap-2 rounded-xl border p-3">
-          <legend className="px-1 text-sm font-bold">Приложенные файлы</legend>
-          {current.files.map((file) => (
-            <label key={file.id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={draft.file_ids.includes(file.id)}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    file_ids: event.target.checked
-                      ? [...draft.file_ids, file.id]
-                      : draft.file_ids.filter((id) => id !== file.id),
-                  })
-                }
-              />
-              {file.filename}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {error && (
-        <p role="alert" className="m-0 text-sm font-bold text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" type="submit" disabled={busy || !hasContent}>
-          {busy ? "Сохраняем…" : "Сохранить материал"}
-        </Button>
-        <Button type="button" onClick={onCancel} disabled={busy}>
-          Отмена
-        </Button>
-      </div>
+          </fieldset>
+        )}
+        {error && (
+          <p role="alert" className="m-0 text-sm font-bold text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" type="submit" disabled={busy || !hasContent}>
+            {busy ? "Сохраняем…" : "Сохранить материал"}
+          </Button>
+          <Button type="button" onClick={onCancel} disabled={busy}>
+            Отмена
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }
@@ -246,6 +290,7 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
     tab === "create" ? "new" : null,
   );
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const [collectionName, setCollectionName] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -263,12 +308,23 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
     setError(null);
     await cache.invalidate(keys.materials, keys.collections);
   };
-  const save = async (input: AssignmentInput, files: File[]) => {
+  const save = async (
+    input: AssignmentInput,
+    files: File[],
+    onUploaded: (file: File, id: string) => void,
+  ) => {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setEditorError(null);
     try {
-      const uploaded = await Promise.all(files.map((file) => assignmentsApi.uploadFile(file)));
-      const data = { ...input, file_ids: [...input.file_ids, ...uploaded.map((file) => file.id)] };
+      const fileIds = [...input.file_ids];
+      for (const file of files) {
+        const uploaded = await assignmentsApi.uploadFile(file);
+        fileIds.push(uploaded.id);
+        onUploaded(file, uploaded.id);
+      }
+      const data = { ...input, file_ids: fileIds };
       if (editing === "new") await assignmentsApi.create(data);
       else if (editing) await assignmentsApi.update(editing.id, data);
       setEditing(null);
@@ -276,6 +332,7 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
     } catch (reason) {
       setEditorError(describeError(reason));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
@@ -303,6 +360,21 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
       await refresh();
     } catch (reason) {
       setError(describeError(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const renameCollection = async (id: string, title: string) => {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    try {
+      await assignmentsApi.renameCollection(id, title);
+      await refresh();
+      return true;
+    } catch (reason) {
+      setError(describeError(reason));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -347,6 +419,7 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
           busy={busy}
           error={editorError}
           onCancel={() => {
+            if (busy) return;
             setEditing(null);
             if (tab === "create") navigate(teacherRoutes.tasksBank);
           }}
@@ -380,29 +453,14 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
           ) : (
             <ul className="m-0 grid list-none gap-2 p-0">
               {collections.map((item) => (
-                <li
+                <CollectionRow
                   key={item.id}
-                  className="flex items-center justify-between gap-4 rounded-xl bg-secondary/50 px-3 py-2"
-                >
-                  <button
-                    className="text-left text-sm font-bold text-foreground underline"
-                    onClick={() => {
-                      setCollectionId(item.id);
-                    }}
-                    type="button"
-                  >
-                    {item.title}
-                  </button>
-                  <Button
-                    icon={Trash2}
-                    size="sm"
-                    onClick={() => void deleteCollection(item.id)}
-                    disabled={busy}
-                    aria-label={`Удалить коллекцию ${item.title}`}
-                  >
-                    Удалить
-                  </Button>
-                </li>
+                  value={item}
+                  busy={busy}
+                  onOpen={() => setCollectionId(item.id)}
+                  onRename={(title) => renameCollection(item.id, title)}
+                  onRemove={() => void deleteCollection(item.id)}
+                />
               ))}
             </ul>
           )}
@@ -503,6 +561,11 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
                     {item.text.slice(0, 400)}
                     {item.text.length > 400 ? "…" : ""}
                   </p>
+                  {item.text && (
+                    <CabinetDetails title="Посмотреть условие">
+                      <RichText value={item.text} />
+                    </CabinetDetails>
+                  )}
                   {item.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {item.tags.map((tag) => (

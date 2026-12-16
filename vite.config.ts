@@ -20,6 +20,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     define: { "import.meta.env.VITE_API_PREVIEW": JSON.stringify(apiPreview ? "1" : "0") },
     server: apiPreview ? { host: "127.0.0.1" } : { proxy },
     preview: { proxy },
+    // Avoid a late DEV reload that would discard a material draft on first preview.
+    optimizeDeps: { include: ["react-markdown", "remark-math", "rehype-katex"] },
     resolve: {
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     },

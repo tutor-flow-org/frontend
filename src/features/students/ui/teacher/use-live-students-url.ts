@@ -5,6 +5,8 @@ export type LiveTab = "active" | "archived";
 
 const tabs: LiveTab[] = ["active", "archived"];
 
+export const createStudentHref = `${teacherRoutes.students}?new=1`;
+
 export function liveStudentsHref(tab: LiveTab, studentId?: string | null): string {
   const query = new URLSearchParams({ status: tab });
   if (studentId) query.set("student", studentId);
@@ -17,6 +19,7 @@ export function useLiveStudentsUrl() {
   const tabParam = params.get("status");
   const tab = tabs.find((item) => item === tabParam) ?? "active";
   const studentId = params.get("student");
+  const creating = tab === "active" && params.get("new") === "1";
 
   const go = (next: { tab?: LiveTab; studentId?: string | null }) => {
     const nextTab = next.tab ?? tab;
@@ -25,5 +28,5 @@ export function useLiveStudentsUrl() {
     navigate(liveStudentsHref(nextTab, nextStudent), { scroll: false });
   };
 
-  return { tab, studentId, go };
+  return { tab, studentId, creating, go };
 }

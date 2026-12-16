@@ -1,19 +1,32 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { worksApi } from "../../api/works";
 import { useSessionQuery } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
+import { StudentTest } from "./student-test";
 import { WorkContent } from "./work-content";
 import { workStatus } from "./model";
 
-export function StudentWorksPage({ cardId }: { cardId: string }) {
-  return <StudentWorks key={cardId} cardId={cardId} />;
+export function StudentWorksPage({
+  cardId,
+  initialWorkId,
+}: {
+  cardId: string;
+  initialWorkId?: string;
+}) {
+  return (
+    <StudentWorks
+      key={`${cardId}:${initialWorkId ?? ""}`}
+      cardId={cardId}
+      initialWorkId={initialWorkId}
+    />
+  );
 }
 
-function StudentWorks({ cardId }: { cardId: string }) {
+function StudentWorks({ cardId, initialWorkId }: { cardId: string; initialWorkId?: string }) {
   const [now] = useState(() => Date.now());
-  const [workId, setWorkId] = useState<string | null>(null);
+  const [workId, setWorkId] = useState<string | null>(initialWorkId ?? null);
   const list = useSessionQuery(keys.studentWorks(cardId), (signal) =>
     worksApi.studentList(cardId, signal),
   );
@@ -22,6 +35,8 @@ function StudentWorks({ cardId }: { cardId: string }) {
     (signal) => worksApi.studentDetail(cardId, workId ?? "", signal),
     workId !== null,
   );
+  const { refetch } = detailQuery;
+  const reload = useCallback(() => refetch(), [refetch]);
   const rows = list.data;
   const detail = workId ? detailQuery.data : undefined;
   const queryError = list.error ?? (workId ? detailQuery.error : null);
@@ -71,15 +86,25 @@ function StudentWorks({ cardId }: { cardId: string }) {
           {!detail.content_visible ? (
             <p>Содержимое ещё недоступно.</p>
           ) : (
-            detail.items?.map((item) => (
-              <WorkContent
-                key={item.id}
-                item={item}
-                files={detail.files}
-                workId={detail.id}
-                cardId={cardId}
-              />
-            ))
+            detail.items?.map((item) =>
+              item.test ? (
+                <StudentTest
+                  key={`${detail.id}:${item.id}`}
+                  item={item}
+                  work={detail}
+                  files={detail.files}
+                  reload={reload}
+                />
+              ) : (
+                <WorkContent
+                  key={`${detail.id}:${item.id}`}
+                  item={item}
+                  files={detail.files}
+                  workId={detail.id}
+                  cardId={cardId}
+                />
+              ),
+            )
           )}
           <div>
             <Button onClick={() => setWorkId(null)}>Закрыть</Button>

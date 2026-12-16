@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1538 1023" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1538" y2="1023" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#eeecfb" />
+      <stop offset=".38" stop-color="#f7f8ff" />
+      <stop offset=".72" stop-color="#e1eeff" />
+      <stop offset="1" stop-color="#b9e8fb" />
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff" stop-opacity=".86" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="500" x2="1538" y2="820" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e9e9ff" />
+      <stop offset=".45" stop-color="#edf3ff" />
+      <stop offset="1" stop-color="#bbe8fa" />
+    </linearGradient>
+    <linearGradient id="lower" x1="0" y1="600" x2="1320" y2="920" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c6d9fc" />
+      <stop offset=".46" stop-color="#d5e6ff" />
+      <stop offset="1" stop-color="#b8e4fa" />
+    </linearGradient>
+  </defs>
+  <rect width="1538" height="1023" fill="url(#base)" opacity=".35" />
+  <ellipse cx="445" cy="310" rx="565" ry="450" fill="url(#light)" opacity=".6" />
+  <path d="M1060 0C980 160 877 179 690 221S233 408 0 472V0Z" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".45" />
+  <path d="M0 475C189 570 275 638 452 680S1008 658 1538 562V1023H0Z" fill="url(#ribbon)" stroke="#fff" stroke-opacity=".8" stroke-width="2" fill-opacity=".65" />
+  <path d="M0 597C188 667 290 735 531 681S1118 487 1538 583V1023H0Z" fill="url(#lower)" stroke="#fff" stroke-opacity=".65" stroke-width="2" fill-opacity=".65" />
+</svg>

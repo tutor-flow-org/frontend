@@ -10,15 +10,7 @@
   color: var(--faq-ink);
 }
 .section {
-  margin-top: calc(64px + var(--landing-section-extra));
-}
-.section::before {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  inset: -48px -12% -40px;
-  background: url("/landing/assets/faq-no-books/background.svg") center / 100% 100% no-repeat;
-  pointer-events: none;
+  margin-top: calc(56px + var(--landing-section-extra));
 }
 .heading {
   margin-bottom: 24px;
@@ -287,7 +279,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 20px;
-  margin-top: calc(64px + var(--landing-section-extra));
+  margin-top: calc(48px + var(--landing-section-extra));
   padding-block: 22px 30px;
   border-top: 1px solid #cee4f4;
   color: var(--faq-muted);
@@ -387,7 +379,7 @@
     margin-inline: calc((100% - (100vw - 40px)) / 2);
   }
   .section {
-    margin-top: calc(48px + var(--landing-section-extra));
+    margin-top: calc(40px + var(--landing-section-extra));
   }
   .title h2 {
     font-size: clamp(30px, 8vw, 40px);
@@ -406,7 +398,7 @@
     width: min(100%, 380px);
   }
   .footer {
-    margin-top: calc(48px + var(--landing-section-extra));
+    margin-top: calc(40px + var(--landing-section-extra));
   }
   .footerBrand {
     gap: 14px;

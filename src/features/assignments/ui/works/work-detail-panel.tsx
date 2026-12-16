@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { worksApi, type WorkDetail, type TeacherWork } from "../../api/works";
+import { teacherRoutes } from "../../../../config/routes";
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { WorkContent } from "./work-content";
 import { field, section, SourceSelect, toggle, type WorkChoices } from "./work-form";
 import { localTime, sourceOf, utcTime, workStatus } from "./model";
+
+const TestPrint = lazy(() =>
+  import("../tests/test-print").then((module) => ({ default: module.TestPrint })),
+);
 
 export function WorkDetailPanel({
   detail,
@@ -35,6 +41,7 @@ export function WorkDetailPanel({
   const [allowLate, setAllowLate] = useState(detail.allow_late);
   const [source, setSource] = useState("");
   const [itemId, setItemId] = useState("");
+  const [printItemId, setPrintItemId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const eligible = batch.filter(
@@ -86,6 +93,26 @@ export function WorkDetailPanel({
       {detail.items.map((item) => (
         <div className="grid gap-2 rounded-xl border p-3" key={item.id}>
           <WorkContent item={item} files={detail.files} workId={detail.id} />
+          {item.test &&
+            (printItemId === item.id ? (
+              <Suspense fallback={<p role="status">Готовим печать…</p>}>
+                <TestPrint test={item.test} work={{ workId: detail.id, itemId: item.id }} />
+              </Suspense>
+            ) : (
+              <div>
+                <Button type="button" onClick={() => setPrintItemId(item.id)}>
+                  Подготовить печать выданной версии
+                </Button>
+              </div>
+            ))}
+          {item.submission && (
+            <CabinetLink
+              href={`${teacherRoutes.review}?work=${encodeURIComponent(detail.id)}`}
+              className="font-bold text-primary underline"
+            >
+              К проверке ответов
+            </CabinetLink>
+          )}
           {item.started_at && <p>Выполнение начато — содержание сохранено.</p>}
         </div>
       ))}

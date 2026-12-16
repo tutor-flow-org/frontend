@@ -24,6 +24,7 @@ export function CabinetShell({
   const menu = useCabinetMenu();
   const role = roleOfPath(pathname);
   const isStudentHome = pathname === studentRoutes.home;
+  const isStudentCabinet = isStudentHome || pathname.startsWith(`${studentRoutes.home}/`);
   const isStudio = [
     teacherRoutes.tasksCreate,
     teacherRoutes.tasksBank,
@@ -39,6 +40,7 @@ export function CabinetShell({
         <div
           className={cx(
             styles.app,
+            pathname === teacherRoutes.overview && styles.teacherDashboard,
             (pathname === teacherRoutes.overview ||
               pathname === teacherRoutes.schedule ||
               pathname === teacherRoutes.students ||
@@ -50,6 +52,7 @@ export function CabinetShell({
             pathname === teacherRoutes.students && styles.students,
             pathname === teacherRoutes.finance && styles.finance,
             isStudio && styles.studio,
+            isStudentCabinet && styles.studentNav,
             isStudentHome && styles.studentMain,
           )}
         >

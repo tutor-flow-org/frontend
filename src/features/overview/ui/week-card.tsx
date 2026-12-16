@@ -14,15 +14,18 @@ export function WeekCard({
   week,
   today,
   showCapacity = true,
+  showIcon = false,
 }: {
   week: WeekPlan;
   today: string;
   showCapacity?: boolean;
+  showIcon?: boolean;
 }) {
   const total = weekTotal(week.days);
   return (
     <OverviewSection
       title={text.title}
+      icon={showIcon ? "weekly-load" : undefined}
       action={
         showCapacity && (
           <Badge className="bg-[var(--main-highlight)] text-primary">
@@ -46,6 +49,7 @@ export function WeekCard({
               <span aria-hidden="true">{day.lessons}</span>
               <span
                 className={cx(styles.bar, day.today && styles.barToday)}
+                data-zero={day.lessons === 0}
                 style={{ height: `${barHeightPercent(day.lessons, week.days) * 0.65}%` }}
                 aria-hidden="true"
               />

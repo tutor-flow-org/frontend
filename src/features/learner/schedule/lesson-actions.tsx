@@ -9,6 +9,8 @@ import { useSessionQuery } from "../../../shared/api/query";
 import { keys } from "../../../shared/api/query-keys";
 import { describeError } from "../../../shared/api/client";
 import { Button } from "../../../shared/cabinet/ui/button";
+import { LessonJoinLink } from "../../scheduling/ui/lesson-join-link";
+import { lessonJoinUrl } from "../../scheduling/model/meeting-url";
 import {
   canWithdraw,
   confirmationLabels,
@@ -23,12 +25,16 @@ export function LessonActions({
   lesson,
   zone,
   accountId,
+  now,
+  canManageSchedule,
   onChanged,
 }: {
   role: CabinetRole;
   lesson: OwnLesson;
   zone: string;
   accountId: string | null;
+  now: number;
+  canManageSchedule: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -38,7 +44,6 @@ export function LessonActions({
   const [kind, setKind] = useState<ChangeKind>("cancel");
   const [reason, setReason] = useState("");
   const [start, setStart] = useState("");
-  const [now] = useState(() => Date.now());
   const { card_id, id, series_id } = lesson;
   const changesQuery = useSessionQuery(
     keys.learnerChanges(role, card_id, id),
@@ -83,13 +88,14 @@ export function LessonActions({
     }
   };
   const editable = editableLesson(lesson, now);
+  const joinUrl = lessonJoinUrl(lesson, now);
   return (
     <div className="grid gap-2">
       <p className="text-sm">
         {confirmationLabels[lesson.confirmation.state]}
         {lesson.confirmation.deadline && " · до " + displayTime(lesson.confirmation.deadline, zone)}
       </p>
-      {lesson.can_reply && (
+      {canManageSchedule && lesson.can_reply && (
         <div className="flex flex-wrap gap-2">
           <Button
             disabled={busy}
@@ -105,6 +111,11 @@ export function LessonActions({
           >
             Отказаться
           </Button>
+        </div>
+      )}
+      {joinUrl && (
+        <div>
+          <LessonJoinLink url={joinUrl} />
         </div>
       )}
       <div>
@@ -126,7 +137,7 @@ export function LessonActions({
                   {segment.title || "Серия"} · {confirmationLabels[segment.confirmation.state]}
                 </p>
               ))}
-              {series.can_reply && !series.deleted && (
+              {canManageSchedule && series.can_reply && !series.deleted && (
                 <div className="flex flex-wrap gap-2">
                   <Button
                     disabled={busy}
@@ -164,7 +175,7 @@ export function LessonActions({
               </span>
               {change.reason && <p className="whitespace-pre-wrap">{change.reason}</p>}
               {change.proposed_start && <p>{displayTime(change.proposed_start, zone)}</p>}
-              {canWithdraw(lesson, change, accountId, now) && (
+              {canManageSchedule && canWithdraw(lesson, change, accountId, now) && (
                 <div>
                   <Button
                     disabled={busy}
@@ -178,52 +189,55 @@ export function LessonActions({
               )}
             </div>
           ))}
-          {editable && changes && !changes.some((change) => change.state === "pending") && (
-            <fieldset disabled={busy} className="grid gap-2">
-              <legend className="font-bold">Новый запрос</legend>
-              <p className="text-sm text-muted-foreground">
-                Запрос может отправить только ответственный за расписание. Решение принимает
-                преподаватель.
-              </p>
-              <label className="grid gap-1">
-                Действие
-                <select
-                  aria-label="Действие"
-                  className="rounded-md border bg-card p-2"
-                  value={kind}
-                  onChange={(event) => setKind(event.target.value as ChangeKind)}
-                >
-                  <option value="cancel">Попросить отменить</option>
-                  {!lesson.group && <option value="reschedule">Попросить перенести</option>}
-                </select>
-              </label>
-              {kind === "reschedule" && (
+          {canManageSchedule &&
+            editable &&
+            changes &&
+            !changes.some((change) => change.state === "pending") && (
+              <fieldset disabled={busy} className="grid gap-2">
+                <legend className="font-bold">Новый запрос</legend>
+                <p className="text-sm text-muted-foreground">
+                  Запрос может отправить только ответственный за расписание. Решение принимает
+                  преподаватель.
+                </p>
                 <label className="grid gap-1">
-                  Предлагаемое время (необязательно), {zone}
-                  <input
-                    className="min-w-0 rounded-md border bg-card p-2"
-                    type="datetime-local"
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
+                  Действие
+                  <select
+                    aria-label="Действие"
+                    className="rounded-md border bg-card p-2"
+                    value={kind}
+                    onChange={(event) => setKind(event.target.value as ChangeKind)}
+                  >
+                    <option value="cancel">Попросить отменить</option>
+                    {!lesson.group && <option value="reschedule">Попросить перенести</option>}
+                  </select>
+                </label>
+                {kind === "reschedule" && (
+                  <label className="grid gap-1">
+                    Предлагаемое время (необязательно), {zone}
+                    <input
+                      className="min-w-0 rounded-md border bg-card p-2"
+                      type="datetime-local"
+                      value={start}
+                      onChange={(event) => setStart(event.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="grid gap-1">
+                  Причина (необязательно)
+                  <textarea
+                    className="rounded-md border bg-card p-2"
+                    maxLength={1000}
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
                   />
                 </label>
-              )}
-              <label className="grid gap-1">
-                Причина (необязательно)
-                <textarea
-                  className="rounded-md border bg-card p-2"
-                  maxLength={1000}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </label>
-              <div>
-                <Button disabled={busy} onClick={send}>
-                  Отправить запрос
-                </Button>
-              </div>
-            </fieldset>
-          )}
+                <div>
+                  <Button disabled={busy} onClick={send}>
+                    Отправить запрос
+                  </Button>
+                </div>
+              </fieldset>
+            )}
         </div>
       )}
       {message && <p role="status">{message}</p>}

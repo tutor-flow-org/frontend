@@ -27,7 +27,11 @@ export function LessonBlock({ lesson, past, position, onOpen }: Props) {
           onClick={() => onOpen(lesson)}
           aria-label={lessonSummary(lesson, student)}
         >
-          <span className={styles.blockName}>{student.name.split(" ")[0]}</span>
+          <span className={styles.blockName}>
+            {lesson.type === "group"
+              ? (lesson.groupTitle ?? "Несколько учеников")
+              : student.name.split(" ")[0]}
+          </span>
           <span className={styles.blockTime}>{lessonTime(lesson)}</span>
           {student.payment === "debt" && (
             <span className={styles.blockDebt}>{cabinet.teacher.schedule.pay.debt}</span>

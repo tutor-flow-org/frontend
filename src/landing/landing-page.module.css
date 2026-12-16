@@ -6,7 +6,9 @@
 }
 
 .root {
-  --landing-section-extra: 16px;
+  --landing-section-extra: 8px;
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   overflow: clip;
   color: var(--landing-ink);
@@ -16,7 +18,7 @@
 }
 @media (max-width: 768px) {
   .root {
-    --landing-section-extra: 12px;
+    --landing-section-extra: 6px;
   }
 }
 .container {
@@ -1599,21 +1601,6 @@
   width: min(1312px, calc(100vw - 80px));
   margin-inline: calc((100% - min(1312px, calc(100vw - 80px))) / 2);
 }
-.heroStage::before {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  top: -72px;
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  background:
-    radial-gradient(ellipse at 92% 3%, #c4e6fb, transparent 47%),
-    radial-gradient(ellipse at 37% 30%, #f9fcff, transparent 58%);
-  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
-  pointer-events: none;
-}
 .heroStage .hero {
   position: relative;
   grid-template-columns: 44% 56%;
@@ -2132,5 +2119,78 @@
   .heroStage .aiStrip:is(:hover, :focus-visible) .aiArt,
   .heroStage :is(.featureCard, .aiStrip):is(:hover, :focus-visible) .circle svg {
     transform: none;
+  }
+}
+
+/* Плоское оформление только четырёх CTA шапки и приветственного экрана. */
+.header .flatButton,
+.heroActions .flatButton {
+  border: 1px solid #007bff;
+  background-image: none;
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.header .flatButton {
+  border-radius: 999px;
+}
+
+.heroStage .heroActions .flatButton {
+  border-radius: 14px;
+}
+
+.header .flatButton.flatFilled,
+.heroActions .flatButton.flatFilled {
+  background: #007bff;
+  color: #fff;
+}
+
+.header .flatButton.flatFilled:hover,
+.heroActions .flatButton.flatFilled:hover {
+  border-color: color-mix(in srgb, #007bff 88%, #111b63);
+  background: color-mix(in srgb, #007bff 88%, #111b63);
+}
+
+.header .flatButton.flatFilled:active,
+.heroActions .flatButton.flatFilled:active {
+  border-color: color-mix(in srgb, #007bff 76%, #111b63);
+  background: color-mix(in srgb, #007bff 76%, #111b63);
+}
+
+.header .flatButton.flatOutline,
+.heroActions .flatButton.flatOutline {
+  background: transparent;
+  color: #111b63;
+}
+
+.header .flatButton.flatOutline:hover,
+.heroActions .flatButton.flatOutline:hover {
+  border-color: #007bff;
+  background: color-mix(in srgb, #007bff 6%, transparent);
+}
+
+.header .flatButton.flatOutline:active,
+.heroActions .flatButton.flatOutline:active {
+  border-color: #007bff;
+  background: color-mix(in srgb, #007bff 12%, transparent);
+}
+
+.header .flatButton:focus-visible,
+.heroActions .flatButton:focus-visible {
+  outline: 3px solid #111b63;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header .flatButton,
+  .heroActions .flatButton {
+    transition: none;
   }
 }

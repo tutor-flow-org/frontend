@@ -9,24 +9,10 @@ section.section {
   align-items: center;
   width: min(1240px, calc(100vw - 80px));
   gap: clamp(24px, 3.8vw, 48px);
-  margin: calc(44px + var(--landing-section-extra))
+  margin: calc(36px + var(--landing-section-extra))
     calc((100% - min(1240px, calc(100vw - 80px))) / 2) 0;
   padding-block: 32px 16px;
   color: var(--demo-ink);
-}
-.section::before {
-  position: absolute;
-  z-index: -2;
-  content: "";
-  inset: -24px auto -20px 50%;
-  width: 100vw;
-  background:
-    url("/landing/assets/demo-refined/waves.svg") center / 100% 100% no-repeat,
-    radial-gradient(ellipse at 5% 48%, rgb(183 230 255 / 48%), transparent 48%),
-    radial-gradient(ellipse at 98% 20%, rgb(172 230 255 / 45%), transparent 50%);
-  mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
-  transform: translateX(-50%);
-  pointer-events: none;
 }
 .section .copy {
   display: flex;
@@ -244,7 +230,7 @@ section.section {
 }
 @media (max-width: 420px) {
   section.section {
-    margin-top: calc(36px + var(--landing-section-extra));
+    margin-top: calc(32px + var(--landing-section-extra));
   }
   .section .copy .cta {
     min-height: 48px;

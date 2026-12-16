@@ -97,6 +97,8 @@ export type LessonRow = {
   status: LessonStatus;
   minutes: number;
   past: boolean;
+  outcome?: LessonOutcome;
+  durationMin?: number;
 };
 
 export type AttentionKind = "lesson" | "review" | "debt" | "package" | "inactive";
@@ -105,6 +107,8 @@ export type AttentionItem = {
   title: string;
   note: string;
   studentId?: string;
+  id?: string;
+  actionLabel?: string;
 };
 
 export type WeekDay = { label: string; date: string; lessons: number; today?: boolean };
@@ -205,6 +209,7 @@ export type LessonOutcome = "scheduled" | "completed" | "no_show" | "cancelled";
 
 export type ScheduleLesson = {
   id: string;
+  title?: string;
   studentId: string;
   participantIds?: string[];
   date: string;
