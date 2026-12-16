@@ -19,6 +19,7 @@ import {
 } from "@/shared/ui/kit/dropdown-menu";
 import styles from "./layout.module.css";
 import { CabinetSwitcher } from "../cabinet-switcher";
+import { isCabinetActive } from "../navigation";
 import { SheetTrigger } from "../../ui/kit/sheet";
 
 const text = cabinet.shell;
@@ -36,23 +37,19 @@ type Props = {
  */
 export function Topbar({ role, pathname, menuOpen }: Props) {
   const session = useSession();
+  const parent = isCabinetActive(pathname, routes.parentCabinet);
   // В рабочей сборке репетитор — вошедший пользователь; ученик в шапке бывает только в демо.
   const person = session.demoPerson ?? {
     name: session.displayName,
     initials: initialsOf(session.displayName),
     color: role === "teacher" ? ("sky" as const) : ("peach" as const),
-    roleLabel:
-      role === "teacher"
-        ? text.teacherRole
-        : pathname.startsWith(routes.parentCabinet)
-          ? "Родитель"
-          : "Ученик",
+    roleLabel: role === "teacher" ? text.teacherRole : parent ? "Родитель" : "Ученик",
   };
   const help = env.supportUrl ?? `${routes.home}#faq`;
   const inbox =
     role === "teacher"
       ? teacherRoutes.notifications
-      : pathname.startsWith(routes.parentCabinet)
+      : parent
         ? parentRoutes.notifications
         : studentRoutes.notifications;
 

@@ -16,6 +16,7 @@ import { cabinet, type Role, type IconName, type NavItem } from "../content/cabi
 import { CabinetLink } from "../ui/cabinet-link";
 import { NavigationPanel } from "./navigation-panel";
 import { parentRoutes, routes, studentRoutes, teacherRoutes } from "../../../config/routes";
+import { isCabinetActive } from "../navigation";
 import styles from "./layout.module.css";
 
 type Props = {
@@ -31,8 +32,7 @@ function isActive(pathname: string, path: string, prefix?: string) {
 }
 
 export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
-  const parent =
-    pathname === routes.parentCabinet || pathname.startsWith(`${routes.parentCabinet}/`);
+  const parent = isCabinetActive(pathname, routes.parentCabinet);
   const items: NavItem[] = parent
     ? [
         { path: routes.parentCabinet, label: "Главная", icon: "home" },
