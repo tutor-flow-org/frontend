@@ -1,4 +1,4 @@
-import { rubPrice } from "../../groups/api/groups";
+import { rubPrice } from "../../../shared/money/rubles";
 import type { LearningProfile } from "../../students/api/profiles-api";
 
 export type ParticipantDraft = { profileId: string | null; price: string };

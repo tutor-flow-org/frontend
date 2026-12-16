@@ -1,3 +1,4 @@
+import { rubPrice } from "../../shared/money/rubles";
 import { GroupLessons } from "../../features/groups/ui/group-lessons";
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { useSession } from "../../shared/cabinet/session/session-context";
@@ -5,12 +6,7 @@ import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { workContextHref } from "../../features/assignments/ui/works/work-context";
 import { Archive, ArchiveRestore, Plus, Trash2, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import {
-  groupsApi,
-  rubPrice,
-  type Group,
-  type GroupMember,
-} from "../../features/groups/api/groups";
+import { groupsApi, type Group, type GroupMember } from "../../features/groups/api/groups";
 import { studentsApi, type TeacherCard } from "../../features/students/api/students";
 import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";

@@ -7,7 +7,7 @@ import { nowIn } from "../../../shared/dates/zoned";
 import { Button } from "../../../shared/cabinet/ui/button";
 import { useNotifier } from "../../../shared/cabinet/ui/notifications";
 import { Input } from "../../../shared/ui/kit/input";
-import { rubPrice } from "../../groups/api/groups";
+import { rubPrice } from "../../../shared/money/rubles";
 import { lessonPayments, type LessonPayment, type LessonReceivable } from "../api/lesson-payments";
 
 const rubles = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
