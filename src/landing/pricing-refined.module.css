@@ -10,18 +10,6 @@
   margin: 0 calc((100% - min(1240px, calc(100vw - 80px))) / 2);
   color: var(--pricing-ink);
 }
-.section::before {
-  position: absolute;
-  z-index: -2;
-  content: "";
-  inset: 68px auto -20px 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  background:
-    radial-gradient(ellipse at 5% 48%, rgb(183 230 255 / 48%), transparent 48%),
-    radial-gradient(ellipse at 98% 20%, rgb(172 230 255 / 45%), transparent 50%);
-  pointer-events: none;
-}
 .heading {
   position: relative;
   width: max-content;

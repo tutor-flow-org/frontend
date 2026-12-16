@@ -12,7 +12,7 @@ export const lessonsText = {
   outcome: {
     scheduled: "Запланирован",
     completed: "Проведён",
-    no_show: "Пропущен",
+    no_show: "Не состоялось",
     cancelled: "Отменён",
   },
   needsMark: "Нужна отметка",

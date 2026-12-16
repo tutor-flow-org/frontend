@@ -42,16 +42,22 @@ const kindStyles: Record<AttentionKind, string> = {
 export function AttentionCard({
   items,
   onAction,
+  showIcon = false,
 }: {
   items: AttentionItem[];
   onAction?: (item: AttentionItem) => void;
+  showIcon?: boolean;
 }) {
   const { notify } = useNotifier();
   // Скрытые и выполненные пункты; пока нет сервера, живут до перезагрузки (OVERVIEW-7).
-  const [hidden, setHidden] = useState<AttentionKind[]>([]);
-  const visible = mainAttention(items, hidden, text.maxItems);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const visible = mainAttention(
+    items.filter((item) => !hidden.includes(item.id ?? item.kind)),
+    [],
+    text.maxItems,
+  );
 
-  const hide = (kind: AttentionKind) => setHidden((current) => [...current, kind]);
+  const hide = (item: AttentionItem) => setHidden((current) => [...current, item.id ?? item.kind]);
 
   const act = (item: AttentionItem) => {
     if (onAction) {
@@ -63,13 +69,14 @@ export function AttentionCard({
     if (destination.to === "review") return navigate(teacherRoutes.review);
     if (destination.to === "student")
       return navigate(studentsHref("active", destination.studentId));
-    hide(item.kind);
+    hide(item);
     notify(text.lessonDone);
   };
 
   return (
     <OverviewSection
       title={text.title}
+      icon={showIcon ? "attention" : undefined}
       action={<span className={styles.attentionCount}>{visible.length}</span>}
     >
       {visible.length === 0 ? (
@@ -83,7 +90,7 @@ export function AttentionCard({
         <RowList>
           {visible.map((item) => (
             // Кнопки всегда справа от текста: текст сжимается, а не перескакивает под кнопку (OVERVIEW-7).
-            <div key={item.kind} className={styles.attentionRow}>
+            <div key={item.id ?? item.kind} className={styles.attentionRow}>
               <span
                 className={cx(
                   "grid size-9.5 flex-none place-items-center rounded-full",
@@ -100,13 +107,13 @@ export function AttentionCard({
                 <small>{item.note}</small>
               </div>
               <Button size="sm" onClick={() => act(item)}>
-                {text.actions[item.kind]}
+                {item.actionLabel ?? text.actions[item.kind]}
               </Button>
               <button
                 type="button"
                 className={styles.dismiss}
                 aria-label={text.hide(item.title)}
-                onClick={() => hide(item.kind)}
+                onClick={() => hide(item)}
               >
                 <X size={16} aria-hidden="true" />
               </button>

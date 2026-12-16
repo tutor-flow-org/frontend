@@ -31,9 +31,15 @@ const AssignmentsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("../../pages/teacher/settings-page").then((m) => ({ default: m.SettingsPage })),
 );
-const WorkingSectionPlaceholder = lazy(() =>
-  import("../../pages/teacher/working-section-placeholder").then((m) => ({
-    default: m.WorkingSectionPlaceholder,
+const FinancePage = lazy(() =>
+  import("../../pages/teacher/finance-page").then((m) => ({ default: m.FinancePage })),
+);
+const ReviewPage = lazy(() =>
+  import("../../pages/teacher/review-page").then((m) => ({ default: m.ReviewPage })),
+);
+const NotificationInbox = lazy(() =>
+  import("../../features/notifications/notification-inbox").then((m) => ({
+    default: m.NotificationInbox,
   })),
 );
 
@@ -48,8 +54,9 @@ const screens: Record<string, () => ReactNode> = {
   [teacherRoutes.tasksCreate]: () => <AssignmentsPage tab="create" />,
   [teacherRoutes.tasksBank]: () => <AssignmentsPage tab="bank" />,
   [teacherRoutes.tasksMine]: () => <AssignmentsPage tab="mine" />,
-  [teacherRoutes.review]: () => <WorkingSectionPlaceholder section="review" />,
-  [teacherRoutes.finance]: () => <WorkingSectionPlaceholder section="finance" />,
+  [teacherRoutes.review]: () => <ReviewPage />,
+  [teacherRoutes.finance]: () => <FinancePage />,
+  [teacherRoutes.notifications]: () => <NotificationInbox cabinetRole="teacher" />,
   [studentRoutes.home]: () => <SoonPage section="student" />,
   [studentRoutes.tasks]: () => <SoonPage section="student" />,
   [studentRoutes.materials]: () => <SoonPage section="student" />,

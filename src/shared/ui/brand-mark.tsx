@@ -4,14 +4,11 @@ import styles from "./brand-mark.module.css";
 export function BrandMark({ compactAt = 359 }: { compactAt?: number }) {
   return (
     <picture className={styles.artwork}>
-      <source
-        media={`(max-width: ${compactAt}px)`}
-        srcSet="/landing/assets/brand/tyutor-mark.svg"
-      />
+      <source media={`(max-width: ${compactAt}px)`} srcSet="/landing/assets/brand/tutor-mark.svg" />
       <img
-        src="/landing/assets/brand/tyutor-logo.svg"
-        width="1390"
-        height="290"
+        src="/landing/assets/brand/tutor-logo.svg"
+        width="1724"
+        height="390"
         alt=""
         aria-hidden="true"
       />

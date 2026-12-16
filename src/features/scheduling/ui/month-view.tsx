@@ -7,6 +7,7 @@ import { lessonColorStyle } from "./schedule-style";
 import { isCancelled } from "./lesson-meta";
 import { useSchedulePeople } from "./schedule-people";
 import styles from "./schedule.module.css";
+import type { BusyPeriod } from "../model/calendar-busy";
 
 const text = cabinet.teacher.schedule;
 const MAX_DOTS = 6;
@@ -18,9 +19,10 @@ type Props = {
   date: string;
   today: string;
   onPick: (date: string) => void;
+  busy?: BusyPeriod[];
 };
 
-export function MonthView({ lessons: all, date, today, onPick }: Props) {
+export function MonthView({ lessons: all, date, today, onPick, busy = [] }: Props) {
   const people = useSchedulePeople();
   const weeks = monthGrid(date);
   // В месяце — только то, что состоится или состоялось: отменённые видны в днях и списке.
@@ -41,7 +43,8 @@ export function MonthView({ lessons: all, date, today, onPick }: Props) {
         {weeks.flat().map((day, index) => {
           const dayLessons = lessonsOn(lessons, day);
           const weekend = index % 7 >= 5;
-          const label = `${parseDate(day).getDate()}: ${dayLessons.length ? text.monthDay(dayLessons.length) : text.noLessons}`;
+          const busyCount = busy.filter((period) => period.date === day).length;
+          const label = `${parseDate(day).getDate()}: ${dayLessons.length ? text.monthDay(dayLessons.length) : text.noLessons}${busyCount ? `, личная занятость: ${busyCount}` : ""}`;
           return (
             <button
               key={day}
@@ -56,6 +59,11 @@ export function MonthView({ lessons: all, date, today, onPick }: Props) {
               aria-label={label}
             >
               <span className={styles.monthNumber}>{parseDate(day).getDate()}</span>
+              {busyCount > 0 && (
+                <span className={styles.monthBusy} aria-hidden="true">
+                  Занято · {busyCount}
+                </span>
+              )}
               <span className={styles.dots} aria-hidden="true">
                 {dayLessons.slice(0, MAX_DOTS).map((lesson) => (
                   <i

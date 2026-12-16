@@ -13,6 +13,9 @@ export function StudentAssignmentsPage({
   cards: CabinetCard[];
   works: StudentWork[];
 }) {
+  const pending = (work: StudentWork) => (work.tests_submitted ?? 0) > (work.tests_published ?? 0);
+  const published = (work: StudentWork) => (work.tests_published ?? 0) > 0;
+  const active = works.filter((work) => !work.cancelled_at);
   return (
     <div className={styles.root}>
       <header className={styles.header}>
@@ -24,17 +27,27 @@ export function StudentAssignmentsPage({
           {[
             {
               label: "Выдано",
-              value: works.filter((work) => !work.cancelled_at).length,
+              value: active.length,
               Icon: Zap,
               tone: styles.activeMetric,
             },
-            { label: "На проверке", value: "—", Icon: CalendarDays, tone: styles.deadlineMetric },
-            { label: "Проверено", value: "—", Icon: Circle, tone: styles.notStartedMetric },
+            {
+              label: "На проверке",
+              value: active.filter(pending).length,
+              Icon: CalendarDays,
+              tone: styles.deadlineMetric,
+            },
+            {
+              label: "Есть результат",
+              value: active.filter(published).length,
+              Icon: Circle,
+              tone: styles.notStartedMetric,
+            },
           ].map(({ label, value, Icon, tone }) => (
             <div key={label} className={`${styles.metric} ${tone}`}>
               <Icon size={21} aria-hidden="true" />
               <dt>{label}</dt>
-              <dd data-empty={value === "—" || undefined}>{value}</dd>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
@@ -53,28 +66,34 @@ export function StudentAssignmentsPage({
           />
         </picture>
       </header>
-      {works
-        .filter((work) => !work.cancelled_at)
-        .map((work) => (
-          <section className={styles.card} key={work.id}>
-            <div className={styles.cardHead}>
-              <h2>{work.title}</h2>
-              <p>{work.content_visible ? "Работа доступна" : "Откроется позже"}</p>
-            </div>
-            <p className={styles.meta}>
-              {work.due_at
-                ? `Срок: ${new Date(work.due_at).toLocaleDateString("ru-RU")}`
-                : "Без срока"}
+      {active.map((work) => (
+        <section className={styles.card} key={work.id}>
+          <div className={styles.cardHead}>
+            <h2>{work.title}</h2>
+            <p>
+              {pending(work)
+                ? "На проверке"
+                : published(work)
+                  ? "Опубликован результат"
+                  : work.content_visible
+                    ? "Работа доступна"
+                    : "Откроется позже"}
             </p>
-            <CabinetLink
-              href={`/student?card=${encodeURIComponent(work.card_id)}`}
-              className="text-sm font-bold text-primary"
-            >
-              Подробнее
-            </CabinetLink>
-          </section>
-        ))}
-      {works.length === 0 && (
+          </div>
+          <p className={styles.meta}>
+            {work.due_at
+              ? `Срок: ${new Date(work.due_at).toLocaleDateString("ru-RU")}`
+              : "Без срока"}
+          </p>
+          <CabinetLink
+            href={`/student?${new URLSearchParams({ card: work.card_id, work: work.id })}`}
+            className="text-sm font-bold text-primary"
+          >
+            {published(work) ? "Открыть результат" : "Открыть работу"}
+          </CabinetLink>
+        </section>
+      ))}
+      {active.length === 0 && (
         <section className={styles.card}>
           <h2>Работ пока нет</h2>
           <p>Здесь появятся задания от преподавателя.</p>

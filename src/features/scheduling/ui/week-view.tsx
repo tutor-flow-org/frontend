@@ -11,6 +11,7 @@ import { cx } from "../../../shared/cabinet/ui/cx";
 import { FreeSlot } from "./free-slot";
 import { LessonBlock } from "./lesson-block";
 import styles from "./schedule.module.css";
+import type { BusyPeriod } from "../model/calendar-busy";
 
 const text = cabinet.teacher.schedule;
 
@@ -20,9 +21,10 @@ type Props = {
   date: string;
   onOpen: (lesson: ScheduleLesson) => void;
   onCreate: (date: string, start: string) => void;
+  busy?: BusyPeriod[];
 };
 
-export function WeekView({ data, lessons, date, onOpen, onCreate }: Props) {
+export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: Props) {
   const { today, now, work } = data;
   const dates = weekDates(date);
   const hours = gridHours(work);
@@ -81,6 +83,33 @@ export function WeekView({ data, lessons, date, onOpen, onCreate }: Props) {
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
               <div className={styles.columnHit} onClick={(event) => createAt(day, event)} />
             )}
+            {busy
+              .filter((period) => period.date === day)
+              .map((period) => {
+                const position = blockPosition(period.start, period.gridDurationMin, work.start);
+                return (
+                  <div
+                    key={period.id}
+                    className={styles.busyPeriod}
+                    role="note"
+                    aria-label={`Личная занятость: ${day}, ${period.start}–${period.end}, ${period.durationMin} мин`}
+                    title={`Личная занятость · ${period.start}–${period.end}`}
+                    style={{
+                      top: `calc(var(--schedule-hour-height) * ${position.topHours} + 1px)`,
+                      height: `max(12px, calc(var(--schedule-hour-height) * ${position.heightHours} - 2px))`,
+                    }}
+                  >
+                    {period.gridDurationMin >= 30 && (
+                      <>
+                        <b>Занято</b>
+                        <span>
+                          {period.start}–{period.end}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             {freeByDate
               .filter((item) => item.date === day)
               .map(({ window }) => {

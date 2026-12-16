@@ -1,7 +1,7 @@
-import { CaretDown, Crown, Lifebuoy, List, SignOut } from "@phosphor-icons/react";
+import { Bell, CaretDown, Crown, Lifebuoy, List, SignOut } from "@phosphor-icons/react";
 import { navigate } from "../../../app/router";
 import { env } from "../../../config/env";
-import { routes, teacherRoutes } from "../../../config/routes";
+import { parentRoutes, routes, studentRoutes, teacherRoutes } from "../../../config/routes";
 import { BrandMark } from "../../ui/brand-mark";
 import { cabinet, type Role } from "../content/cabinet.ru";
 import { initialsOf } from "../../../features/students/model/new-student";
@@ -19,6 +19,7 @@ import {
 } from "@/shared/ui/kit/dropdown-menu";
 import styles from "./layout.module.css";
 import { CabinetSwitcher } from "../cabinet-switcher";
+import { isCabinetActive } from "../navigation";
 import { SheetTrigger } from "../../ui/kit/sheet";
 
 const text = cabinet.shell;
@@ -36,15 +37,21 @@ type Props = {
  */
 export function Topbar({ role, pathname, menuOpen }: Props) {
   const session = useSession();
+  const parent = isCabinetActive(pathname, routes.parentCabinet);
   // В рабочей сборке репетитор — вошедший пользователь; ученик в шапке бывает только в демо.
   const person = session.demoPerson ?? {
     name: session.displayName,
     initials: initialsOf(session.displayName),
     color: role === "teacher" ? ("sky" as const) : ("peach" as const),
-    roleLabel:
-      role === "teacher" ? text.teacherRole : pathname === "/parent" ? "Родитель" : "Ученик",
+    roleLabel: role === "teacher" ? text.teacherRole : parent ? "Родитель" : "Ученик",
   };
   const help = env.supportUrl ?? `${routes.home}#faq`;
+  const inbox =
+    role === "teacher"
+      ? teacherRoutes.notifications
+      : parent
+        ? parentRoutes.notifications
+        : studentRoutes.notifications;
 
   return (
     <header className={styles.top}>
@@ -59,7 +66,7 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
           />
         </SheetTrigger>
         <CabinetLink className={styles.logo} href={routes.home} aria-label={text.homeLabel}>
-          <BrandMark compactAt={380} />
+          <BrandMark compactAt={420} />
         </CabinetLink>
         <span className={styles.divider} aria-hidden="true" />
         <CabinetSwitcher
@@ -76,6 +83,16 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
       </div>
 
       <div className={styles.me}>
+        {!session.demo && (
+          <CabinetLink
+            href={inbox}
+            className={styles.inbox}
+            aria-label="Уведомления"
+            aria-current={pathname === inbox ? "page" : undefined}
+          >
+            <Bell size={22} aria-hidden="true" />
+          </CabinetLink>
+        )}
         <a
           className={styles.help}
           href={help}

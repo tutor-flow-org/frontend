@@ -1,7 +1,7 @@
 import { teacherRoutes } from "../../config/routes";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { useState } from "react";
-import { worksApi, type WorkInput } from "../../features/assignments/api/works";
+import { describeWorkError, worksApi, type WorkInput } from "../../features/assignments/api/works";
 import { interactiveTestsApi } from "../../features/assignments/api/interactive-tests";
 import { assignmentsApi } from "../../features/assignments/api/assignments";
 import { studentsApi } from "../../features/students/api/students";
@@ -18,10 +18,30 @@ import {
 } from "../../features/assignments/ui/works/work-form";
 import { WorkDetailPanel } from "../../features/assignments/ui/works/work-detail-panel";
 import { localTime, workStatus } from "../../features/assignments/ui/works/model";
+import { useSearch } from "../../app/router";
+import type { WorkContext } from "../../features/assignments/ui/works/work-context";
+import { useZonedNow } from "../../shared/dates/use-zoned-now";
 
 export function WorksPage() {
-  const [now] = useState(() => Date.now());
+  const search = new URLSearchParams(useSearch());
+  const context = {
+    lessonId: search.get("lesson") || undefined,
+    cardId: search.get("card") || undefined,
+    groupId: search.get("group") || undefined,
+    testId: search.get("test") || undefined,
+    testVersion: search.get("version") || undefined,
+  };
+  return (
+    <ContextWorksPage
+      key={`${context.lessonId}:${context.cardId}:${context.groupId}:${context.testId}:${context.testVersion}`}
+      context={context}
+    />
+  );
+}
+
+function ContextWorksPage({ context }: { context: WorkContext }) {
   const { timezone: zone } = useSession();
+  const { instant: now } = useZonedNow(zone);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,6 +56,11 @@ export function WorksPage() {
   const tests = useSessionQuery(keys.testList(), (signal) => interactiveTestsApi.list("", signal));
   const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
   const groups = useSessionQuery(keys.workGroups, worksApi.groups);
+  const recipients = useSessionQuery(
+    keys.lessonRecipients(context.lessonId ?? ""),
+    (signal) => worksApi.lessonRecipients(context.lessonId ?? "", signal),
+    Boolean(context.lessonId),
+  );
   const works = useSessionQuery(keys.workList(), (signal) => worksApi.list({}, signal));
   const rows = works.data;
   const choices: WorkChoices | null =
@@ -62,12 +87,20 @@ export function WorksPage() {
     tests.error ??
     cards.error ??
     groups.error ??
+    (context.lessonId ? recipients.error : null) ??
     works.error ??
     (selectedId ? detailQuery.error : null) ??
     (batchId ? batchQuery.error : null);
   const error = commandError || (queryError ? describeError(queryError) : "");
   const retry = () =>
-    cache.invalidate(keys.materials, keys.tests, keys.teacherCards, keys.groups, keys.works);
+    cache.invalidate(
+      keys.materials,
+      keys.tests,
+      keys.teacherCards,
+      keys.groups,
+      keys.works,
+      ...(context.lessonId ? [keys.lessonRecipients(context.lessonId)] : []),
+    );
 
   const run = async (operation: () => Promise<void>) => {
     if (busy) return false;
@@ -78,7 +111,7 @@ export function WorksPage() {
       await operation();
       return true;
     } catch (caught) {
-      setError(describeError(caught));
+      setError(describeWorkError(caught));
       return false;
     } finally {
       setBusy(false);
@@ -136,7 +169,17 @@ export function WorksPage() {
       {(!rows || !choices) && !error && <p role="status">Загружаем работы…</p>}
       {choices && rows && (
         <>
-          <WorkForm choices={choices} zone={zone} busy={busy} onCreate={create} />
+          {!context.lessonId || recipients.data ? (
+            <WorkForm
+              choices={choices}
+              zone={zone}
+              busy={busy}
+              onCreate={create}
+              context={{ ...context, recipients: recipients.data }}
+            />
+          ) : (
+            !recipients.error && <p role="status">Загружаем участников занятия…</p>
+          )}
           <section className={section}>
             <h2 className="text-xl font-bold">История назначений</h2>
             <label className="grid gap-1">

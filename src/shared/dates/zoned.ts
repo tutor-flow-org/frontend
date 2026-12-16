@@ -55,12 +55,17 @@ export function zonedParts(iso: string | number, timeZone: string): ZonedParts {
 
 export { LocalTimeError } from "./local-time-error";
 
-export function zonedToUtc(date: string, time: string, timeZone: string): string {
+export function zonedToUtc(
+  date: string,
+  time: string,
+  timeZone: string,
+  ambiguousTime?: "earlier" | "later",
+): string {
   try {
-    return Temporal.PlainDateTime.from(`${date}T${time}`, { overflow: "reject" })
-      .toZonedDateTime(timeZone, { disambiguation: "reject" })
-      .toInstant()
-      .toString({ smallestUnit: "second" });
+    const local = Temporal.PlainDateTime.from(`${date}T${time}`, { overflow: "reject" });
+    const zoned = local.toZonedDateTime(timeZone, { disambiguation: ambiguousTime ?? "reject" });
+    if (!zoned.toPlainDateTime().equals(local)) throw new LocalTimeError();
+    return zoned.toInstant().toString({ smallestUnit: "second" });
   } catch (error) {
     if (error instanceof RangeError) throw new LocalTimeError();
     throw error;

@@ -42,10 +42,13 @@ export function weekDays(lessons: ScheduleLesson[], today: string, labels: strin
   });
 }
 
-export type LessonMark = "none" | "toMark" | "marked";
+export type LessonMark = "none" | "toMark" | "marked" | "notHeld";
 
 /** Прошедший урок не считается проведённым сам: его нужно отметить (OVERVIEW-5). */
 export function lessonMark(row: LessonRow, markedIds: readonly string[]): LessonMark {
+  if (row.outcome === "no_show") return "notHeld";
+  if (row.outcome === "completed") return "marked";
+  if (row.outcome === "cancelled") return "none";
   if (!row.past) return "none";
   return markedIds.includes(row.id) ? "marked" : "toMark";
 }

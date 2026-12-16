@@ -7,22 +7,9 @@
   position: relative;
   isolation: isolate;
   width: min(1160px, calc(100vw - 80px));
-  margin: calc(32px + var(--landing-section-extra))
+  margin: calc(28px + var(--landing-section-extra))
     calc((100% - min(1160px, calc(100vw - 80px))) / 2) 0;
   color: var(--pricing-ink);
-}
-.block::before {
-  position: absolute;
-  z-index: -2;
-  content: "";
-  inset: -40px auto -72px 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  background:
-    radial-gradient(ellipse at 2% 25%, #e0f3ff, transparent 40%),
-    radial-gradient(ellipse at 98% 8%, #e1f4ff, transparent 45%);
-  mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 72px), transparent);
-  pointer-events: none;
 }
 .block .section {
   position: relative;

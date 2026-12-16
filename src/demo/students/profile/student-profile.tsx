@@ -1,17 +1,4 @@
-import {
-  CalendarDays,
-  ClipboardList,
-  Ellipsis,
-  FolderOpen,
-  GraduationCap,
-  LayoutGrid,
-  NotebookPen,
-  Plus,
-  Upload,
-  Wallet,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Ellipsis, GraduationCap, Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import { getSchedule, getStudentDetails, removeStudent, setStudentStatus } from "../../data";
@@ -20,13 +7,7 @@ import { Avatar } from "../../../shared/cabinet/ui/avatar";
 import { Button } from "../../../shared/cabinet/ui/button";
 import { cx } from "../../../shared/cabinet/ui/cx";
 import { useNotifier } from "../../../shared/cabinet/ui/notifications";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/ui/kit/dialog";
+import { Dialog, DialogClose, DialogDescription, DialogTitle } from "@/shared/ui/kit/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/kit/dropdown-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/kit/tabs";
+import { Tabs, TabsContent } from "@/shared/ui/kit/tabs";
 import { LessonSheet } from "../../schedule/lesson-sheet";
 import { AssignWorkDialog } from "../../workshop/assign-work-dialog";
 import { NewLessonSheet, type NewLessonSeed } from "../../schedule/new-lesson-sheet";
@@ -49,30 +30,15 @@ import { PaymentsTab } from "./payments-tab";
 import { ProfileSummary } from "./profile-summary";
 import { TasksTab } from "./tasks-tab";
 import styles from "../../../features/students/ui/profile/overview.module.css";
+import {
+  StudentProfileContent,
+  StudentProfileTabs,
+} from "../../../features/students/ui/profile/student-profile-chrome";
 import tabStyles from "../../../features/students/ui/profile/student-tabs.module.css";
 import recordStyles from "../../../features/students/ui/profile/profile-records.module.css";
 
 const sheet = cabinet.teacher.students.sheet;
 const text = cabinet.teacher.students.profile;
-
-const tabIcons: Record<ProfileTab, LucideIcon> = {
-  overview: LayoutGrid,
-  lessons: CalendarDays,
-  tasks: ClipboardList,
-  materials: FolderOpen,
-  payments: Wallet,
-  notes: NotebookPen,
-};
-
-/** Цвет вкладки: иконка всегда цветная, активная вкладка — таблетка того же тона на стекле (VIBE-18). */
-const tabTones: Record<ProfileTab, { icon: string; active: string }> = {
-  overview: { icon: "text-[#2346e6]", active: "data-[state=active]:bg-[var(--cab-blue-soft)]" },
-  lessons: { icon: "text-[#2a9bff]", active: "data-[state=active]:bg-[var(--vibe-sky)]" },
-  tasks: { icon: "text-[#7b4dff]", active: "data-[state=active]:bg-[var(--vibe-lavender)]" },
-  materials: { icon: "text-[#12b76a]", active: "data-[state=active]:bg-[var(--vibe-mint)]" },
-  payments: { icon: "text-[#f0479d]", active: "data-[state=active]:bg-[var(--vibe-pink)]" },
-  notes: { icon: "text-[#ff8a3d]", active: "data-[state=active]:bg-[var(--vibe-peach)]" },
-};
 
 type Props = {
   student: Student | null;
@@ -199,44 +165,7 @@ function Profile({ student, actions }: { student: Student; actions: Actions }) {
           className="relative min-w-0 gap-0 lg:overflow-y-auto"
         >
           {tab === "overview" && <GraduationCap className={styles.watermark} aria-hidden="true" />}
-          <div className="sticky top-0 z-10 shrink-0 overflow-x-auto bg-background/85 px-5 py-3 backdrop-blur [scrollbar-width:none] sm:px-6">
-            <TabsList
-              aria-label={sheet.tabsLabel}
-              className="h-auto w-max max-w-none gap-1.5 overflow-visible rounded-full border-0 bg-transparent p-0"
-            >
-              {text.tabs.map((item) => {
-                const Icon = tabIcons[item.id];
-                const count = counts[item.id];
-                return (
-                  <TabsTrigger
-                    key={item.id}
-                    value={item.id}
-                    className={cx(
-                      "group h-10 gap-2 rounded-full border border-transparent px-4 text-[15px] font-bold text-muted-foreground transition-colors hover:bg-white/70 hover:text-foreground data-[state=active]:border-white data-[state=active]:text-foreground data-[state=active]:shadow-[0_6px_18px_rgb(24_40_120/0.08)]",
-                      tabTones[item.id].active,
-                    )}
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      className={cx("size-[18px]", tabTones[item.id].icon)}
-                    />
-                    {item.label}
-                    {count === "dot" && (
-                      <span
-                        className="size-2.5 rounded-full bg-destructive"
-                        aria-label={text.tabCounts.debt}
-                      />
-                    )}
-                    {typeof count === "number" && count > 0 && (
-                      <span className="min-w-5 rounded-full bg-white/80 px-1.5 py-0.5 text-center text-[11px] leading-none font-extrabold text-muted-foreground tabular-nums group-data-[state=active]:text-foreground">
-                        {count}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </div>
+          <StudentProfileTabs counts={counts} />
           <div
             className={cx(
               "relative w-full shrink-0 px-5 pt-2 pb-6 sm:px-6",
@@ -303,14 +232,7 @@ export function StudentProfile({ student, onClose, onCloseAutoFocus }: Props) {
   return (
     <>
       <Dialog open={student !== null} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent
-          showCloseButton={false}
-          onCloseAutoFocus={onCloseAutoFocus}
-          className={cx(
-            styles.dialog,
-            "top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:top-4 sm:left-4 sm:h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-none sm:rounded-2xl sm:border",
-          )}
-        >
+        <StudentProfileContent onCloseAutoFocus={onCloseAutoFocus}>
           {student && (
             <Profile
               key={student.id}
@@ -325,7 +247,7 @@ export function StudentProfile({ student, onClose, onCloseAutoFocus }: Props) {
               }}
             />
           )}
-        </DialogContent>
+        </StudentProfileContent>
       </Dialog>
       {/* «+ Урок» открывает ту же панель, что в расписании, с этим учеником (SCHEDULE-1). */}
       <NewLessonSheet seed={newLesson} onClose={() => setNewLesson(null)} />

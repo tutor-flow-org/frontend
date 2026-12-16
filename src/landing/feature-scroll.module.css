@@ -1,0 +1,577 @@
+.section {
+  --feature-blue: #0785f6;
+  --feature-muted: #526287;
+  --feature-lime: #d3ef26;
+  position: relative;
+  isolation: isolate;
+  width: min(1280px, 100%);
+  margin: 36px auto 0;
+  padding-inline: 24px;
+  color: var(--landing-ink);
+}
+
+/* Общая подложка продолжается до краёв страницы, без отдельных карточек-секций. */
+
+.block {
+  position: relative;
+  display: grid;
+  grid-template-areas: "copy screen";
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: clamp(32px, 4vw, 64px);
+  min-height: clamp(520px, 68svh, 660px);
+  padding-block: 68px;
+}
+
+.block[data-feature="tasks"] {
+  grid-template-areas: "screen copy";
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.94fr);
+}
+
+.copy {
+  position: relative;
+  z-index: 2;
+  grid-area: copy;
+  min-width: 0;
+}
+
+.accent {
+  display: block;
+  width: 45px;
+  height: 7px;
+  margin-bottom: 20px;
+  border-radius: 999px;
+  background: var(--feature-lime);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.1vw, 43px);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.055em;
+}
+
+.title span {
+  display: block;
+}
+
+.description {
+  max-width: 420px;
+  margin: 23px 0 0;
+  color: var(--feature-muted);
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.points {
+  display: grid;
+  gap: 16px;
+  margin: 27px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(14px, 1.18vw, 16px);
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.check {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  height: 28px;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e1f4ff, #cbe9ff);
+  color: var(--feature-blue);
+}
+
+.check svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+
+.details {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 21px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--feature-blue);
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.details svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 160ms ease;
+}
+
+.details:hover {
+  color: #075cbd;
+}
+
+.details:hover svg {
+  transform: translateX(3px);
+}
+
+.visual {
+  --screen-angle: -1.5deg;
+  position: relative;
+  isolation: isolate;
+  grid-area: screen;
+  min-width: 0;
+}
+
+.visual::before {
+  position: absolute;
+  z-index: -2;
+  inset: -23% -12% -24%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #bde8ff9c, #e1f5ff66 52%, transparent 72%);
+  content: "";
+  pointer-events: none;
+}
+
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: -14px -9px -10px 12px;
+  border: 1px solid #ffffffc9;
+  border-radius: 28px;
+  background: linear-gradient(145deg, #d9f3ffb3, #b5e3ff66 60%, #effcff99);
+  transform: rotate(2deg);
+  pointer-events: none;
+}
+
+.screen {
+  position: relative;
+  margin: 0;
+  transform: rotate(var(--screen-angle));
+  transition: transform 240ms ease;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 4px;
+  border: 1px solid #fff;
+  border-radius: 23px;
+  background: #ffffffd9;
+  box-shadow:
+    0 24px 44px -18px #3a91dc40,
+    0 4px 10px #4e97d416,
+    inset 0 0 0 1px #fff;
+  cursor: default;
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1658 / 949;
+  border-radius: 18px;
+}
+
+.object {
+  position: absolute;
+  z-index: 3;
+  top: -103px;
+  right: -24px;
+  width: clamp(140px, 14vw, 190px);
+  height: auto;
+  pointer-events: none;
+}
+
+.visual .rays {
+  z-index: 1;
+  top: -39px;
+  left: -42px;
+  width: 55px;
+  height: 47px;
+  color: var(--feature-lime);
+  transform: rotate(-15deg);
+}
+
+.orbit {
+  position: absolute;
+  z-index: -1;
+  inset: -12% -13% -13% -17%;
+  width: 130%;
+  height: 125%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.orbit path {
+  stroke: var(--feature-lime);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.85;
+  vector-effect: non-scaling-stroke;
+}
+
+.block[data-feature="tasks"] .visual {
+  --screen-angle: 1.25deg;
+}
+
+.block[data-feature="tasks"] .orbit {
+  width: 117%;
+  overflow: hidden;
+}
+
+.block[data-feature="tasks"] .glass {
+  background: linear-gradient(135deg, #deefffa3, #d6f6e0a1);
+  transform: rotate(-2.2deg);
+}
+
+.block[data-feature="tasks"] .visual::before {
+  background: radial-gradient(ellipse, #d3e2ff94, #dbf6ed66 52%, transparent 72%);
+}
+
+.block[data-feature="tasks"] .visual .rays {
+  top: -48px;
+  right: 132px;
+  left: auto;
+  transform: rotate(60deg);
+}
+
+.block[data-feature="finance"] .visual {
+  --screen-angle: -1deg;
+}
+
+.block[data-feature="finance"] .object {
+  top: -115px;
+  right: -16px;
+  width: clamp(150px, 15vw, 205px);
+}
+
+.block[data-feature="finance"] .visual .rays {
+  top: -47px;
+  right: 143px;
+  left: auto;
+  transform: rotate(42deg);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .visual:hover .screen {
+    transform: translateY(-4px) rotate(0deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .section {
+    padding-inline: 12px;
+  }
+
+  .block {
+    gap: 32px;
+  }
+
+  .object {
+    top: -85px;
+    right: -16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .section {
+    margin-top: 22px;
+    padding-inline: 16px;
+  }
+
+  .block,
+  .block[data-feature="tasks"] {
+    grid-template-areas: "copy" "screen";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 75px;
+    min-height: 0;
+    padding-block: 36px 56px;
+  }
+
+  .copy {
+    max-width: 580px;
+  }
+
+  .title {
+    font-size: clamp(28px, 4.7vw, 38px);
+  }
+
+  .description {
+    max-width: 540px;
+    font-size: 18px;
+  }
+
+  .points {
+    gap: 14px;
+    font-size: 16px;
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .visual .rays {
+    left: -20px;
+  }
+
+  .object,
+  .block[data-feature="finance"] .object {
+    top: -86px;
+    right: -8px;
+    width: 150px;
+  }
+}
+
+@media (max-width: 520px) {
+  .section {
+    margin-top: 8px;
+    padding-inline: 0;
+  }
+
+  .block,
+  .block[data-feature="tasks"] {
+    gap: 62px;
+    padding-block: 28px 38px;
+  }
+
+  .accent {
+    width: 36px;
+    height: 6px;
+    margin-bottom: 15px;
+  }
+
+  .title {
+    font-size: clamp(25px, 7vw, 32px);
+    letter-spacing: -0.045em;
+  }
+
+  .description {
+    margin-top: 17px;
+    font-size: 16px;
+  }
+
+  .points {
+    gap: 13px;
+    margin-top: 20px;
+    font-size: 14px;
+  }
+
+  .points li {
+    gap: 10px;
+  }
+
+  .check {
+    flex-basis: 25px;
+    height: 25px;
+  }
+
+  .details {
+    margin-top: 13px;
+  }
+
+  .screen {
+    transform: none;
+  }
+
+  .glass {
+    inset: -8px -3px -6px 6px;
+    border-radius: 18px;
+  }
+
+  .preview {
+    padding: 3px;
+    border-radius: 16px;
+  }
+
+  .preview img {
+    border-radius: 12px;
+  }
+
+  .object,
+  .block[data-feature="finance"] .object {
+    top: -67px;
+    right: -5px;
+    width: 112px;
+  }
+
+  .visual .rays,
+  .block[data-feature="tasks"] .visual .rays,
+  .block[data-feature="finance"] .visual .rays {
+    top: -28px;
+    right: 102px;
+    left: auto;
+    width: 38px;
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .details,
+  .details svg {
+    transition: none;
+  }
+}
+
+/* Секция «Задания и проверка»: общий фон страницы остаётся сквозным. */
+.block[data-feature="tasks"] {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(38px, 4vw, 60px);
+  min-height: 0;
+  padding-block: 92px 84px;
+}
+.block[data-feature="tasks"] .title {
+  font-size: clamp(36px, 3.8vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+.block[data-feature="tasks"] .description {
+  margin-top: 22px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.45;
+}
+.block[data-feature="tasks"] .points {
+  gap: 18px;
+  margin-top: 27px;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.4;
+}
+.block[data-feature="tasks"] .check {
+  flex-basis: 32px;
+  height: 32px;
+  background: radial-gradient(circle at 30% 20%, #edfaff, #bce7ff);
+}
+.block[data-feature="tasks"] .visual::before {
+  inset: -20% -10% -18%;
+  border-radius: 47% 53% 37% 63%;
+  background: radial-gradient(ellipse at 45% 45%, #a9defa88, #cceeff55 50%, transparent 75%);
+}
+.block[data-feature="tasks"] .glass {
+  inset: 12px -13px -16px 9px;
+  border: 2px solid #d5f7ff;
+  border-radius: 36px;
+  background: linear-gradient(130deg, #c7eaffab, #a9daff91 65%, #b6f0dc80);
+  box-shadow: 0 21px 30px -20px #1387e688;
+  transform: rotate(0.5deg);
+}
+.block[data-feature="tasks"] .screen,
+.block[data-feature="tasks"] .visual:hover .screen {
+  transform: perspective(1500px) rotateY(5deg) rotateX(2deg) rotateZ(2deg);
+  transform-origin: 50% 50%;
+}
+.block[data-feature="tasks"] .preview {
+  position: relative;
+  aspect-ratio: 1452 / 841;
+  border: 3px solid #fffffff0;
+  border-radius: 32px;
+  padding: 0;
+  background: #f5faff;
+  box-shadow:
+    0 27px 38px -23px #087fea8c,
+    0 5px 18px #3b94d51c;
+}
+/* В исходнике есть заголовок и текст секции; показываем только область интерфейса. */
+.block[data-feature="tasks"] .preview .tasksScreenImage {
+  position: absolute;
+  top: -62.5446%;
+  left: -2.8926%;
+  width: 104.9587%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.block[data-feature="tasks"] .object {
+  top: -118px;
+  right: 10px;
+  width: clamp(170px, 18vw, 230px);
+  transform: rotate(4deg);
+}
+.block[data-feature="tasks"] .visual .rays {
+  top: -88px;
+  right: -25px;
+  width: 52px;
+  height: 47px;
+  transform: rotate(15deg);
+}
+.block[data-feature="tasks"] .orbit {
+  inset: -27% -14% -13% -12%;
+  width: 126%;
+  height: 128%;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .block[data-feature="tasks"] {
+    grid-template-areas: "copy" "screen";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 98px;
+    padding-block: 60px;
+  }
+  .block[data-feature="tasks"] .copy {
+    max-width: 600px;
+  }
+  .block[data-feature="tasks"] .title {
+    font-size: clamp(32px, 5vw, 44px);
+  }
+  .block[data-feature="tasks"] .visual {
+    max-width: 720px;
+    width: 94%;
+  }
+  .block[data-feature="tasks"] .object {
+    top: -105px;
+    right: 12px;
+    width: 200px;
+  }
+}
+@media (max-width: 520px) {
+  .block[data-feature="tasks"] {
+    gap: 78px;
+    padding-block: 38px 44px;
+  }
+  .block[data-feature="tasks"] .description {
+    font-size: 16px;
+  }
+  .block[data-feature="tasks"] .points {
+    font-size: 15px;
+    gap: 14px;
+  }
+  .block[data-feature="tasks"] .check {
+    flex-basis: 28px;
+    height: 28px;
+  }
+  .block[data-feature="tasks"] .preview,
+  .block[data-feature="tasks"] .glass {
+    border-radius: 20px;
+  }
+  .block[data-feature="tasks"] .object {
+    top: -73px;
+    right: 0;
+    width: 140px;
+  }
+  .block[data-feature="tasks"] .visual .rays {
+    top: -53px;
+    right: -15px;
+    width: 36px;
+    height: 32px;
+  }
+}

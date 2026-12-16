@@ -1,10 +1,22 @@
-import { CalendarDays, ClipboardCheck, Home, Layers, Users, Wallet } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  ChartColumn,
+  ClipboardCheck,
+  FlagTriangleRight,
+  Home,
+  Layers,
+  Users,
+  Wallet,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { env } from "../../../config/env";
-import { cabinet, type Role } from "../content/cabinet.ru";
+import { cabinet, type Role, type IconName, type NavItem } from "../content/cabinet.ru";
 import { CabinetLink } from "../ui/cabinet-link";
 import { NavigationPanel } from "./navigation-panel";
-import { NavIcon } from "../ui/icon";
-import { teacherRoutes } from "../../../config/routes";
+import { parentRoutes, routes, studentRoutes, teacherRoutes } from "../../../config/routes";
+import { isCabinetActive } from "../navigation";
 import styles from "./layout.module.css";
 
 type Props = {
@@ -20,34 +32,36 @@ function isActive(pathname: string, path: string, prefix?: string) {
 }
 
 export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
-  const promo =
-    pathname === "/parent"
-      ? { title: "Подключения", text: "Карточки учеников и расписание занятий" }
-      : cabinet.promo[role];
-  const mainIcons = {
+  const parent = isCabinetActive(pathname, routes.parentCabinet);
+  const items: NavItem[] = parent
+    ? [
+        { path: routes.parentCabinet, label: "Главная", icon: "home" },
+        { path: parentRoutes.schedule, label: "Расписание", icon: "calendar" },
+      ]
+    : role === "student" && !env.demo
+      ? [
+          { path: studentRoutes.home, label: "Главная", icon: "home" },
+          { path: studentRoutes.schedule, label: "Расписание", icon: "calendar" },
+          { path: studentRoutes.tasks, label: "Задания", icon: "tasks" },
+        ]
+      : cabinet.nav[role];
+  const mainIcons: Record<IconName, LucideIcon> = {
     home: Home,
     calendar: CalendarDays,
     users: Users,
     tasks: Layers,
     check: ClipboardCheck,
     money: Wallet,
+    book: BookOpen,
+    bolt: Zap,
+    flag: FlagTriangleRight,
+    chart: ChartColumn,
   };
 
   return (
     <NavigationPanel mobile={mobile}>
       <nav className={styles.nav} aria-label={cabinet.shell.menuLabel}>
-        {(pathname === "/parent"
-          ? [
-              {
-                path: "/parent",
-                label: "Главная",
-                icon: "home",
-                matchPrefix: undefined,
-                badge: undefined,
-              } as const,
-            ]
-          : cabinet.nav[role]
-        )
+        {items
           .filter((item) => item.path !== teacherRoutes.groups)
           .map((item) => (
             <CabinetLink
@@ -56,14 +70,10 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
               aria-current={isActive(pathname, item.path, item.matchPrefix) ? "page" : undefined}
               onClick={onClose}
             >
-              {item.icon in mainIcons ? (
-                (() => {
-                  const Icon = mainIcons[item.icon as keyof typeof mainIcons];
-                  return <Icon size={20} aria-hidden="true" />;
-                })()
-              ) : (
-                <NavIcon name={item.icon} />
-              )}
+              {(() => {
+                const Icon = mainIcons[item.icon];
+                return <Icon size={20} aria-hidden="true" />;
+              })()}
               {item.label}
               {env.demo && (item.path === teacherRoutes.review ? waiting > 0 : item.badge) && (
                 <span className={styles.count}>
@@ -73,12 +83,6 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
             </CabinetLink>
           ))}
       </nav>
-      <div className={styles.promo}>
-        <b>{promo.title}</b>
-        {env.demo
-          ? promo.text
-          : "Дополнительные возможности подключаются постепенно. Основные действия доступны в разделах кабинета."}
-      </div>
     </NavigationPanel>
   );
 }

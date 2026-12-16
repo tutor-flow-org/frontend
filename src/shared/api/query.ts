@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { QueryClient, useQuery, type QueryKey } from "@tanstack/react-query";
+import { QueryClient, useQueries, useQuery, type QueryKey } from "@tanstack/react-query";
 import { apiContextEpoch, apiSessionInvalid, subscribeApiContext } from "./client";
 
 export const queryClient = new QueryClient({
@@ -46,6 +46,18 @@ export function useSessionQuery<T>(
   return useQuery({
     ...options(epoch, key, load),
     enabled: enabled && !apiSessionInvalid(),
+  });
+}
+
+export function useSessionQueries<T>(
+  queries: { key: QueryKey; load: (signal: AbortSignal) => Promise<T> }[],
+) {
+  const epoch = useSyncExternalStore(subscribeApiContext, apiContextEpoch);
+  return useQueries({
+    queries: queries.map(({ key, load }) => ({
+      ...options(epoch, key, load),
+      enabled: !apiSessionInvalid(),
+    })),
   });
 }
 

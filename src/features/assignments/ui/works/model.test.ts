@@ -5,6 +5,7 @@ import type { WorkSummary } from "../../api/works";
 it("serializes only valid source kinds", () => {
   expect(sourceOf("material:a")).toEqual({ assignment_id: "a" });
   expect(sourceOf("test:t")).toEqual({ test_id: "t" });
+  expect(sourceOf("test:t:version")).toEqual({ test_id: "t", test_version: "version" });
   expect(() => sourceOf("other:a")).toThrow();
 });
 it("uses profile timezone and validates deadlines", () => {

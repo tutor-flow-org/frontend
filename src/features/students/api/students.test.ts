@@ -50,6 +50,41 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("studentsApi", () => {
+  it("BR-012: отключает аккаунт ученика без удаления карточки", async () => {
+    responses = [json({ csrf_token: "t" }), new Response(null, { status: 204 })];
+    await expect(studentsApi.disconnectStudent("c1")).resolves.toBeUndefined();
+    expect(calls[1]).toEqual({
+      url: "/api/v1/students/cards/c1/connection",
+      method: "DELETE",
+      body: undefined,
+    });
+    expect(calls).toHaveLength(2);
+  });
+  it("BR-083: перевыпускает выбранное приглашение взрослого, секрет остаётся во фрагменте", async () => {
+    responses = [
+      json({ csrf_token: "t" }),
+      json({ id: "i2", token: "new/token", expires_at: "later" }, 201),
+    ];
+    const result = await studentsApi.reissueAdultInvitation("c1", "i1");
+    expect(calls[1]).toEqual({
+      url: "/api/v1/students/cards/c1/adult-invitations/i1/reissue",
+      method: "POST",
+      body: undefined,
+    });
+    expect(result).toEqual({
+      id: "i2",
+      expiresAt: "later",
+      url: "https://tutorflow.test/parent-invite#token=new%2Ftoken",
+    });
+  });
+  it("BR-012: передаёт необязательное приветствие при выдаче приглашения", async () => {
+    responses = [
+      json({ csrf_token: "t" }),
+      json({ id: "i1", token: "tok", expires_at: "later" }, 201),
+    ];
+    await studentsApi.invite("c1", "student", "  Добро пожаловать!  ");
+    expect(calls[1]?.body).toEqual({ welcome: "Добро пожаловать!" });
+  });
   it("загружает активные и архивные карточки по реальному курсору", async () => {
     responses = [
       json({ items: [view], next_after: "c1" }),
@@ -120,12 +155,27 @@ describe("studentsApi", () => {
   it("ученик видит только разрешённые данные преподавателя", async () => {
     responses = [
       json({
-        items: [{ card_id: "c1", teacher_name: "Иван", archived: false, private_note: "секрет" }],
+        items: [
+          {
+            card_id: "c1",
+            teacher_name: "Иван",
+            archived: false,
+            can_manage_schedule: true,
+            private_note: "секрет",
+          },
+        ],
         next_after: null,
       }),
     ];
     await expect(studentsApi.myCards("student")).resolves.toEqual([
-      { id: "c1", name: "Иван", teacherName: "Иван", archived: false, subject: null },
+      {
+        id: "c1",
+        name: "Иван",
+        teacherName: "Иван",
+        archived: false,
+        canManageSchedule: true,
+        subject: null,
+      },
     ]);
     expect(calls[0]?.url).toBe("/api/v1/me/teachers?limit=100");
   });
@@ -142,6 +192,7 @@ describe("studentsApi", () => {
     ];
     await expect(studentsApi.myCard("parent", "c1")).resolves.toMatchObject({
       name: "Маша",
+      canManageSchedule: false,
       subject: "Математика",
     });
     expect(calls[1]?.url).toBe("/api/v1/me/students/c1/profiles?limit=100");
