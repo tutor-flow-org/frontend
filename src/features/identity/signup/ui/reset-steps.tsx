@@ -21,15 +21,21 @@ export function ResetContactStep({ wizard, state }: SignupWizardModel) {
   };
   return (
     <>
-      <button type="button" className={styles.back} onClick={() => wizard.setMode("login")}>
+      <button
+        type="button"
+        className={styles.back}
+        disabled={state.busy}
+        onClick={() => wizard.setMode("login")}
+      >
         {text.back}
       </button>
       <h3 className={styles.title}>{text.title}</h3>
       <p className={styles.hint}>{text.hint}</p>
+      <p className={styles.hint}>{text.childHint}</p>
       <form className={styles.form} noValidate onSubmit={submit}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor={contactId}>
-            {landing.wizard.login.contactLabel}
+            {text.contactLabel}
           </label>
           <input
             id={contactId}
@@ -56,7 +62,7 @@ export function ResetContactStep({ wizard, state }: SignupWizardModel) {
 
 /** Восстановление пароля, шаг 2: код и новый пароль. */
 export function ResetCodeStep({ wizard, state }: SignupWizardModel) {
-  const titleId = useId();
+  const codeLabelId = useId();
   const errorId = useId();
   const secondsLeft = useSecondsLeft(state.resendAvailableAt);
   const submit = (event: FormEvent) => {
@@ -65,20 +71,26 @@ export function ResetCodeStep({ wizard, state }: SignupWizardModel) {
   };
   return (
     <>
-      <button type="button" className={styles.back} onClick={wizard.backToContact}>
+      <button
+        type="button"
+        className={styles.back}
+        disabled={state.busy}
+        onClick={wizard.backToContact}
+      >
         {codeText.back}
       </button>
-      <h3 id={titleId} className={styles.title}>
-        {text.codeTitle}
-      </h3>
+      <h3 className={styles.title}>{text.codeTitle}</h3>
       <p className={styles.hint}>
         {text.codeHint} {state.codeResent && codeText.resent}
       </p>
       <form className={styles.form} noValidate onSubmit={submit}>
+        <p id={codeLabelId} className={styles.label}>
+          {codeText.groupLabel}
+        </p>
         <CodeInput
           digits={state.code}
           onChange={wizard.changeCode}
-          labelledBy={titleId}
+          labelledBy={codeLabelId}
           describedBy={errorId}
           invalid={state.error === "invalidCode"}
           digitLabel={codeText.digitLabel}

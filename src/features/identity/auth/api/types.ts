@@ -25,6 +25,7 @@ export type PasswordResetInput = { challengeId: string; code: string; password: 
 export type AuthErrorCode =
   | "invalidContact"
   | "invalidCode"
+  | "invitationUnavailable"
   | "invalidCredentials"
   | "weakPassword"
   | "tooManyRequests"

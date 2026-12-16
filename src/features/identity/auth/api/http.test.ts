@@ -62,6 +62,44 @@ describe("HTTP-контракты аккаунта", () => {
     ]);
   });
 
+  it("восстановление пароля работает без сессии и CSRF", async () => {
+    clearApiContext(true);
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json({ challenge_id: "reset-id" }, 202))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", testFetch(fetch));
+    const contact = { type: "email", value: "reset@example.com" } as const;
+    const challengeId = await httpAuthApi.startPasswordReset(contact);
+    await httpAuthApi.completePasswordReset({
+      challengeId,
+      code: "12345678",
+      password: "a synthetic password",
+    });
+    expect(
+      fetch.mock.calls.map(([url, init]) => ({
+        url,
+        method: init.method,
+        csrf: new Headers(init.headers).get("X-CSRF-Token"),
+        body: JSON.parse(init.body),
+      })),
+    ).toEqual([
+      {
+        url: "/api/v1/auth/password-resets",
+        method: "POST",
+        csrf: null,
+        body: { login_contact: contact },
+      },
+      {
+        url: "/api/v1/auth/password-resets/complete",
+        method: "POST",
+        csrf: null,
+        body: { challenge_id: "reset-id", code: "12345678", password: "a synthetic password" },
+      },
+    ]);
+    clearApiContext();
+  });
+
   it.each(["student", "adult"] as const)(
     "регистрация по приглашению %s использует отдельный маршрут",
     async (kind) => {

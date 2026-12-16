@@ -8,12 +8,13 @@ import {
   type LoginContact,
 } from "./types";
 
-const loginContact = (contact: LoginContact) => ({
-  login_contact: { type: contact.type, value: contact.value },
+const loginContact = <T extends LoginContact>(contact: T) => ({
+  login_contact: contact,
 });
 
 export function toAuthErrorCode(error: unknown): AuthErrorCode {
   if (!(error instanceof ApiError)) return "unknown";
+  if (error.code === "invitation_invalid") return "invitationUnavailable";
   if (error.code === "challenge_invalid") return "invalidCode";
   if (error.code === "invalid_credentials") return "invalidCredentials";
   if (error.code === "invalid_contact") return "invalidContact";
@@ -46,9 +47,6 @@ const toProfile = (view: ProfileView) => ({
   displayName: view.display_name ?? "",
   timezone: view.timezone ?? "UTC",
 });
-const resetUnavailable = async (): Promise<never> => {
-  throw new AuthError("unavailable");
-};
 
 export const readAccount = (signal?: AbortSignal) =>
   call(() => readResponse(api.GET("/api/v1/me", { signal })));
@@ -75,7 +73,7 @@ export const httpAuthApi: AuthApi = {
           )
         : await readResponse(
             api.POST("/api/v1/auth/registrations", {
-              body: { login_contact: { type: contact.type, value: contact.value } },
+              body: loginContact(contact),
             }),
           );
       return response.challenge_id;
@@ -105,8 +103,22 @@ export const httpAuthApi: AuthApi = {
       );
     }),
 
-  startPasswordReset: resetUnavailable,
-  completePasswordReset: resetUnavailable,
+  startPasswordReset: (contact) =>
+    call(async () => {
+      const response = await readResponse(
+        api.POST("/api/v1/auth/password-resets", { body: loginContact(contact) }),
+      );
+      return response.challenge_id;
+    }),
+
+  completePasswordReset: ({ challengeId, code, password }) =>
+    call(async () => {
+      await readResponse(
+        api.POST("/api/v1/auth/password-resets/complete", {
+          body: { challenge_id: challengeId, code, password },
+        }),
+      );
+    }),
 
   cabinets: async (signal) => cabinetsOf(await readAccount(signal)),
 
