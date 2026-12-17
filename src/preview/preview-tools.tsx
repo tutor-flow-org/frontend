@@ -29,6 +29,12 @@ export default function PreviewTools() {
         Рабочие экраны с имитацией API. Изменения хранятся в памяти Vite. Реальные данные не
         используются.
       </p>
+      <nav aria-label="Учебный цикл">
+        <a href="/teacher/tasks/tests">Подготовка</a>
+        <a href="/student/tasks">Сдача</a>
+        <a href="/teacher/review">Проверка</a>
+        <a href="/teacher/students">Прогресс</a>
+      </nav>
       {options && (
         <form
           onSubmit={async (event) => {

@@ -1,4 +1,10 @@
 /// <reference lib="dom" />
+import { assignmentsApi } from "../../src/features/assignments/api/assignments";
+import { interactiveTestsApi } from "../../src/features/assignments/api/interactive-tests";
+import { studyApi } from "../../src/features/assignments/api/study";
+import { worksApi } from "../../src/features/assignments/api/works";
+import { questionSpec } from "../../src/features/assignments/ui/tests/model";
+import { learningProgress } from "../../src/features/students/ui/teacher/progress";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpAuthApi } from "../../src/features/identity/auth/api/http";
 import { studentsApi } from "../../src/features/students/api/students";
@@ -173,3 +179,88 @@ describe("просмотр рабочих кабинетов через суще
     expect(session.request("POST", "/future-operation", {}).status).toBe(501);
   });
 });
+
+it.each([false, true])(
+  "снимок теста, повторная сдача и прогресс, бумажная работа = %s",
+  async (paper) => {
+    const session = new PreviewSession();
+    connect(session);
+    const card = (await studentsApi.myCards("student"))[0]!;
+    const source = (await assignmentsApi.list())[0]!;
+    const questions = await studyApi.prepare({ mode: "extract", assignment_ids: [source.id] });
+    const input = {
+      title: source.title,
+      items: questions.map((q) => ({ question: questionSpec(q) })),
+      time_limit_seconds: null,
+      shuffle: false,
+    };
+    const test = await interactiveTestsApi.create(input);
+    const batch = await worksApi.create({
+      items: [{ test_id: test.id, test_version: test.content_version, paper }],
+      card_ids: [card.id],
+      group_ids: [],
+      title: test.title,
+      opens_at: null,
+      due_at: null,
+      allow_late: false,
+    });
+    const work_id = batch.works[0]!.id;
+    const item_id = batch.item_ids[0]!;
+    const target = { card_id: card.id, work_id, item_id };
+    await interactiveTestsApi.update(test.id, { ...input, title: "Следующая версия" });
+    const detail = async () => (await worksApi.studentDetail(card.id, work_id)).items![0]!;
+    const item = await detail();
+    expect(item.test?.title).toBe(source.title);
+    expect(item.test?.items[0]).not.toHaveProperty("answer_key");
+    const [first, second] = test.items;
+    if (paper) {
+      const pages = ["data:image/png;base64,iVBORw0KGgo=", "data:image/jpeg;base64,/9j/"];
+      const submit = { ...target, paper_version: item.paper_version!, pages };
+      await expect(
+        studyApi.submit({ ...submit, paper_version: "0".repeat(64) }),
+      ).rejects.toMatchObject({ code: "assignment_test_version_conflict" });
+      const saved = await studyApi.submit(submit);
+      expect((await studyApi.submit({ ...submit, pages: [pages[0]!] })).revision).toBe(
+        saved.revision,
+      );
+      expect(await studyApi.pages(work_id, item_id, new AbortController().signal)).toEqual(pages);
+    } else {
+      const attempt = await worksApi.startTest(target);
+      const answer = await worksApi.saveTestAnswer(target, first!.id, "5", attempt.revision);
+      expect((await detail()).attempt?.answers[first!.id]).toEqual("5");
+      const next = await worksApi.saveTestAnswer(
+        target,
+        second!.id,
+        "Обоснование",
+        answer.revision,
+      );
+      const saved = await worksApi.submitTest(target, next.revision);
+      expect((await worksApi.submitTest(target, next.revision)).revision).toBe(saved.revision);
+    }
+    expect((await detail()).result).toBeFalsy();
+    expect((await studyApi.suggestions(work_id, item_id)).length).toBe(paper ? 2 : 1);
+    const scores = paper ? { [first!.id]: 1, [second!.id]: 1 } : { [second!.id]: 1 };
+    const data = {
+      revision: 0,
+      manual_points: scores,
+      comments: { [second!.id]: "Проверьте знак" },
+      publish: true,
+    };
+    await worksApi.saveReview(work_id, item_id, data);
+    expect((await detail()).result?.keys[second!.id]?.comment).toBe("Проверьте знак");
+    await worksApi.saveReview(work_id, item_id, {
+      ...data,
+      revision: 1,
+      publish: false,
+      manual_points: { ...scores, [second!.id]: 0 },
+    });
+    const progress = learningProgress(await worksApi.list({ card_id: card.id }));
+    expect(progress).toMatchObject({
+      count: 1,
+      points: 2,
+      maximum: 3,
+      topics: [{ name: "Уравнения", misses: 1 }],
+    });
+    expect((await detail()).result?.points).toBe(2);
+  },
+);

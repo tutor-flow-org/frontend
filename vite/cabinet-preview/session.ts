@@ -1,3 +1,4 @@
+import { StudyPreview } from "./study.ts";
 import type { Schema } from "../../src/shared/api/schema";
 import { randomUUID } from "node:crypto";
 import { zonedToUtc } from "../../src/shared/dates/zoned.ts";
@@ -32,7 +33,7 @@ type Lesson = Omit<
     confirmation: OwnLesson["confirmation"];
   }[];
 };
-export type Reply = { status: number; body: unknown };
+export type Reply = { status: number; body: unknown; mediaType?: string };
 const ok = (body: unknown, status = 200): Reply => ({ status, body: structuredClone(body) });
 const problem = (status: number, code: string, detail: string): Reply =>
   ok({ status, code, detail, title: detail }, status);
@@ -72,7 +73,11 @@ export class PreviewSession {
     this.options.scenario = "data";
   }
 
+  private study = new StudyPreview(true);
+  private originalTimes = new Map<string, string>();
   private seed() {
+    this.originalTimes.clear();
+    this.study = new StudyPreview(this.options.scenario === "empty");
     this.cards =
       this.options.scenario === "empty"
         ? []
@@ -196,22 +201,31 @@ export class PreviewSession {
     )
       return problem(422, "validation_error", "Укажите кабинет.");
     const requiredRole =
-      notificationRole === "teacher" ||
-      notificationRole === "student" ||
-      notificationRole === "adult"
-        ? notificationRole
-        : own
-          ? own[1] === "teachers"
-            ? "student"
-            : "adult"
-          : route.startsWith("/me/child-accounts")
-            ? "adult"
-            : "teacher";
+      route === "/paper-submissions"
+        ? "student"
+        : notificationRole === "teacher" ||
+            notificationRole === "student" ||
+            notificationRole === "adult"
+          ? notificationRole
+          : own
+            ? own[1] === "teachers"
+              ? "student"
+              : "adult"
+            : route.startsWith("/me/child-accounts")
+              ? "adult"
+              : "teacher";
     if (!this.options.roles.includes(requiredRole))
       return problem(403, "forbidden", "Этот кабинет недоступен тестовому аккаунту.");
     if (this.options.scenario === "error" && method === "GET") {
       return problem(503, "unavailable", "Тестовая ошибка загрузки. Нажмите повтор загрузки.");
     }
+    const study = this.study.request(
+      method,
+      url,
+      body,
+      this.cards.find((card) => card.account_id === this.accountId)?.id,
+    );
+    if (study) return study;
     if (route === "/me/notifications" && method === "GET") return ok([]);
     if (route === "/me/child-accounts" && method === "GET")
       return ok([...this.children.values()].filter((child) => child.manager_id === this.accountId));
@@ -329,12 +343,8 @@ export class PreviewSession {
       method === "GET" &&
       [
         "/groups",
-        "/assignments",
         "/assignment-collections",
-        "/assignment-tests",
         "/assignment-questions",
-        "/works",
-        "/work-reviews",
         "/lesson-receivables",
         "/lesson-payment-history",
         "/availability",
@@ -588,7 +598,13 @@ export class PreviewSession {
         );
       if (rest === "change-requests") return page([]);
       if (rest === "history")
-        return page([{ lesson, kind: "created", happened_at: lesson.starts_at }]);
+        return page([
+          {
+            lesson: { ...lesson, starts_at: this.originalTimes.get(id) ?? lesson.starts_at },
+            kind: "created",
+            happened_at: lesson.starts_at,
+          },
+        ]);
       return this.unsupported();
     }
     if (!(
@@ -611,6 +627,7 @@ export class PreviewSession {
       if (body.starts_at !== undefined) {
         if (!Number.isFinite(Date.parse(String(body.starts_at))))
           return problem(422, "validation_error", "Проверьте время.");
+        if (!this.originalTimes.has(id)) this.originalTimes.set(id, lesson.starts_at);
         lesson.starts_at = String(body.starts_at);
       }
       if (body.duration_minutes !== undefined)

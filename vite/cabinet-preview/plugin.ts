@@ -11,15 +11,22 @@ const maxBodyBytes = 64 * 1024;
 const states = new Set(["data", "empty", "error", "slow"]);
 const roles = new Set(["teacher", "student", "adult"]);
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readBody(req: IncomingMessage, path = ""): Promise<Record<string, unknown>> {
+  const upload = path === "/assignment-files";
+  const limit = upload
+    ? 5 * 1024 * 1024
+    : path === "/paper-submissions"
+      ? 20 * 1024 * 1024
+      : maxBodyBytes;
   let length = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     const bytes = Buffer.from(chunk);
     length += bytes.length;
-    if (length > maxBodyBytes) throw new Error("Слишком большой запрос");
+    if (length > limit) throw new Error("Слишком большой запрос");
     chunks.push(bytes);
   }
+  if (upload) return { upload: Buffer.concat(chunks) };
   const value: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Ожидается объект JSON");
@@ -27,6 +34,13 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 function send(res: ServerResponse, result: Reply) {
   res.statusCode = result.status;
+  if (Buffer.isBuffer(result.body)) {
+    res.setHeader("Content-Type", "application/octet-stream");
+    if (result.mediaType) res.setHeader("X-Assignment-Media-Type", result.mediaType);
+    res.setHeader("Cache-Control", "no-store");
+    res.end(result.body);
+    return;
+  }
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Type",
@@ -106,7 +120,10 @@ export function cabinetPreview(): Plugin {
             req.headers["x-csrf-token"] !== session.csrf
           )
             return send(res, { status: 403, body: { status: 403, code: "csrf_invalid" } });
-          const body = method === "GET" || method === "HEAD" ? {} : await readBody(req);
+          const body =
+            method === "GET" || method === "HEAD"
+              ? {}
+              : await readBody(req, url.pathname.slice("/api/v1".length));
           // Асинхронная задержка только для текущего запроса; фоновых таймеров и опроса нет.
           await new Promise((resolve) =>
             setTimeout(resolve, session.options.scenario === "slow" ? 1000 : 100),
