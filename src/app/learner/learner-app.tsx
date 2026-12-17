@@ -1,10 +1,9 @@
-import { authApi } from "../../features/identity/auth/api";
+import { useSessionNavigation } from "../../shared/cabinet/session/use-session-navigation";
 import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
 import { CabinetShell } from "../../shared/cabinet/layout/cabinet-shell";
 import { SessionContext } from "../../shared/cabinet/session/session-context";
 import { lazy, Suspense, useEffect } from "react";
-import { parentRoutes, routes, studentRoutes } from "../../config/routes";
-import { LOGIN_HASH } from "../../features/identity/signup/ui/signup-start";
+import { parentRoutes, studentRoutes } from "../../config/routes";
 import { LearnerFrame, Panel } from "../../features/learner/learner-frame";
 import { learner } from "../../features/learner/learner.ru";
 import { useAccount } from "../../features/identity/auth/use-account";
@@ -39,11 +38,7 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
   const { state, reload } = useAccount();
   const cabinetPage = page === "student" || page === "parent";
 
-  useEffect(() => {
-    // Кабинету нужна сессия: без неё — на форму входа, как у кабинета репетитора.
-    if (cabinetPage && state.kind === "anonymous")
-      window.location.assign(`${routes.home}${LOGIN_HASH}`);
-  }, [cabinetPage, state.kind]);
+  const logout = useSessionNavigation(cabinetPage && state.kind === "anonymous");
 
   useEffect(() => {
     const previous = document.title;
@@ -125,9 +120,7 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
           displayName: account.profile.displayName || (page === "parent" ? "Родитель" : "Ученик"),
           timezone: account.profile.timezone,
           cabinets: account.cabinets,
-          logout: () => {
-            void authApi.logout().finally(() => window.location.assign(routes.home));
-          },
+          logout: () => void logout(),
         }}
       >
         <CabinetSurface>
@@ -141,7 +134,7 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
 
   return (
     <NotificationsProvider>
-      <LearnerFrame account={account} pathname={pathname}>
+      <LearnerFrame account={account} pathname={pathname} onLogout={() => void logout()}>
         <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
       </LearnerFrame>
     </NotificationsProvider>

@@ -1,11 +1,11 @@
 import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSessionCache } from "../../api/query";
 import { keys } from "../../api/query-keys";
 import { useAccount } from "../../../features/identity/auth/use-account";
 import { routes } from "../../../config/routes";
 import { authApi, AuthError } from "../../../features/identity/auth/api";
-import { LOGIN_HASH } from "../../../features/identity/signup/ui/signup-start";
+import { toLogin, useSessionNavigation } from "./use-session-navigation";
 import { cabinet } from "../content/cabinet.ru";
 import { Button } from "../ui/button";
 import { EmptyState } from "../ui/empty-state";
@@ -13,16 +13,6 @@ import { StatusPanel } from "../ui/status-panel";
 import { SessionContext, type CabinetSession } from "./session-context";
 
 const text = cabinet.session;
-
-const toLogin = () => window.location.assign(`${routes.home}${LOGIN_HASH}`);
-
-async function logout() {
-  try {
-    await authApi.logout();
-  } finally {
-    window.location.assign(routes.home);
-  }
-}
 
 function Centered({ children }: { children: ReactNode }) {
   return <div className="grid min-h-screen place-items-center bg-background p-6">{children}</div>;
@@ -38,9 +28,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const [enabling, setEnabling] = useState(false);
   const [enableFailed, setEnableFailed] = useState(false);
 
-  useEffect(() => {
-    if (state.kind === "anonymous") toLogin();
-  }, [state.kind]);
+  const logout = useSessionNavigation(state.kind === "anonymous");
 
   if (state.kind === "anonymous" || state.kind === "loading") {
     return (
