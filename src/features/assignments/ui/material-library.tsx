@@ -1,3 +1,4 @@
+import { TITLE_LIMIT, DESCRIPTION_LIMIT } from "./limits";
 import { FormError } from "@/shared/cabinet/ui/form-error";
 import { RichText } from "./rich-text";
 import { CabinetDetails } from "@/shared/cabinet/cabinet-details";
@@ -129,7 +130,7 @@ function MaterialEditor({
           Название <span className="font-normal text-muted-foreground">(необязательно)</span>
           <input
             className={inputClass}
-            maxLength={160}
+            maxLength={TITLE_LIMIT}
             value={draft.title ?? ""}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             placeholder="Например, Уравнения с одной переменной"
@@ -172,6 +173,7 @@ function MaterialEditor({
           <textarea
             className={inputClass}
             rows={2}
+            maxLength={DESCRIPTION_LIMIT}
             value={draft.description ?? ""}
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
           />
@@ -449,6 +451,7 @@ export function MaterialLibrary({
               <input
                 aria-label="Название новой коллекции"
                 className={`${inputClass} min-w-48 flex-1`}
+                maxLength={TITLE_LIMIT}
                 value={collectionName}
                 onChange={(event) => setCollectionName(event.target.value)}
                 placeholder="Новая коллекция"

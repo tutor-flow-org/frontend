@@ -1,3 +1,5 @@
+import { useBlocker } from "react-router-dom";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/shared/ui/kit/dialog";
 import { useNotifier } from "@/shared/cabinet/ui/notifications";
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { Library, ArrowRight } from "lucide-react";
@@ -17,6 +19,13 @@ const MyTests = lazy(() =>
   import("@/features/assignments/ui/tests/my-tests").then((m) => ({ default: m.MyTests })),
 );
 
+const workspaceRoutes = new Set<string>([
+  teacherRoutes.tasksCreate,
+  teacherRoutes.tasksBank,
+  teacherRoutes.tasksMine,
+  teacherRoutes.tests,
+]);
+
 export function TestsPage({ tab }: { tab: TasksTab }) {
   const source = new URLSearchParams(useSearch()).get("source");
   const [picker, setPicker] = useState(false);
@@ -34,6 +43,10 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
   const draftRef = useRef<HTMLDivElement>(null);
   const editor = useTestDraft();
   const count = editor.draft.items.length;
+  const blocker = useBlocker(
+    ({ nextLocation }) =>
+      (editor.dirty || editor.processing) && !workspaceRoutes.has(nextLocation.pathname),
+  );
   function focusDraft() {
     draftRef.current?.focus({ preventScroll: true });
     draftRef.current?.scrollIntoView({ block: "start" });
@@ -145,6 +158,33 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
             }}
           />
         </Suspense>
+      )}
+      {blocker.state === "blocked" && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) blocker.reset();
+          }}
+        >
+          <DialogContent className="rounded-2xl bg-card">
+            <DialogTitle className="pr-8">Выйти из конструктора?</DialogTitle>
+            <DialogDescription>
+              {editor.busy
+                ? "Дождитесь окончания операции."
+                : editor.dirty
+                  ? "Изменения ещё не сохранены. При выходе они потеряются."
+                  : "Работа сохранена. Можно перейти в другой раздел."}
+            </DialogDescription>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => blocker.reset()}>
+                Остаться
+              </Button>
+              <Button disabled={editor.busy} onClick={() => blocker.proceed()}>
+                {editor.dirty ? "Выйти без сохранения" : "Продолжить"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
       {dialog && (
         <TestDialog

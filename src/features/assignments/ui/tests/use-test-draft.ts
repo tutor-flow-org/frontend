@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "../limits";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSessionCache } from "@/shared/api/query";
 import { keys } from "@/shared/api/query-keys";
@@ -45,7 +46,7 @@ export function useTestDraft() {
     const items = questions.map((q) => ({ key: crypto.randomUUID(), spec: questionSpec(q) }));
     change({
       ...draft,
-      title: draft.title || title?.slice(0, 120) || "",
+      title: draft.title || title?.slice(0, TITLE_LIMIT) || "",
       items: [...draft.items, ...items],
     });
     return true;

@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "./limits";
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import type { Collection } from "../api/assignments";
@@ -40,7 +41,7 @@ export function CollectionRow({
               ref={inputRef}
               className={inputClass}
               value={title}
-              maxLength={160}
+              maxLength={TITLE_LIMIT}
               required
               disabled={busy}
               onChange={(event) => setTitle(event.target.value)}

@@ -71,7 +71,7 @@ export function SubmittedPages({ workId, itemId }: { workId: string; itemId: str
     </section>
   );
 }
-type Page = { id: string; data: string; size: number; name: string };
+type Page = { version: string; id: string; data: string; size: number; name: string };
 export function PaperSubmission({
   test,
   target,
@@ -85,12 +85,14 @@ export function PaperSubmission({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const stale = pages.some((page) => page.version !== target.paper_version);
   function move(i: number, to: number) {
     const copy = pages.slice();
     copy.splice(to, 0, ...copy.splice(i, 1));
     setPages(copy);
   }
   async function add(files: File[]) {
+    if (stale || busy) return;
     setError("");
     setConfirm(false);
     if (
@@ -105,6 +107,7 @@ export function PaperSubmission({
     try {
       const next = await Promise.all(
         files.map(async (file) => ({
+          version: target.paper_version,
           name: file.name,
           size: file.size,
           id: crypto.randomUUID(),
@@ -119,6 +122,7 @@ export function PaperSubmission({
     }
   }
   async function send() {
+    if (stale || busy || !pages.length) return;
     setError("");
     setBusy(true);
     try {
@@ -148,6 +152,7 @@ export function PaperSubmission({
         <input
           className="w-full min-w-0 text-sm"
           type="file"
+          disabled={stale}
           accept={formats.join(",")}
           multiple
           onChange={(event) => {
@@ -160,6 +165,12 @@ export function PaperSubmission({
         До 12 файлов JPEG, PNG, WebP или PDF. До 5 МБ каждый, всего до 14 МБ. До сдачи файлы
         остаются на этой странице.
       </p>
+      {stale && (
+        <p role="alert" className="text-sm text-destructive">
+          Задание изменилось. Сверьте новое условие и удалите страницы старого варианта, затем
+          прикрепите решение заново.
+        </p>
+      )}
       {pages.map((page, i) => (
         <div key={page.id} className="grid min-w-0 gap-2 rounded-xl border p-3">
           <strong>
@@ -185,12 +196,12 @@ export function PaperSubmission({
           </div>
         </div>
       ))}
-      {confirm && <p>После сдачи заменить страницы нельзя.</p>}
+      {confirm && !stale && <p>После сдачи заменить страницы нельзя.</p>}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"
           loading={busy}
-          disabled={!pages.length}
+          disabled={!pages.length || stale}
           onClick={() => (confirm ? void send() : setConfirm(true))}
         >
           {confirm ? "Подтвердить сдачу" : "Сдать решение"}

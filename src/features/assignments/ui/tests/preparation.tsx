@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "../limits";
 import { lazy, Suspense, useRef, useState } from "react";
 import { Files, FileText, FolderOpen, Sparkles, Upload, X } from "lucide-react";
 import { env } from "@/config/env";
@@ -64,7 +65,7 @@ export function Preparation({
     try {
       job.uploadedId ??= (await assignmentsApi.uploadFile(job.file)).id;
       const material = await assignmentsApi.create({
-        title: job.file.name.slice(0, 160),
+        title: Array.from(job.file.name).slice(0, TITLE_LIMIT).join(""),
         description: null,
         text: "",
         links: [],

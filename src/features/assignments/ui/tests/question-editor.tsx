@@ -1,3 +1,4 @@
+import { DESCRIPTION_LIMIT } from "../limits";
 import { useState, type ReactNode } from "react";
 import { agentLabel } from "../agent-label";
 import { studyApi, agentError } from "../../api/study";
@@ -265,7 +266,7 @@ export function QuestionEditor({
                 Образец ответа или пояснение
                 <textarea
                   className={inputClass}
-                  maxLength={4000}
+                  maxLength={DESCRIPTION_LIMIT}
                   value={spec.explanation ?? ""}
                   onChange={(e) => patch({ explanation: e.target.value || null })}
                 />
@@ -274,7 +275,7 @@ export function QuestionEditor({
                 Личная заметка (только преподавателю)
                 <textarea
                   className={inputClass}
-                  maxLength={4000}
+                  maxLength={DESCRIPTION_LIMIT}
                   value={spec.private_note ?? ""}
                   onChange={(e) => patch({ private_note: e.target.value || null })}
                 />
@@ -286,6 +287,7 @@ export function QuestionEditor({
               Тема
               <input
                 className={inputClass}
+                maxLength={DESCRIPTION_LIMIT}
                 value={spec.topic ?? ""}
                 onChange={(e) => patch({ topic: e.target.value })}
               />
@@ -295,6 +297,7 @@ export function QuestionEditor({
                 {spec.answer_type === "short" ? "Ключ для автопроверки" : "Образец ответа"}
                 <input
                   className={inputClass}
+                  maxLength={DESCRIPTION_LIMIT}
                   value={spec.answer_key ?? ""}
                   onChange={(e) => patch({ answer_key: e.target.value })}
                 />
@@ -304,6 +307,7 @@ export function QuestionEditor({
               Критерии оценки
               <textarea
                 className={inputClass}
+                maxLength={DESCRIPTION_LIMIT}
                 value={spec.criteria ?? ""}
                 onChange={(e) => patch({ criteria: e.target.value })}
               />

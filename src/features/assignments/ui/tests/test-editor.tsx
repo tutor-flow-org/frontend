@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "../limits";
 import { useState } from "react";
 import { Plus, BookOpen, ClipboardList, FileDown, Send, Settings2 } from "lucide-react";
 import { interactiveTestsApi, type InteractiveTest } from "../../api/interactive-tests";
@@ -107,7 +108,7 @@ export function TestEditor({
           Название
           <input
             className={inputClass}
-            maxLength={120}
+            maxLength={TITLE_LIMIT}
             value={draft.title}
             placeholder="Например, Линейные уравнения"
             onChange={(event) => change({ ...draft, title: event.target.value })}
