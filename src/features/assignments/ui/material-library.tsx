@@ -1,10 +1,8 @@
-import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
 import { FormError } from "@/shared/cabinet/ui/form-error";
-import { RichText } from "../../features/assignments/ui/rich-text";
-import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
-import { CollectionRow } from "../../features/assignments/ui/collection-row";
+import { RichText } from "./rich-text";
+import { CabinetDetails } from "@/shared/cabinet/cabinet-details";
+import { CollectionRow } from "./collection-row";
 import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
-import { TasksFrame } from "../../features/assignments/ui/tasks-frame";
 import {
   BookOpen,
   Download,
@@ -21,13 +19,11 @@ import {
   type Assignment,
   type AssignmentInput,
   type Collection,
-} from "../../features/assignments/api/assignments";
-import { useSessionCache, useSessionQuery } from "../../shared/api/query";
-import { keys } from "../../shared/api/query-keys";
-import { describeError } from "../../shared/api/client";
-import { teacherRoutes } from "../../config/routes";
-import { navigate } from "../../app/router";
-import { Button } from "../../shared/cabinet/ui/button";
+} from "../api/assignments";
+import { useSessionCache, useSessionQuery } from "@/shared/api/query";
+import { keys } from "@/shared/api/query-keys";
+import { describeError } from "@/shared/api/client";
+import { Button } from "@/shared/cabinet/ui/button";
 
 const blank = (): AssignmentInput => ({
   title: null,
@@ -284,22 +280,28 @@ function MaterialEditor({
 }
 
 /** Рабочий личный банк UC-011. Состояния и данные получает только из API владельца. */
-export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
+export function MaterialLibrary({
+  onSelect,
+  onCancel,
+}: {
+  onSelect: (material: Assignment) => void;
+  onCancel?: () => void;
+}) {
   const [query, setQuery] = useState("");
   const [collectionId, setCollectionId] = useState("");
   const [commandError, setError] = useState<string | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Assignment | null | "new">(
-    tab === "create" ? "new" : null,
-  );
+  const [editing, setEditing] = useState<Assignment | null | "new">(onCancel ? "new" : null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const [collectionName, setCollectionName] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const cache = useSessionCache();
-  const materialsQuery = useSessionQuery(keys.materialList(query, collectionId), (signal) =>
-    assignmentsApi.list(query, collectionId, signal),
+  const materialsQuery = useSessionQuery(
+    keys.materialList(query, collectionId),
+    (signal) => assignmentsApi.list(query, collectionId, signal),
+    !onCancel,
   );
   const collectionsQuery = useSessionQuery(keys.collections, assignmentsApi.collections);
   const items = materialsQuery.data ?? [];
@@ -330,9 +332,9 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
       const data = { ...input, file_ids: fileIds };
       if (editing === "new") {
         const created = await assignmentsApi.create(data);
-        if (tab === "create") {
-          await cache.invalidate(keys.materials);
-          navigate(teacherRoutes.tests + "?source=" + created.id);
+        if (onCancel) {
+          await refresh();
+          onSelect(created);
           return;
         }
       } else if (editing) await assignmentsApi.update(editing.id, data);
@@ -419,15 +421,7 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
     }
   };
   return (
-    <TasksFrame tab={tab}>
-      {tab === "bank" && (
-        <section className="grid gap-1 rounded-2xl border border-dashed bg-card p-4">
-          <h2 className="text-lg font-bold">Общий банк</h2>
-          <p className="text-sm text-muted-foreground">
-            Здесь пока нет заданий. Для подготовки работы используйте свои материалы.
-          </p>
-        </section>
-      )}
+    <>
       {editing && (
         <MaterialEditor
           key={editing === "new" ? "new" : editing.id}
@@ -437,245 +431,248 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
           error={editorError}
           onCancel={() => {
             if (busy) return;
+            if (onCancel) return onCancel();
             setEditing(null);
-            if (tab === "create") navigate(teacherRoutes.tasksBank);
           }}
           onSave={save}
         />
       )}
-      {tab === "mine" && (
-        <section className="grid gap-4 rounded-3xl border bg-card p-5">
-          <h2 className="m-0 text-xl font-extrabold">Коллекции</h2>
-          <form onSubmit={(event) => void createCollection(event)} className="flex flex-wrap gap-2">
-            <input
-              aria-label="Название новой коллекции"
-              className={`${inputClass} min-w-48 flex-1`}
-              value={collectionName}
-              onChange={(event) => setCollectionName(event.target.value)}
-              placeholder="Новая коллекция"
-            />
-            <Button
-              icon={FolderPlus}
-              variant="primary"
-              disabled={busy || !collectionName.trim()}
-              type="submit"
+      {!onCancel && (
+        <>
+          {" "}
+          <section className="grid gap-4 rounded-3xl border bg-card p-5">
+            <h2 className="m-0 text-xl font-extrabold">Коллекции</h2>
+            <form
+              onSubmit={(event) => void createCollection(event)}
+              className="flex flex-wrap gap-2"
             >
-              Создать коллекцию
-            </Button>
-          </form>
-          {collections.length === 0 ? (
-            <p className="m-0 text-sm text-muted-foreground">
-              Коллекций пока нет. Они помогают группировать материалы без вложенных папок.
-            </p>
-          ) : (
-            <ul className="m-0 grid list-none gap-2 p-0">
-              {collections.map((item) => (
-                <CollectionRow
-                  key={item.id}
-                  value={item}
-                  busy={busy}
-                  onOpen={() => setCollectionId(item.id)}
-                  onRename={(title) => renameCollection(item.id, title)}
-                  onRemove={() => void deleteCollection(item.id)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-xl font-extrabold">Личный банк</h2>
-          {!editing && (
-            <Button
-              icon={Plus}
-              variant="primary"
-              onClick={() => {
-                setEditorError(null);
-                setEditing("new");
-              }}
-            >
-              Новый материал
-            </Button>
-          )}
-        </div>
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label className="relative">
-            <Search
-              size={18}
-              aria-hidden="true"
-              className="absolute top-3 left-3 text-muted-foreground"
-            />
-            <span className="sr-only">Поиск по названию</span>
-            <input
-              className={`${inputClass} pl-10`}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Поиск по названию…"
-            />
-          </label>
-          <select
-            aria-label="Фильтр по коллекции"
-            className={inputClass}
-            value={collectionId}
-            onChange={(event) => setCollectionId(event.target.value)}
-          >
-            <option value="">Все коллекции</option>
-            {collections.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        {error && (
-          <div className="grid gap-2 rounded-xl border border-destructive bg-card p-4">
-            <p className="m-0 text-sm text-destructive" role="alert">
-              {error}
-            </p>
-            <div>
-              <Button onClick={() => void refresh()}>Повторить</Button>
-            </div>
-          </div>
-        )}
-        {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Загружаем материалы…
-          </p>
-        ) : items.length === 0 && !error ? (
-          <div className="rounded-3xl border border-dashed bg-card p-8 text-center">
-            <BookOpen className="mx-auto mb-3 text-primary" size={32} />
-            <h3 className="m-0 text-lg font-extrabold">
-              {query || collectionId ? "Ничего не найдено" : "Пока нет материалов"}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {query || collectionId
-                ? "Измените запрос или фильтр."
-                : "Создайте первое задание: достаточно записать условие."}
-            </p>
-            {!query && !collectionId && (
-              <Button icon={Plus} variant="primary" onClick={() => setEditing("new")}>
-                Создать материал
-              </Button>
-            )}
-          </div>
-        ) : (
-          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className="grid content-between gap-4 rounded-2xl border bg-card p-5 shadow-sm"
+              <input
+                aria-label="Название новой коллекции"
+                className={`${inputClass} min-w-48 flex-1`}
+                value={collectionName}
+                onChange={(event) => setCollectionName(event.target.value)}
+                placeholder="Новая коллекция"
+              />
+              <Button
+                icon={FolderPlus}
+                variant="primary"
+                disabled={busy || !collectionName.trim()}
+                type="submit"
               >
-                <div className="grid gap-2">
-                  <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-bold">
+                Создать коллекцию
+              </Button>
+            </form>
+            {collections.length === 0 ? (
+              <p className="m-0 text-sm text-muted-foreground">
+                Коллекций пока нет. Они помогают группировать материалы без вложенных папок.
+              </p>
+            ) : (
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {collections.map((item) => (
+                  <CollectionRow
+                    key={item.id}
+                    value={item}
+                    busy={busy}
+                    onOpen={() => setCollectionId(item.id)}
+                    onRename={(title) => renameCollection(item.id, title)}
+                    onRemove={() => void deleteCollection(item.id)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="m-0 text-xl font-extrabold">Личный банк</h2>
+              {!editing && (
+                <Button
+                  icon={Plus}
+                  variant="primary"
+                  onClick={() => {
+                    setEditorError(null);
+                    setEditing("new");
+                  }}
+                >
+                  Новый материал
+                </Button>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <label className="relative">
+                <Search
+                  size={18}
+                  aria-hidden="true"
+                  className="absolute top-3 left-3 text-muted-foreground"
+                />
+                <span className="sr-only">Поиск по названию</span>
+                <input
+                  className={`${inputClass} pl-10`}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Поиск по названию…"
+                />
+              </label>
+              <select
+                aria-label="Фильтр по коллекции"
+                className={inputClass}
+                value={collectionId}
+                onChange={(event) => setCollectionId(event.target.value)}
+              >
+                <option value="">Все коллекции</option>
+                {collections.map((item) => (
+                  <option key={item.id} value={item.id}>
                     {item.title}
-                  </h3>
-                  {item.description && (
-                    <p className="m-0 text-sm text-muted-foreground">{item.description}</p>
-                  )}
-                  <p className="m-0 whitespace-pre-wrap break-words text-sm">
-                    {item.text.slice(0, 400)}
-                    {item.text.length > 400 ? "…" : ""}
-                  </p>
-                  {item.text && (
-                    <CabinetDetails title="Посмотреть условие">
-                      <RichText value={item.text} />
-                    </CabinetDetails>
-                  )}
-                  {item.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold"
-                        >
-                          #{tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {item.links.map((link) => (
-                    <a
-                      key={link}
-                      href={link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="max-w-full truncate text-xs font-bold text-primary underline"
-                    >
-                      {link}
-                    </a>
-                  ))}
-                  {item.files.length > 0 && (
-                    <div className="grid gap-1.5">
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Paperclip size={13} aria-hidden="true" />
-                        Файлы
-                      </span>
-                      {item.files.map((file) => (
-                        <button
-                          type="button"
-                          key={file.id}
-                          className="flex max-w-full items-center gap-1.5 truncate text-left text-xs font-semibold text-primary underline"
-                          onClick={() => void download(item, file)}
-                        >
-                          <Download size={14} aria-hidden="true" />
-                          {file.filename}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {error && (
+              <div className="grid gap-2 rounded-xl border border-destructive bg-card p-4">
+                <p className="m-0 text-sm text-destructive" role="alert">
+                  {error}
+                </p>
+                <div>
+                  <Button onClick={() => void refresh()}>Повторить</Button>
                 </div>
-                <div className="flex flex-wrap gap-2 border-t pt-3">
-                  <CabinetLink
-                    className="self-center text-sm font-bold text-primary underline"
-                    href={teacherRoutes.tests + "?source=" + item.id}
-                  >
-                    Подготовить работу
-                  </CabinetLink>
-                  <Button
-                    icon={Pencil}
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditorError(null);
-                      setEditing(item);
-                    }}
-                  >
-                    Изменить
+              </div>
+            )}
+            {loading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Загружаем материалы…
+              </p>
+            ) : items.length === 0 && !error ? (
+              <div className="rounded-3xl border border-dashed bg-card p-8 text-center">
+                <BookOpen className="mx-auto mb-3 text-primary" size={32} />
+                <h3 className="m-0 text-lg font-extrabold">
+                  {query || collectionId ? "Ничего не найдено" : "Пока нет материалов"}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {query || collectionId
+                    ? "Измените запрос или фильтр."
+                    : "Создайте первое задание: достаточно записать условие."}
+                </p>
+                {!query && !collectionId && (
+                  <Button icon={Plus} variant="primary" onClick={() => setEditing("new")}>
+                    Создать материал
                   </Button>
-                  {confirmDelete === item.id ? (
-                    <>
-                      <span className="self-center text-xs font-bold text-destructive">
-                        Удалить окончательно?
-                      </span>
+                )}
+              </div>
+            ) : (
+              <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+                {items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid content-between gap-4 rounded-2xl border bg-card p-5 shadow-sm"
+                  >
+                    <div className="grid gap-2">
+                      <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-bold">
+                        {item.title}
+                      </h3>
+                      {item.description && (
+                        <p className="m-0 text-sm text-muted-foreground">{item.description}</p>
+                      )}
+                      <p className="m-0 whitespace-pre-wrap break-words text-sm">
+                        {item.text.slice(0, 400)}
+                        {item.text.length > 400 ? "…" : ""}
+                      </p>
+                      {item.text && (
+                        <CabinetDetails title="Посмотреть условие">
+                          <RichText value={item.text} />
+                        </CabinetDetails>
+                      )}
+                      {item.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {item.links.map((link) => (
+                        <a
+                          key={link}
+                          href={link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="max-w-full truncate text-xs font-bold text-primary underline"
+                        >
+                          {link}
+                        </a>
+                      ))}
+                      {item.files.length > 0 && (
+                        <div className="grid gap-1.5">
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Paperclip size={13} aria-hidden="true" />
+                            Файлы
+                          </span>
+                          {item.files.map((file) => (
+                            <button
+                              type="button"
+                              key={file.id}
+                              className="flex max-w-full items-center gap-1.5 truncate text-left text-xs font-semibold text-primary underline"
+                              onClick={() => void download(item, file)}
+                            >
+                              <Download size={14} aria-hidden="true" />
+                              {file.filename}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2 border-t pt-3">
+                      <Button size="sm" onClick={() => onSelect(item)}>
+                        Выбрать материал
+                      </Button>
                       <Button
+                        icon={Pencil}
                         size="sm"
                         disabled={busy}
-                        onClick={() => void deleteMaterial(item.id)}
+                        onClick={() => {
+                          setEditorError(null);
+                          setEditing(item);
+                        }}
                       >
-                        Да, удалить
+                        Изменить
                       </Button>
-                      <Button size="sm" onClick={() => setConfirmDelete(null)}>
-                        Нет
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      icon={Trash2}
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => setConfirmDelete(item.id)}
-                    >
-                      Удалить
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </TasksFrame>
+                      {confirmDelete === item.id ? (
+                        <>
+                          <span className="self-center text-xs font-bold text-destructive">
+                            Удалить окончательно?
+                          </span>
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void deleteMaterial(item.id)}
+                          >
+                            Да, удалить
+                          </Button>
+                          <Button size="sm" onClick={() => setConfirmDelete(null)}>
+                            Нет
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          icon={Trash2}
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => setConfirmDelete(item.id)}
+                        >
+                          Удалить
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}{" "}
+    </>
   );
 }

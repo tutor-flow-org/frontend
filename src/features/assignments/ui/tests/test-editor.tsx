@@ -1,181 +1,123 @@
-import { FormError } from "@/shared/cabinet/ui/form-error";
-import { RichText } from "../rich-text";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Save, BookOpen, Eye } from "lucide-react";
-import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
-import { workContextHref } from "../works/work-context";
-import {
-  interactiveTestsApi,
-  type InteractiveTest,
-  type QuestionSpec,
-  type TestPreview,
-} from "../../api/interactive-tests";
-import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
-import { keys } from "../../../../shared/api/query-keys";
-import { describeError } from "../../../../shared/api/client";
-import { Button } from "../../../../shared/cabinet/ui/button";
+import { useState } from "react";
+import { Plus, BookOpen, ClipboardList, FileDown, Send, Settings2 } from "lucide-react";
+import { interactiveTestsApi, type InteractiveTest } from "../../api/interactive-tests";
+import { useSessionCache, useSessionQuery } from "@/shared/api/query";
+import { keys } from "@/shared/api/query-keys";
+import { describeError } from "@/shared/api/client";
+import { Button } from "@/shared/cabinet/ui/button";
 import { QuestionEditor } from "./question-editor";
 import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 import {
   answerLabels,
   blankQuestion,
-  fromTest,
-  isChoice,
   MAX_QUESTIONS,
   MAX_TIME_SECONDS,
   moveQuestion,
-  questionSpec,
-  toInput,
+  questionReady,
 } from "./model";
+import type { TestDraft } from "./use-test-draft";
+import styles from "../tasks.module.css";
 
-const TestPrint = lazy(() =>
-  import("./test-print").then((module) => ({ default: module.TestPrint })),
-);
-
+export type TestAction = "pdf" | "assign";
 export function TestEditor({
-  initial,
-  onSaved,
-  onClose,
+  editor,
+  onAction,
+  assigned,
+  onNew,
 }: {
-  initial: InteractiveTest;
-  onSaved: (test: InteractiveTest) => void;
-  onClose: () => void;
+  editor: TestDraft;
+  onAction: (mode: TestAction, test: InteractiveTest) => void;
+  assigned?: number;
+  onNew: () => void;
 }) {
-  const [draft, setDraft] = useState(() => fromTest(initial));
-  const [saved, setSaved] = useState(initial);
-  const [dirty, setDirty] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const cache = useSessionCache();
+  const {
+    draft,
+    saved,
+    dirty,
+    busy,
+    processing,
+    saving,
+    error,
+    change,
+    append,
+    save,
+    setProcessing,
+  } = editor;
+  const [notice, setNotice] = useState("");
   const [bankOpen, setBankOpen] = useState(false);
+  const [bankSearch, setBankSearch] = useState("");
+  const cache = useSessionCache();
   const bankQuery = useSessionQuery(
     keys.questionList(),
     (signal) => interactiveTestsApi.listQuestions("", signal),
     bankOpen,
   );
   const bank = bankQuery.data ?? [];
-  const [bankSearch, setBankSearch] = useState("");
-  const [preview, setPreview] = useState<TestPreview | null>(null);
-  const lock = useRef(false);
-  const nextKey = useRef(0);
-  const change = (next: typeof draft) => {
-    setDraft(next);
-    setDirty(true);
-    setError(null);
-    setNotice(null);
-    setPreview(null);
-  };
-  const append = (spec: QuestionSpec) => {
-    if (draft.items.length < MAX_QUESTIONS)
-      change({
-        ...draft,
-        items: [
-          ...draft.items,
-          {
-            key: `new-${++nextKey.current}`,
-            spec: questionSpec(spec),
-          },
-        ],
-      });
-  };
-  const save = useCallback(async () => {
-    if (lock.current || !dirty) return;
-    lock.current = true;
-    setBusy(true);
-    setError(null);
+  const count = draft.items.length;
+  const ready = dirty
+    ? count > 0 && draft.items.every((item) => questionReady(item.spec))
+    : saved?.ready;
+  async function saveToBank(id: string, itemId: string) {
+    setProcessing(true);
+    setNotice("");
     try {
-      const updated = await interactiveTestsApi.update(initial.id, toInput(draft));
-      setSaved(updated);
-      setDraft((previous) => ({
-        ...previous,
-        items: previous.items.map((item, index) => ({
-          ...item,
-          id: updated.items[index]?.id ?? item.id,
-        })),
-      }));
-      setDirty(false);
-      onSaved(updated);
-      setNotice(updated.ready ? "Тест сохранён и готов к назначению." : "Черновик сохранён.");
+      await interactiveTestsApi.saveItemToBank(id, itemId);
+      setNotice("Вопрос добавлен в личный банк.");
+      await cache.invalidate(keys.questions);
     } catch (reason) {
-      setError(
-        reason instanceof Error && reason.name === "Error" ? reason.message : describeError(reason),
-      );
+      setNotice(describeError(reason));
     } finally {
-      lock.current = false;
-      setBusy(false);
+      setProcessing(false);
     }
-  }, [dirty, draft, initial.id, onSaved]);
-  useEffect(() => {
-    if (!dirty || busy || error) return;
-    const timer = window.setTimeout(() => void save(), 1600);
-    return () => window.clearTimeout(timer);
-  }, [dirty, busy, error, save]);
-  useEffect(() => {
-    if (!dirty) return;
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [dirty]);
-
-  const operation = async (run: () => Promise<void>) => {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
+  }
+  async function act(mode: TestAction) {
+    if (!dirty && saved?.ready) {
+      onAction(mode, saved);
+      return;
+    }
+    setProcessing(true);
     try {
-      await run();
-    } catch (reason) {
-      setError(describeError(reason));
+      const test = await save();
+      if (test?.ready) onAction(mode, test);
     } finally {
-      lock.current = false;
-      setBusy(false);
+      setProcessing(false);
     }
-  };
-
+  }
   return (
-    <section
-      className="grid min-w-0 gap-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5"
-      aria-label="Редактор теста"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-xl font-extrabold">Редактор теста</h2>
-        <span role="status" className="text-sm text-muted-foreground">
-          {busy
-            ? "Сохраняем / загружаем…"
-            : dirty
-              ? "Сохраните изменения для предпросмотра"
-              : saved.ready
-                ? "Готов"
-                : "Черновик"}
+    <section aria-label="Черновик задания" className={styles.draft + " " + styles.composePanel}>
+      <header className={styles.panelTitle}>
+        <span>
+          <ClipboardList size={21} aria-hidden="true" />
         </span>
-        <Button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            if (!dirty || window.confirm("Закрыть редактор без несохранённых изменений?"))
-              onClose();
-          }}
-        >
-          Закрыть
-        </Button>
-      </div>
-      <fieldset disabled={busy} className="m-0 grid min-w-0 gap-4 border-0 p-0">
+        <div>
+          <h2>Черновик задания</h2>
+          <p>
+            Задач · {count} · Баллов ·{" "}
+            {draft.items.reduce((sum, item) => sum + item.spec.points, 0)}
+          </p>
+        </div>
+        {saved && (
+          <Button size="sm" disabled={busy || dirty} onClick={onNew} icon={Plus}>
+            Новая работа
+          </Button>
+        )}
+      </header>
+      <fieldset disabled={processing} className="m-0 grid min-w-0 gap-3 border-0 p-4 sm:p-5">
         <label className={labelClass}>
           Название
           <input
             className={inputClass}
             maxLength={120}
             value={draft.title}
-            onChange={(e) => change({ ...draft, title: e.target.value })}
+            placeholder="Например, Линейные уравнения"
+            onChange={(event) => change({ ...draft, title: event.target.value })}
           />
         </label>
         <details className="rounded-xl border p-3">
-          <summary className="cursor-pointer text-sm font-bold">Настройки теста</summary>
+          <summary className="cursor-pointer text-sm font-bold">
+            <Settings2 className="mr-2 inline" size={16} aria-hidden="true" />
+            Настройки теста
+          </summary>
           <div className="mt-3 grid gap-3">
             <label className={labelClass}>
               Ограничение времени (секунды, необязательно)
@@ -199,72 +141,64 @@ export function TestEditor({
             </label>
           </div>
         </details>
-        <p className="m-0 text-sm text-muted-foreground">
-          Вопросов: {draft.items.length} · Всего баллов:{" "}
-          {draft.items.reduce((sum, item) => sum + item.spec.points, 0)}. Готовность определяется
-          сервером при сохранении.
-        </p>
+
+        {!count && (
+          <div className="rounded-2xl border border-dashed p-5 text-center text-sm text-muted-foreground">
+            Здесь появятся задачи из материалов. Можно добавить вопрос вручную или выбрать из
+            личного банка.
+          </div>
+        )}
         {draft.items.map((item, index) => (
-          <div key={item.key} className="grid gap-2">
-            <QuestionEditor
-              spec={item.spec}
-              onReplacing={setBusy}
-              index={index}
-              count={draft.items.length}
-              onChange={(spec) =>
-                change({
-                  ...draft,
-                  items: draft.items.map((entry) =>
-                    entry.key === item.key ? { ...entry, spec } : entry,
-                  ),
-                })
-              }
-              onMove={(direction) =>
-                change({ ...draft, items: moveQuestion(draft.items, index, direction) })
-              }
-              onRemove={() =>
-                change({ ...draft, items: draft.items.filter((entry) => entry.key !== item.key) })
-              }
-              onCopy={() => append(item.spec)}
-            />
-            {item.id && !dirty && saved.items.find((entry) => entry.id === item.id)?.ready && (
-              <div>
+          <QuestionEditor
+            compact
+            key={item.key}
+            spec={item.spec}
+            index={index}
+            count={count}
+            saving={saving}
+            onReplacing={setProcessing}
+            onChange={(spec) =>
+              change({
+                ...draft,
+                items: draft.items.map((entry) =>
+                  entry.key === item.key ? { ...entry, spec } : entry,
+                ),
+              })
+            }
+            onRemove={() =>
+              change({ ...draft, items: draft.items.filter((entry) => entry.key !== item.key) })
+            }
+            onMove={(direction) =>
+              change({ ...draft, items: moveQuestion(draft.items, index, direction) })
+            }
+            onCopy={() => append([item.spec])}
+            saveToBank={
+              saved &&
+              item.id &&
+              !dirty &&
+              saved.items[index]?.ready && (
                 <Button
-                  type="button"
-                  size="sm"
                   icon={BookOpen}
-                  onClick={() =>
-                    void operation(async () => {
-                      await interactiveTestsApi.saveItemToBank(initial.id, item.id!);
-                      setNotice("Вопрос добавлен в личный банк.");
-                      setBankOpen(false);
-                      await cache.invalidate(keys.questions);
-                    })
-                  }
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void saveToBank(saved.id, item.id!)}
                 >
                   Сохранить вопрос в банк
                 </Button>
-              </div>
-            )}
-          </div>
+              )
+            }
+          />
         ))}
         <div className="flex flex-wrap gap-2">
           <Button
-            type="button"
             icon={Plus}
-            disabled={draft.items.length >= MAX_QUESTIONS}
-            onClick={() => append(blankQuestion())}
+            disabled={count >= MAX_QUESTIONS}
+            onClick={() => append([blankQuestion()])}
           >
             Новый вопрос
           </Button>
-          <Button
-            type="button"
-            icon={BookOpen}
-            disabled={draft.items.length >= MAX_QUESTIONS}
-            onClick={() => setBankOpen((open) => !open)}
-          >
-            {" "}
-            {bankOpen ? "Скрыть банк" : "Выбрать из банка"}
+          <Button icon={BookOpen} aria-expanded={bankOpen} onClick={() => setBankOpen(!bankOpen)}>
+            {bankOpen ? "Скрыть банк" : "Из личного банка"}
           </Button>
         </div>
         {bankOpen && (
@@ -305,7 +239,7 @@ export function TestEditor({
                     type="button"
                     size="sm"
                     disabled={draft.items.length >= MAX_QUESTIONS}
-                    onClick={() => append(item)}
+                    onClick={() => append([item])}
                   >
                     Добавить
                   </Button>
@@ -313,101 +247,65 @@ export function TestEditor({
               ))}
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            icon={Save}
-            disabled={!dirty || busy}
-            onClick={() => void save()}
-          >
-            Сохранить
-          </Button>
-          <Button
-            type="button"
-            icon={Eye}
-            disabled={dirty || busy}
-            onClick={() =>
-              preview
-                ? setPreview(null)
-                : void operation(async () =>
-                    setPreview(
-                      await interactiveTestsApi.preview(initial.id, saved.content_version),
-                    ),
-                  )
-            }
-          >
-            {preview ? "Закрыть просмотр" : "Просмотр ученика"}
-          </Button>
-          {saved.ready && !dirty && !busy && (
-            <CabinetLink
-              href={workContextHref({ testId: saved.id, testVersion: saved.content_version })}
-              className="inline-flex items-center rounded-lg border px-3 py-2 text-sm font-bold text-primary"
-            >
-              Назначить тест
-            </CabinetLink>
+      </fieldset>
+      <footer className={styles.composeActions}>
+        {assigned !== undefined && !dirty && (
+          <p role="status" className="m-0 rounded-xl bg-accent p-3 text-sm font-bold">
+            Работа назначена. Получателей: {assigned}.
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="m-0 text-sm">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="m-0 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span role="status">
+            {saving
+              ? "Сохраняем…"
+              : error
+                ? "Не сохранено"
+                : dirty
+                  ? "Есть изменения"
+                  : saved
+                    ? "Сохранено"
+                    : "Автосохранение после ввода"}
+          </span>
+          {dirty && !saving && (
+            <Button disabled={busy} size="sm" onClick={() => void save()}>
+              {error ? "Повторить сохранение" : "Сохранить"}
+            </Button>
           )}
         </div>
-      </fieldset>
-      {error && <FormError>{error}</FormError>}
-      {notice && (
-        <p role="status" className="m-0 text-sm text-muted-foreground">
-          {notice}
-        </p>
-      )}
-      {preview && (
-        <section className="grid gap-3 rounded-xl border p-4" aria-label="Предварительный просмотр">
-          <h3 className="m-0 text-lg font-extrabold">{preview.title}</h3>
-          <Suspense fallback={<p role="status">Готовим предпросмотр…</p>}>
-            <TestPrint test={saved} preview={preview}>
-              {(images) =>
-                preview.items.map((item, index) => (
-                  <div key={item.id} className="grid gap-2 rounded-xl bg-secondary/50 p-3">
-                    <p className="m-0 text-sm font-bold">Вопрос {index + 1}</p>
-                    <RichText value={item.text} />
-                    {item.links.map((link) => (
-                      <span key={link} className="break-all text-sm">
-                        {link}
-                      </span>
-                    ))}
-                    {item.file_ids.map((id) => {
-                      const url = images?.get(id);
-                      return url ? (
-                        <img
-                          key={id}
-                          src={url}
-                          alt="Иллюстрация к заданию"
-                          className="max-h-96 max-w-full rounded-lg object-contain"
-                        />
-                      ) : null;
-                    })}
-                    {isChoice(item.answer_type) ? (
-                      item.options.map((option, i) => (
-                        <label key={i} className="flex gap-2 text-sm">
-                          <input
-                            type={item.answer_type === "single" ? "radio" : "checkbox"}
-                            name={`preview-${item.id}`}
-                          />
-                          {option}
-                        </label>
-                      ))
-                    ) : (
-                      <textarea
-                        className={inputClass}
-                        aria-label={`Ответ на вопрос ${index + 1}`}
-                        rows={item.answer_type === "short" ? 1 : 3}
-                      />
-                    )}
-                  </div>
-                ))
-              }
-            </TestPrint>
-          </Suspense>
-          <p className="m-0 text-xs text-muted-foreground">
-            Просмотр не создаёт попытку и не сохраняет ответы.
-          </p>
-        </section>
-      )}
+        {count > 0 && !ready && (
+          <p className="m-0 text-sm">Чтобы назначить работу, заполните все вопросы.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="primary"
+            className="min-h-11 grow"
+            icon={Send}
+            disabled={busy || !ready}
+            onClick={() => void act("assign")}
+          >
+            Назначить
+          </Button>
+          <Button
+            className="min-h-11 grow"
+            title="Просмотр ученика и печать"
+            icon={FileDown}
+            disabled={busy || !ready}
+            onClick={() => void act("pdf")}
+          >
+            PDF
+          </Button>
+        </div>
+      </footer>
     </section>
   );
 }

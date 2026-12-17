@@ -156,3 +156,17 @@ export function moveQuestion(
   next[target] = a;
   return next;
 }
+
+// Пока сохранялась версия, преподаватель мог изменить порядок или продолжить ввод.
+export function reconcileSave(
+  current: EditorDraft,
+  sent: EditorDraft,
+  saved: InteractiveTest,
+): EditorDraft {
+  const ids = new Map(sent.items.map((item, index) => [item.key, saved.items[index]?.id]));
+  return {
+    ...current,
+    title: current.title === sent.title ? saved.title : current.title,
+    items: current.items.map((item) => ({ ...item, id: ids.get(item.key) ?? item.id })),
+  };
+}

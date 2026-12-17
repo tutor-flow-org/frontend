@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import { teacherRoutes } from "../../../config/routes";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
-
-import { CabinetLink } from "../../../shared/cabinet/ui/cabinet-link";
 import { Tabs } from "../../../shared/cabinet/ui/tabs";
 import { StudyHeading } from "./study-heading";
-export type TasksTab = "create" | "bank" | "mine";
 import styles from "./tasks.module.css";
+
+export type TasksTab = "create" | "bank" | "mine";
 
 export function TasksFrame({ tab, children }: { tab: TasksTab; children: ReactNode }) {
   const ids = ["create", "bank", "mine"];
@@ -25,10 +23,6 @@ export function TasksFrame({ tab, children }: { tab: TasksTab; children: ReactNo
         />
       </div>
 
-      <nav aria-label="Дополнительные разделы заданий" className="flex flex-wrap gap-4">
-        <CabinetLink href={teacherRoutes.tests}>Подготовить работу</CabinetLink>
-        <CabinetLink href={teacherRoutes.works}>Назначенные работы</CabinetLink>
-      </nav>
       {children}
     </div>
   );

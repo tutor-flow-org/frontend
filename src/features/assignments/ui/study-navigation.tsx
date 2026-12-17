@@ -2,12 +2,12 @@ import { teacherRoutes } from "../../../config/routes";
 import { CabinetLink } from "../../../shared/cabinet/ui/cabinet-link";
 
 const sections = [
-  ["tasksBank", "Материалы", "Материалы"],
-  ["tests", "Интерактивные тесты", "Тесты"],
+  ["tasksCreate", "Собрать", "Собрать"],
+  ["tasksMine", "Мои задания", "Мои задания"],
   ["works", "Назначенные работы", "Работы"],
 ] as const;
 
-export function StudyNavigation({ active }: { active: "tests" | "works" }) {
+export function StudyNavigation({ active }: { active: "works" }) {
   return (
     <nav
       aria-label="Учебная мастерская"

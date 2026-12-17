@@ -46,6 +46,8 @@ export const keys = {
     ["teacher", "materials", "list", query.trim(), collectionId] as const,
   collections: ["teacher", "collections"] as const,
   tests: ["teacher", "tests"] as const,
+  testPreview: (id: string, version: string) =>
+    ["teacher", "tests", "preview", id, version] as const,
   testLists: ["teacher", "tests", "list"] as const,
   testList: (query = "") => ["teacher", "tests", "list", query.trim()] as const,
   test: (id: string) => ["teacher", "tests", "detail", id] as const,

@@ -23,11 +23,6 @@ const TestsPage = lazy(() =>
 const WorksPage = lazy(() =>
   import("../../pages/teacher/works-page").then((m) => ({ default: m.WorksPage })),
 );
-const AssignmentsPage = lazy(() =>
-  import("../../pages/teacher/assignments-page").then((m) => ({
-    default: m.AssignmentsPage,
-  })),
-);
 const SettingsPage = lazy(() =>
   import("../../pages/teacher/settings-page").then((m) => ({ default: m.SettingsPage })),
 );
@@ -44,16 +39,16 @@ const NotificationInbox = lazy(() =>
 );
 
 const screens: Record<string, () => ReactNode> = {
-  [teacherRoutes.tests]: () => <TestsPage />,
+  [teacherRoutes.tests]: () => <TestsPage tab="create" />,
   [teacherRoutes.works]: () => <WorksPage />,
   [teacherRoutes.settings]: () => <SettingsPage />,
   [teacherRoutes.overview]: () => <OverviewPage />,
   [teacherRoutes.schedule]: () => <SchedulePage />,
   [teacherRoutes.students]: () => <StudentsPage />,
   [teacherRoutes.groups]: () => <GroupsPage />,
-  [teacherRoutes.tasksCreate]: () => <AssignmentsPage tab="create" />,
-  [teacherRoutes.tasksBank]: () => <AssignmentsPage tab="bank" />,
-  [teacherRoutes.tasksMine]: () => <AssignmentsPage tab="mine" />,
+  [teacherRoutes.tasksCreate]: () => <TestsPage tab="create" />,
+  [teacherRoutes.tasksBank]: () => <TestsPage tab="bank" />,
+  [teacherRoutes.tasksMine]: () => <TestsPage tab="mine" />,
   [teacherRoutes.review]: () => <ReviewPage />,
   [teacherRoutes.finance]: () => <FinancePage />,
   [teacherRoutes.notifications]: () => <NotificationInbox cabinetRole="teacher" />,

@@ -6,6 +6,7 @@ import {
   moveQuestion,
   questionReady,
   questionSpec,
+  reconcileSave,
   removeOption,
   toInput,
   toggleCorrect,
@@ -61,6 +62,40 @@ describe("UC-012: модель конструктора", () => {
       shuffle: true,
     });
     expect(test.items).toHaveLength(1);
+  });
+  it("ответ автосохранения сохраняет последующие правки, перемещение и удаление", () => {
+    const first = { key: "first", spec: { ...blankQuestion(), text: "Первая" } };
+    const second = { key: "second", spec: { ...blankQuestion(), text: "Вторая" } };
+    const sent = { title: "", timeLimit: "", shuffle: false, items: [first, second] };
+    const saved: InteractiveTest = {
+      id: "test",
+      content_version: "1",
+      title: "Первая",
+      time_limit_seconds: null,
+      shuffle: false,
+      ready: true,
+      items: sent.items.map((item) => ({ ...item.spec, id: "server-" + item.key, ready: true })),
+    };
+    const edited = { ...second, spec: { ...second.spec, text: "Правка после запроса" } };
+    const moved = reconcileSave(
+      { ...sent, title: "Мой тест", items: [edited, first] },
+      sent,
+      saved,
+    );
+    expect(toInput(moved)).toMatchObject({
+      title: "Мой тест",
+      items: [
+        { item_id: "server-second", question: { text: "Правка после запроса" } },
+        { item_id: "server-first" },
+      ],
+    });
+    const replaced = reconcileSave(
+      { ...sent, items: [edited, { ...first, key: "new" }] },
+      sent,
+      saved,
+    );
+    expect(replaced.title).toBe("Первая");
+    expect(toInput(replaced).items[1]).not.toHaveProperty("item_id");
   });
   it("пробельные ссылки удаляются, невалидное время отклоняется", () => {
     const draft = {
