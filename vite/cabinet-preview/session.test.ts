@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { groupsApi } from "../../src/features/groups/api/groups";
 import { assignmentsApi } from "../../src/features/assignments/api/assignments";
 import { interactiveTestsApi } from "../../src/features/assignments/api/interactive-tests";
 import { studyApi } from "../../src/features/assignments/api/study";
@@ -264,3 +265,40 @@ it.each([false, true])(
     expect((await detail()).result?.points).toBe(2);
   },
 );
+
+it("проверяет версию перед печатью и выдачей, объединяет учеников и группы", async () => {
+  connect(new PreviewSession());
+  const group = (await worksApi.groups())[0]!;
+  const members = await groupsApi.members(group.id);
+  const material = (await assignmentsApi.list())[0]!;
+  const questions = await studyApi.prepare({ mode: "extract", assignment_ids: [material.id] });
+  const input = {
+    title: material.title,
+    items: questions.map((q) => ({ question: questionSpec(q) })).reverse(),
+    shuffle: false,
+    time_limit_seconds: null,
+  };
+  const test = await interactiveTestsApi.create(input);
+  const preview = await interactiveTestsApi.preview(test.id, test.content_version);
+  expect(preview.items.map((q) => q.text)).toEqual(input.items.map((item) => item.question.text));
+  const assignment = {
+    items: [{ test_id: test.id, test_version: test.content_version, paper: true }],
+    card_ids: [members[0]!.card_id],
+    group_ids: [group.id],
+    title: test.title,
+    opens_at: null,
+    due_at: null,
+    allow_late: false,
+  };
+  const batch = await worksApi.create(assignment);
+  expect(batch.works.map((w) => w.card_id).sort()).toEqual(members.map((m) => m.card_id).sort());
+  await interactiveTestsApi.update(test.id, { ...input, title: "Изменено" });
+  await expect(interactiveTestsApi.preview(test.id, test.content_version)).rejects.toMatchObject({
+    code: "assignment_test_version_conflict",
+  });
+  await expect(worksApi.create(assignment)).rejects.toMatchObject({
+    code: "assignment_test_version_conflict",
+  });
+  const issued = await worksApi.detail(batch.works[0]!.id);
+  expect(issued.items[0]?.test?.items.map((q) => q.text)).toEqual(preview.items.map((q) => q.text));
+});

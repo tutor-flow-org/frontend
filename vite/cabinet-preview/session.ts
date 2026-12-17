@@ -50,6 +50,8 @@ export class PreviewSession {
   private profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
   private settings: Body = { default_price: price, duration_minutes: 60 };
   private cards: Card[] = [];
+  private readonly groupId = randomUUID();
+  private groupCards: Card[] = [];
   private adultCards = new Set<string>();
   private lessons: Lesson[] = [];
   private responsibilities = new Map<string, string>();
@@ -88,7 +90,8 @@ export class PreviewSession {
             account_id: index === 0 ? this.accountId : null,
             archived: false,
           }));
-    this.adultCards = new Set(this.cards.slice(0, 2).map((card) => card.id));
+    this.groupCards = this.cards.slice(0, 2);
+    this.adultCards = new Set(this.groupCards.map((card) => card.id));
     this.profiles.clear();
     this.responsibilities.clear();
     this.children.clear();
@@ -218,6 +221,45 @@ export class PreviewSession {
       return problem(403, "forbidden", "Этот кабинет недоступен тестовому аккаунту.");
     if (this.options.scenario === "error" && method === "GET") {
       return problem(503, "unavailable", "Тестовая ошибка загрузки. Нажмите повтор загрузки.");
+    }
+    if (this.groupCards.length) {
+      const group: Schema<"GroupView"> = {
+        id: this.groupId,
+        teacher_id: this.accountId,
+        name: "Пример · Математика",
+        archived: false,
+        notes: null,
+        total_price: {
+          ...price,
+          amount: (Number(price.amount) * this.groupCards.length).toFixed(2),
+        },
+      };
+      if (method === "GET") {
+        if (route === "/groups") return page([group]);
+        if (route === "/groups/" + group.id) return ok(group);
+        if (route === "/groups/" + group.id + "/members")
+          return page(
+            this.groupCards.map((card) => ({ card_id: card.id, name: card.name, price })),
+          );
+        if (route === "/groups/" + group.id + "/lessons") return page([]);
+      }
+      if (
+        method === "POST" &&
+        route === "/works" &&
+        Array.isArray(body.group_ids) &&
+        body.group_ids.includes(group.id)
+      ) {
+        const recipients = Array.isArray(body.card_ids) ? body.card_ids : [];
+        body = {
+          ...body,
+          card_ids: [
+            ...new Set([
+              ...recipients,
+              ...this.groupCards.filter((c) => !c.archived).map((c) => c.id),
+            ]),
+          ],
+        };
+      }
     }
     const study = this.study.request(
       method,

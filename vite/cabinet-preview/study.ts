@@ -491,6 +491,12 @@ export class StudyPreview {
       const current = this.tests.find((t) => t.id === id);
       if (action === "files" && itemId && current?.items.some((q) => q.file_ids.includes(itemId)))
         return this.file(itemId);
+      if (
+        action === "preview" &&
+        url.searchParams.has("test_version") &&
+        url.searchParams.get("test_version") !== current?.content_version
+      )
+        return problem("assignment_test_version_conflict");
       if (method === "GET")
         return current
           ? ok(action === "preview" ? preview(current) : current)
