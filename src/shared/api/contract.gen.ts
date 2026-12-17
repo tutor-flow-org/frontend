@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@e580323e9e30f006a4099f1d34129613a5eef00e:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@1ce1294041bfc9d5735889f169c586b7d00bb628:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {

@@ -193,7 +193,7 @@ it.each([false, true])(
       title: source.title,
       items: questions.map((q) => ({ question: questionSpec(q) })),
       time_limit_seconds: null,
-      shuffle: false,
+      shuffle: true,
     };
     const test = await interactiveTestsApi.create(input);
     const batch = await worksApi.create({
@@ -255,7 +255,12 @@ it.each([false, true])(
       publish: false,
       manual_points: { ...scores, [second!.id]: 0 },
     });
-    const progress = learningProgress(await worksApi.list({ card_id: card.id }));
+    const rows = await worksApi.list({ card_id: card.id });
+    expect(rows[0]?.progress?.[0]?.questions?.map((q) => q.id)).toEqual(
+      paper ? [first!.id, second!.id] : [second!.id, first!.id],
+    );
+    expect((await worksApi.list())[0]?.progress?.[0]?.questions).toEqual([]);
+    const progress = learningProgress(rows);
     expect(progress).toMatchObject({
       count: 1,
       points: 2,

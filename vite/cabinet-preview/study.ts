@@ -221,7 +221,7 @@ function review(item: Item, input: TestReviewInput) {
   };
   return ok(item.review);
 }
-function summary(work: Work): TeacherWork {
+function summary(work: Work, includeQuestions = false): TeacherWork {
   const {
     id,
     batch_id,
@@ -253,15 +253,18 @@ function summary(work: Work): TeacherWork {
               item_id: item.id,
               submitted_at: item.attempt?.submitted_at ?? null,
               published_at: item.result?.published_at ?? null,
-              questions: item.result
-                ? item.test.items.map((q, i) => ({
-                    id: q.id,
-                    number: i + 1,
-                    topic: item.review?.published_topics[q.id] || q.topic || "Без темы",
-                    points: item.result!.question_points[q.id] ?? 0,
-                    maximum: q.points,
-                  }))
-                : [],
+              questions:
+                includeQuestions && item.result
+                  ? item.test.items
+                      .map((q, i) => ({
+                        id: q.id,
+                        number: (item.attempt?.question_order.indexOf(q.id) ?? i) + 1,
+                        topic: item.review?.published_topics[q.id] || q.topic || "Без темы",
+                        points: item.result!.question_points[q.id] ?? 0,
+                        maximum: q.points,
+                      }))
+                      .sort((a, b) => a.number - b.number)
+                  : [],
             },
           ]
         : [],
@@ -435,7 +438,10 @@ export class StudyPreview {
       files,
     }));
     this.works.unshift(...created);
-    return ok({ batch_id, works: created.map(summary), item_ids: items.map((i) => i.id) }, 201);
+    return ok(
+      { batch_id, works: created.map((w) => summary(w)), item_ids: items.map((i) => i.id) },
+      201,
+    );
   }
   request(method: string, url: URL, body: Body, studentCard?: string): Reply | undefined {
     const path = url.pathname;
@@ -556,7 +562,7 @@ export class StudyPreview {
                   i.review.has_unpublished_changes),
             ),
           )
-          .map(summary),
+          .map((w) => summary(w)),
       );
     if (base === "works") {
       if (!id && method === "POST") return this.assign(body as Schema<"WorkInput">);
@@ -568,7 +574,7 @@ export class StudyPreview {
                 (k) => !url.searchParams.has(k) || url.searchParams.get(k) === w[k],
               ),
             )
-            .map(summary),
+            .map((w) => summary(w, url.searchParams.has("card_id"))),
         );
       const work = this.works.find((w) => w.id === id);
       if (!work) return problem("work_not_found", 404);
