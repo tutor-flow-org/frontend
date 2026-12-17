@@ -1,5 +1,5 @@
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
-import { AssistantSoon } from "../../features/ai/ui/assistant-soon";
+import { Preparation } from "../../features/assignments/ui/tests/preparation";
 import { StudyNavigation } from "../../features/assignments/ui/study-navigation";
 import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -82,8 +82,8 @@ export function TestsPage() {
   return (
     <section className="grid min-w-0 gap-4 pb-16 [overflow-wrap:anywhere]">
       <PageHead
-        title="Интерактивные тесты"
-        subtitle="Собирайте тесты из своих вопросов. Черновик можно закончить позже."
+        title="Подготовка работы"
+        subtitle="Соберите задания вручную или из материалов. Одну версию можно выдать онлайн и на бумаге."
       />
       <StudyNavigation active="tests" />
       {editing ? (
@@ -99,7 +99,13 @@ export function TestsPage() {
           />
         </Suspense>
       ) : (
-        <section className="grid gap-4">
+        <section className="grid min-w-0 gap-4">
+          <Preparation
+            onReady={(test) => {
+              onSaved(test);
+              setEditing(test);
+            }}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="m-0 text-xl font-extrabold">Мои тесты</h2>
             <Button icon={Plus} variant="primary" disabled={busy} onClick={create}>
@@ -210,7 +216,7 @@ export function TestsPage() {
           </div>
         </div>
       )}
-      <AssistantSoon />
+
       <CabinetDetails title="Подробнее: банк отдельных вопросов">
         <Suspense fallback={<RouteLoading />}>
           <QuestionBank />

@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { agentLabel } from "../agent-label";
+import { studyApi, agentError } from "../../api/study";
+import { questionSpec } from "./model";
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import type { AnswerType, QuestionSpec } from "../../api/interactive-tests";
 import { Button } from "../../../../shared/cabinet/ui/button";
@@ -22,6 +26,7 @@ export function QuestionEditor({
   onMove,
   onCopy,
   onRemove,
+  onReplacing,
 }: {
   spec: QuestionSpec;
   index: number;
@@ -30,10 +35,32 @@ export function QuestionEditor({
   onMove: (direction: -1 | 1) => void;
   onCopy: () => void;
   onRemove: () => void;
+  onReplacing?: (busy: boolean) => void;
 }) {
+  const [replacing, setReplacing] = useState(false);
+  const [error, setError] = useState("");
+  async function replace() {
+    setReplacing(true);
+    onReplacing?.(true);
+    setError("");
+    try {
+      const [candidate] = await studyApi.prepare({
+        mode: "replace",
+        assignment_ids: [],
+        original: spec,
+      });
+      if (candidate) onChange(questionSpec(candidate));
+      else setError("Нет замены. Попробуйте ещё раз.");
+    } catch (e) {
+      setError(agentError(e));
+    } finally {
+      setReplacing(false);
+      onReplacing?.(false);
+    }
+  }
   const patch = (change: Partial<QuestionSpec>) => onChange({ ...spec, ...change });
   return (
-    <section className="grid gap-3 rounded-2xl border bg-card p-4">
+    <fieldset disabled={replacing} className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 text-base font-extrabold">Вопрос {index + 1}</h3>
         <span className="text-xs text-muted-foreground">
@@ -170,7 +197,11 @@ export function QuestionEditor({
           )}
         </fieldset>
       ) : (
-        <p className="m-0 text-sm text-muted-foreground">Ответ проверяет преподаватель вручную.</p>
+        <p className="m-0 text-sm text-muted-foreground">
+          {spec.answer_type === "short"
+            ? "Укажите ключ для автоматической проверки. Без ключа ответ оценит преподаватель."
+            : "Оцените решение по критериям перед публикацией."}
+        </p>
       )}
       <details className="rounded-xl border p-3">
         <summary className="cursor-pointer text-sm font-bold">
@@ -187,7 +218,12 @@ export function QuestionEditor({
             />
           </label>
           {spec.file_ids.length > 0 && (
-            <p className="m-0 text-sm">Прикреплённые файлы: {spec.file_ids.length}</p>
+            <div className="flex flex-wrap gap-2">
+              <p className="m-0 text-sm">Прикреплённые файлы: {spec.file_ids.length}</p>
+              <Button type="button" onClick={() => patch({ file_ids: [] })}>
+                Убрать файлы из вопроса
+              </Button>
+            </div>
           )}
           <label className={labelClass}>
             Образец ответа или пояснение
@@ -209,6 +245,46 @@ export function QuestionEditor({
           </label>
         </div>
       </details>
-    </section>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <label className={labelClass}>
+          Тема
+          <input
+            className={inputClass}
+            value={spec.topic ?? ""}
+            onChange={(e) => patch({ topic: e.target.value })}
+          />
+        </label>
+        {!isChoice(spec.answer_type) && (
+          <label className={labelClass}>
+            {spec.answer_type === "short" ? "Ключ для автопроверки" : "Образец ответа"}
+            <input
+              className={inputClass}
+              value={spec.answer_key ?? ""}
+              onChange={(e) => patch({ answer_key: e.target.value })}
+            />
+          </label>
+        )}
+        <label className={labelClass + " sm:col-span-2"}>
+          Критерии оценки
+          <textarea
+            className={inputClass}
+            value={spec.criteria ?? ""}
+            onChange={(e) => patch({ criteria: e.target.value })}
+          />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>Источник · {spec.source || "Вручную"}</span>
+        <Button
+          type="button"
+          disabled={!spec.text.trim()}
+          loading={replacing}
+          onClick={() => void replace()}
+        >
+          {agentLabel} · Заменить
+        </Button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </fieldset>
   );
 }

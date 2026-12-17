@@ -150,10 +150,12 @@ export function WorkContent({
                     <div className="grid gap-1 rounded-lg bg-secondary/60 p-2 text-sm">
                       <p className="whitespace-pre-wrap">
                         Ответ ученика:{" "}
-                        {typeof answer === "string"
-                          ? answer
-                          : answer?.map((option) => question.options[option]).join(", ") ||
-                            "Пропущен"}
+                        {item.paper
+                          ? "На приложенных страницах"
+                          : typeof answer === "string"
+                            ? answer
+                            : answer?.map((option) => question.options[option]).join(", ") ||
+                              "Пропущен"}
                       </p>
                       {score !== undefined && !renderFeedback && (
                         <p>Баллы за выбор варианта: {score}</p>

@@ -208,6 +208,7 @@ export function TestEditor({
           <div key={item.key} className="grid gap-2">
             <QuestionEditor
               spec={item.spec}
+              onReplacing={setBusy}
               index={index}
               count={draft.items.length}
               onChange={(spec) =>

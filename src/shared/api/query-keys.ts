@@ -56,6 +56,8 @@ export const keys = {
     ["teacher", "works", "list", filters] as const,
   workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
   work: (id: string) => ["teacher", "works", "detail", id] as const,
+  paperPages: (workId: string, itemId: string) =>
+    ["teacher", "works", "pages", workId, itemId] as const,
   workReviews: (pending: boolean, afterId: string | null) =>
     ["teacher", "works", "review", pending, afterId] as const,
   workGroups: ["teacher", "groups", "work-choices"] as const,

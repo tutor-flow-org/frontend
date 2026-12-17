@@ -80,6 +80,7 @@ export function WorkForm({
     if (!context.testId || !context.testVersion) return [];
     return [testSourceValue({ id: context.testId, content_version: context.testVersion })];
   });
+  const [paper, setPaper] = useState(false);
   const [source, setSource] = useState("");
   const [cards, setCards] = useState<string[]>(() => {
     const active = new Set(
@@ -116,10 +117,17 @@ export function WorkForm({
       if (!selected.length || (!cards.length && !groups.length))
         throw new Error("Добавьте содержимое и получателей.");
       const saved = await onCreate({
-        items: selected.map(sourceOf),
+        items: selected.map((value) => {
+          const entry = sourceOf(value);
+          return "test_id" in entry ? { ...entry, paper } : entry;
+        }),
         card_ids: cards,
         group_ids: groups,
-        title: title.trim() || null,
+        title:
+          title.trim() ||
+          (selected.length === 1 && selected[0]?.startsWith("test:")
+            ? (choices.tests.find((t) => t.id === selected[0]?.split(":")[1])?.title ?? null)
+            : null),
         ...dates(opens, due, zone),
         allow_late: allowLate,
         ...(context.lessonId && linkLesson
@@ -134,6 +142,7 @@ export function WorkForm({
       });
       if (saved) {
         setSelected([]);
+        setPaper(false);
         setSource("");
         setCards([]);
         setGroups([]);
@@ -223,6 +232,24 @@ export function WorkForm({
             ))}
           </ol>
         </div>
+        {selected.some((value) => value.startsWith("test:")) && (
+          <label className="grid gap-2 text-sm font-bold">
+            Формат сдачи
+            <select
+              className={field}
+              value={paper ? "paper" : "online"}
+              onChange={(e) => setPaper(e.target.value === "paper")}
+            >
+              <option value="online">Онлайн-тест</option>
+              <option value="paper">PDF · фото или скан решения</option>
+            </select>
+            {paper && (
+              <span className="font-normal">
+                Порядок как в конструкторе. Для сдачи действует срок работы, без таймера теста.
+              </span>
+            )}
+          </label>
+        )}
         <fieldset className="m-0 grid min-w-0 gap-2 rounded-xl border p-3">
           <legend className="font-bold">Ученики</legend>
           {!activeCards.length && (

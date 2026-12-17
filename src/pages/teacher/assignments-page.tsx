@@ -1,3 +1,4 @@
+import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
 import { FormError } from "@/shared/cabinet/ui/form-error";
 import { RichText } from "../../features/assignments/ui/rich-text";
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
@@ -327,8 +328,14 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
         onUploaded(file, uploaded.id);
       }
       const data = { ...input, file_ids: fileIds };
-      if (editing === "new") await assignmentsApi.create(data);
-      else if (editing) await assignmentsApi.update(editing.id, data);
+      if (editing === "new") {
+        const created = await assignmentsApi.create(data);
+        if (tab === "create") {
+          await cache.invalidate(keys.materials);
+          navigate(teacherRoutes.tests + "?source=" + created.id);
+          return;
+        }
+      } else if (editing) await assignmentsApi.update(editing.id, data);
       setEditing(null);
       await refresh();
     } catch (reason) {
@@ -413,6 +420,14 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
   };
   return (
     <TasksFrame tab={tab}>
+      {tab === "bank" && (
+        <section className="grid gap-1 rounded-2xl border border-dashed bg-card p-4">
+          <h2 className="text-lg font-bold">Общий банк</h2>
+          <p className="text-sm text-muted-foreground">
+            Здесь пока нет заданий. Для подготовки работы используйте свои материалы.
+          </p>
+        </section>
+      )}
       {editing && (
         <MaterialEditor
           key={editing === "new" ? "new" : editing.id}
@@ -612,6 +627,12 @@ export function AssignmentsPage({ tab }: { tab: "create" | "bank" | "mine" }) {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <CabinetLink
+                    className="self-center text-sm font-bold text-primary underline"
+                    href={teacherRoutes.tests + "?source=" + item.id}
+                  >
+                    Подготовить работу
+                  </CabinetLink>
                   <Button
                     icon={Pencil}
                     size="sm"
