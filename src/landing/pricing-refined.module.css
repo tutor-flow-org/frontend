@@ -29,6 +29,14 @@
   color: var(--pricing-lime);
   transform: rotate(90deg);
 }
+.availability {
+  max-width: 46em;
+  margin: 14px auto 0;
+  color: var(--pricing-ink);
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.5;
+}
 .section .billingToggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -111,6 +119,9 @@
   transform: translateY(-3px);
   box-shadow: 0 22px 42px rgb(72 115 170 / 17%);
 }
+.section .card {
+  container: plan / inline-size;
+}
 .section .pro {
   padding: 23px;
   border: 2px solid #fff;
@@ -156,7 +167,7 @@
   font-size: clamp(42px, 3.6vw, 56px);
   letter-spacing: -0.055em;
 }
-.card:not(.pro) .summary p {
+.card .summary p {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
@@ -199,13 +210,14 @@
 }
 .proArt {
   right: 6px;
-  width: clamp(180px, 17.2vw, 258px);
+  width: min(45cqi, 210px);
+  top: 30px;
   /* Исключаем одиночные пиксели в пустом поле, сохраняя робота, облачко и книгу. */
   clip-path: polygon(0 7%, 100% 7%, 100% 100%, 0 100%, 0 46%, 33% 46%, 33% 36%, 0 36%);
   filter: drop-shadow(0 8px 7px rgb(45 109 165 / 14%));
 }
 .card:not(.pro) .planArt {
-  width: 160px;
+  width: min(45cqi, 160px);
 }
 .section .cardRays,
 .section .ctaRays {
@@ -231,7 +243,7 @@
   width: 100%;
   gap: 8px;
   margin: 0;
-  padding: 16px 34px 0 0;
+  padding: 16px 50px 0 0;
   list-style: none;
   font-size: clamp(14px, 1.2vw, 17px);
   font-weight: 750;
@@ -353,17 +365,6 @@
     right: 34%;
   }
 }
-@media (min-width: 601px) and (max-width: 900px) {
-  .card:not(.pro) .planArt {
-    right: 0;
-    width: 96px;
-  }
-  .proArt {
-    top: 56px;
-    right: 0;
-    width: 156px;
-  }
-}
 @media (max-width: 768px) {
   .section {
     width: calc(100vw - 40px);
@@ -372,6 +373,10 @@
   .section .card,
   .section .cta {
     padding: 20px;
+  }
+  .section .cta {
+    grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr);
+    gap: 12px;
   }
   .section .pro {
     padding: 19px;
@@ -418,22 +423,7 @@
   .summary .annualNote {
     font-size: 10px;
   }
-  .planArt {
-    top: 24px;
-    right: 8px;
-    width: 156px;
-  }
-  .card:not(.pro) .planArt {
-    right: 8px;
-    width: 156px;
-  }
-  .proArt {
-    top: 72px;
-    right: 0;
-    width: 136px;
-  }
   .benefits {
-    padding-right: 28px;
     font-size: 14px;
   }
   .benefits li {
@@ -480,6 +470,45 @@
     right: -42px;
     width: 46px;
     height: 38px;
+  }
+}
+@container plan (width < 380px) {
+  .card:not(.pro) .planArt {
+    top: 25px;
+    right: 4px;
+    width: min(42cqi, 150px);
+  }
+  .proArt {
+    top: 54px;
+    right: 4px;
+    width: min(40cqi, 130px);
+  }
+  .summary p b {
+    font-size: clamp(36px, 15cqi, 46px);
+  }
+  .summary > :first-child > span {
+    font-size: 11px;
+  }
+}
+@container plan (width < 275px) {
+  .summary .annualNote {
+    white-space: normal;
+    font-size: 10px;
+  }
+  .proArt {
+    top: 47px;
+    width: 37cqi;
+  }
+  .section .cardRays {
+    display: none;
+  }
+}
+@container plan (width < 220px) {
+  .benefits {
+    padding: 16px 0 48px;
+  }
+  .planArt {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

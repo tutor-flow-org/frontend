@@ -167,8 +167,7 @@
   display: grid;
   gap: 4px;
 }
-.mobileMenu a,
-.mobileMenu button {
+.mobileMenu a {
   display: block;
   padding: 12px 16px;
   min-height: 44px;
@@ -180,8 +179,7 @@
   font-size: var(--fs-base);
   font-weight: 700;
 }
-.mobileMenu a:hover,
-.mobileMenu button:hover {
+.mobileMenu a:hover {
   background: var(--landing-sky);
 }
 .hero {
@@ -624,82 +622,6 @@
   height: auto;
   border-radius: var(--radius-input);
 }
-.reviews {
-  margin-top: 100px;
-}
-.sectionHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-.sampleLabel {
-  font-size: var(--fs-sm);
-  color: var(--landing-muted);
-}
-.reviewGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-.reviewCard {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 0;
-  padding: 28px;
-  background: var(--landing-paper);
-  border: 1px solid var(--landing-line);
-  border-radius: var(--radius-card);
-}
-.reviewCard blockquote {
-  margin: 0;
-  font-size: var(--fs-base);
-  line-height: 1.7;
-}
-.reviewCard figcaption {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.reviewAvatar {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: var(--radius-pill);
-  color: var(--landing-blue);
-  background: var(--landing-sky);
-  font-size: var(--fs-md);
-  font-weight: 800;
-}
-.reviewCard figcaption > span:last-child {
-  display: grid;
-  gap: 2px;
-  font-size: var(--fs-md);
-}
-.reviewCard figcaption > span:last-child > span {
-  color: var(--landing-muted);
-  font-size: var(--fs-sm);
-}
-.emptyReviews {
-  display: grid;
-  gap: 8px;
-  padding: 28px 32px;
-  border: 1px solid var(--landing-line);
-  border-radius: var(--radius-card);
-}
-.emptyReviews h3 {
-  font-size: var(--fs-xl);
-}
-.emptyReviews p {
-  color: var(--landing-muted);
-  font-size: var(--fs-base);
-}
 .signup {
   grid-template-columns: 1fr 1fr;
   padding: 42px 48px;
@@ -1124,17 +1046,6 @@
   .signupCopy > p {
     font-size: var(--fs-base);
   }
-  .reviewGrid {
-    grid-template-columns: 1fr;
-  }
-  .reviewCard {
-    padding: 24px 28px;
-    flex-direction: row;
-    align-items: center;
-  }
-  .reviewCard figcaption {
-    min-width: 210px;
-  }
   .signup {
     grid-template-columns: 0.8fr 1.2fr;
     gap: 24px;
@@ -1353,18 +1264,8 @@
   .demoPreview {
     padding: 5px;
   }
-  .reviews,
   .faq {
     margin-top: 64px;
-  }
-  .reviewGrid {
-    gap: 14px;
-  }
-  .reviewCard {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    padding: 24px;
   }
   .signup {
     padding: 24px 20px;

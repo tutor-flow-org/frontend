@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Check,
   GraduationCap,
-  Heart,
   Info,
   Menu,
   ShieldCheck,
@@ -40,7 +39,6 @@ import wizardStyles from "../features/identity/signup/ui/wizard.module.css";
 import type { SignupWizardModel } from "../features/identity/signup/ui/use-signup-wizard";
 import { RoleChooser } from "../sections/role-chooser";
 import { FaqQuestion } from "./faq-question";
-import { HeroIllustration } from "./hero-illustration";
 import { StartPlanDetails } from "./start-plan-details";
 import { ProPlanDetails } from "./pro-plan-details";
 import { track, type CtaPlace } from "../shared/analytics/track";
@@ -50,7 +48,6 @@ import featureStyles from "./feature-scroll.module.css";
 import { ScheduleSection } from "./schedule-section";
 import aiSectionStyles from "./ai-assistant-section.module.css";
 import heroStyles from "./hero-about.module.css";
-import reviewStyles from "./reviews-final.module.css";
 import registrationStyles from "./registration-block.module.css";
 import faqStyles from "./faq-footer-block.module.css";
 import aiStyles from "./ai-modal.module.css";
@@ -64,8 +61,6 @@ type Props = {
   onSignup: () => void;
 };
 type SignupAction = Pick<Props, "onSignup">;
-const REVIEW_SCROLL_PX_PER_SECOND = 18;
-const REVIEW_GROUP_COPIES = 4;
 const hasDemo = env.demo || env.apiPreview || Boolean(env.demoUrl);
 const demoHref = (path = routes.teacherCabinet as string) =>
   env.apiPreview ? path : (env.demoUrl ?? path);
@@ -135,7 +130,7 @@ function Header({ onLogin, onSignup }: Omit<Props, "signup">) {
       </nav>
       <div className={heroStyles.headerActions}>
         <button
-          className={`${heroStyles.action} ${heroStyles.outline} ${heroStyles.login}`}
+          className={`${heroStyles.action} ${heroStyles.outline}`}
           type="button"
           onClick={onLogin}
         >
@@ -167,15 +162,6 @@ function Header({ onLogin, onSignup }: Omit<Props, "signup">) {
                   {item.label}
                 </a>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onLogin();
-                }}
-              >
-                {text.login}
-              </button>
             </nav>
           </PopoverContent>
         </Popover>
@@ -233,6 +219,7 @@ function Hero({ onSignup }: SignupAction) {
               </span>
             ))}
           </h1>
+          <p className={heroStyles.lead}>{text.hero.lead}</p>
           <div className={heroStyles.actions} id={HERO_CTA_ID}>
             <SignupButton
               onSignup={onSignup}
@@ -244,13 +231,23 @@ function Hero({ onSignup }: SignupAction) {
               className={`${heroStyles.action} ${heroStyles.outline}`}
               href={hasDemo ? demoHref() : "#demo"}
             >
-              {text.hero.demo}
+              {hasDemo ? text.hero.demo : text.hero.preview}
             </a>
           </div>
         </div>
         <div className={heroStyles.visual}>
           <LandingBackground variant="hero-scene" />
-          <HeroIllustration />
+          <img
+            className={heroStyles.illustration}
+            src={refinedHeroAsset("fennec-study")}
+            srcSet={`${refinedHeroAsset("fennec-study-600")} 600w, ${refinedHeroAsset("fennec-study")} 1200w`}
+            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 900px) 600px, (max-width: 1350px) 50vw, 680px"
+            width="1200"
+            height="900"
+            alt={text.hero.illustrationAlt}
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
         <LandingBackground variant="front-wave" className={heroStyles.frontWave} />
       </section>
@@ -430,6 +427,11 @@ function AiAssistant({ onSignup }: SignupAction) {
               ))}
             </h2>
             <p className={aiSectionStyles.description}>{text.ai.description}</p>
+            <div className={aiSectionStyles.action}>
+              <DemoAction href={text.ai.href} onSignup={onSignup}>
+                {text.ai.action}
+              </DemoAction>
+            </div>
           </div>
           <div className={aiSectionStyles.scene} aria-hidden="true">
             <div className={aiSectionStyles.tileBack} />
@@ -603,6 +605,7 @@ function Pricing({ onSignup }: SignupAction) {
         </h2>
         <Rays className={refinedPricingStyles.titleRays} />
       </div>
+      <p className={refinedPricingStyles.availability}>{text.pricing.availability}</p>
       <ToggleGroup
         type="single"
         spacing={1}
@@ -648,7 +651,7 @@ function Pricing({ onSignup }: SignupAction) {
                 {plan.note && <span className={styles.priceNote}>{plan.note}</span>}
                 <span className={refinedPricingStyles.annualNote}>
                   <CalendarDays size={14} aria-hidden="true" />
-                  {plan.annualNote}
+                  {period === "yearly" ? text.pricing.yearlyNote : plan.annualNote}
                 </span>
               </div>
               <img
@@ -818,169 +821,6 @@ function Demo({ onSignup }: SignupAction) {
           decoding="async"
         />
       </div>
-    </section>
-  );
-}
-function Reviews() {
-  const [visible, setVisible] = useState(false);
-  const [loopDuration, setLoopDuration] = useState<number | null>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
-  const showSamples = landing.testimonials.sample && import.meta.env.DEV;
-  const reviews = showSamples
-    ? landing.testimonials.items.filter((_, index) => [0, 3, 5].includes(index))
-    : landing.testimonials.sample
-      ? []
-      : landing.testimonials.items.slice(0, 3);
-
-  useEffect(() => {
-    const group = groupRef.current;
-    const section = sectionRef.current;
-    if (!group || !section || reviews.length < 2) return;
-
-    const measure = () => {
-      const width = group.getBoundingClientRect().width;
-      if (width > 0) setLoopDuration(width / REVIEW_SCROLL_PX_PER_SECOND);
-    };
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(group);
-    measure();
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      setVisible(Boolean(entry?.isIntersecting));
-    });
-    visibilityObserver.observe(section);
-    return () => {
-      resizeObserver.disconnect();
-      visibilityObserver.disconnect();
-    };
-  }, [reviews.length]);
-
-  return (
-    <section
-      ref={sectionRef}
-      id="reviews"
-      className={reviewStyles.section}
-      aria-labelledby="reviews-title"
-      data-paused={!visible}
-    >
-      <LandingBackground tone="reviews" />
-      <div className={reviewStyles.header}>
-        <div className={reviewStyles.copy}>
-          <div className={reviewStyles.title}>
-            <h2 id="reviews-title">{text.reviews.title}</h2>
-            <Rays className={reviewStyles.titleRays} />
-          </div>
-        </div>
-        <img
-          className={reviewStyles.topArt}
-          src="/landing/assets/reviews-final/review-bubbles.webp"
-          width="640"
-          height="374"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-      {reviews.length ? (
-        <>
-          <div
-            className={reviewStyles.viewport}
-            role="region"
-            aria-roledescription="карусель"
-            aria-label={landing.testimonials.carouselLabel}
-            tabIndex={reviews.length > 1 ? 0 : undefined}
-          >
-            <div
-              id="reviews-track"
-              className={reviewStyles.track}
-              data-ready={loopDuration !== null}
-              data-single={reviews.length === 1}
-              style={{ animationDuration: loopDuration ? `${loopDuration}s` : undefined }}
-            >
-              {Array.from(
-                { length: reviews.length > 1 ? REVIEW_GROUP_COPIES : 1 },
-                (_, groupIndex) => (
-                  <div
-                    key={groupIndex}
-                    ref={groupIndex === 0 ? groupRef : undefined}
-                    className={reviewStyles.group}
-                    aria-hidden={groupIndex > 0 ? true : undefined}
-                    inert={groupIndex > 0 ? true : undefined}
-                  >
-                    {reviews.map((review, index) => (
-                      <figure
-                        key={review.name}
-                        className={`${reviewStyles.card} ${index === 1 ? reviewStyles.accent : ""}`}
-                      >
-                        <div className={reviewStyles.cardHead}>
-                          <span className={reviewStyles.quoteMark} aria-hidden="true">
-                            “
-                          </span>
-                          {index === 1 && (
-                            <span className={reviewStyles.favorite}>
-                              <Heart size={14} aria-hidden="true" />
-                              {text.reviews.favorite}
-                            </span>
-                          )}
-                        </div>
-                        <blockquote>«{review.quote}»</blockquote>
-                        <figcaption>
-                          <img
-                            className={reviewStyles.avatar}
-                            src={
-                              showSamples && index < 2
-                                ? `/landing/assets/reviews-final/avatar-${index === 0 ? "olga" : "artem"}.png`
-                                : "/landing/assets/reviews-final/avatar-neutral.svg"
-                            }
-                            width="48"
-                            height="48"
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                          <span>
-                            <b>{review.name}</b>
-                            <span>{review.role}</span>
-                          </span>
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                ),
-              )}
-            </div>
-          </div>
-          <div className={reviewStyles.foot}>
-            <img
-              className={reviewStyles.stack}
-              src="/landing/assets/reviews-final/review-stack-heart.webp"
-              width="512"
-              height="302"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-            />
-            <img
-              className={reviewStyles.quoteArt}
-              src="/landing/assets/reviews-final/quote-bubble.webp"
-              width="320"
-              height="273"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        </>
-      ) : (
-        <div className={styles.emptyReviews}>
-          <h3>{text.reviews.emptyTitle}</h3>
-          <p>{text.reviews.emptyText}</p>
-        </div>
-      )}
     </section>
   );
 }
@@ -1201,7 +1041,6 @@ export function LandingPage({ signup, onLogin, onSignup }: Props) {
             <Pricing onSignup={onSignup} />
             <Demo onSignup={onSignup} />
           </div>
-          <Reviews />
           <Signup signup={signup} />
           <Faq />
         </main>

@@ -2,16 +2,7 @@ import { useId } from "react";
 import styles from "./landing-background.module.css";
 
 type Tone =
-  | "about"
-  | "schedule"
-  | "tasks"
-  | "finance"
-  | "ai"
-  | "pricing"
-  | "demo"
-  | "reviews"
-  | "registration"
-  | "faq";
+  "about" | "schedule" | "tasks" | "finance" | "ai" | "pricing" | "demo" | "registration" | "faq";
 type Props = {
   variant?: "page" | "section" | "hero" | "hero-scene" | "front-wave";
   tone?: Tone;
