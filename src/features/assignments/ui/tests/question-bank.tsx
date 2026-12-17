@@ -11,7 +11,7 @@ import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { QuestionEditor } from "./question-editor";
 import { blankQuestion, questionSpec, answerLabels } from "./model";
-import { inputClass, labelClass } from "../field-styles";
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 
 type Draft = {
   id?: string;

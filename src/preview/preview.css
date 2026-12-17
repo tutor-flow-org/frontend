@@ -47,3 +47,11 @@
   outline: 2px solid #007bff;
   outline-offset: 3px;
 }
+
+@media (max-width: 600px) {
+  .cabinet-preview-tools {
+    position: relative;
+    inset: auto;
+    margin: 12px auto max(12px, env(safe-area-inset-bottom));
+  }
+}

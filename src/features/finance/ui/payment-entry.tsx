@@ -1,3 +1,4 @@
+import { FormError } from "@/shared/cabinet/ui/form-error";
 import { useId, useRef, useState } from "react";
 import { ApiError, describeError } from "../../../shared/api/client";
 import { keys } from "../../../shared/api/query-keys";
@@ -44,7 +45,8 @@ export function PaymentEntry({
   const today = nowIn(timezone).today;
   const dateRequired = !payment || payment.received_on !== null;
   const validDate = receivedOn ? receivedOn <= today : !dateRequired;
-  const valid = value && value.amount !== "0.00" && validDate;
+  const validAmount = value && value.amount !== "0.00";
+  const valid = validAmount && validDate;
   const path = (id: string) => ({ lesson_id: row.lesson_id, card_id: row.card_id, payment_id: id });
 
   const edit = () => {
@@ -87,12 +89,12 @@ export function PaymentEntry({
   };
 
   return (
-    <li className="grid gap-3 rounded-xl border bg-card p-3 sm:p-4">
+    <li className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border bg-card p-3 [overflow-wrap:anywhere] sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid min-w-0 gap-1">
-          <b className="break-words">{row.participant_name}</b>
+          <b className="[overflow-wrap:anywhere]">{row.participant_name}</b>
           {!compact && (
-            <span className="break-words text-sm text-muted-foreground">
+            <span className="[overflow-wrap:anywhere] text-sm text-muted-foreground">
               {row.lesson_title || "Занятие"} · {formatInstant(row.starts_at, timezone)}
             </span>
           )}
@@ -107,7 +109,7 @@ export function PaymentEntry({
         {payment && <b>{formatRubles(payment.received.amount)}</b>}
       </div>
       {balance && (
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2 text-sm tabular-nums">
           <div>
             <dt className="text-muted-foreground">Начислено</dt>
             <dd className="m-0">{formatRubles(balance.charged)}</dd>
@@ -141,21 +143,32 @@ export function PaymentEntry({
           }}
         >
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-bold" htmlFor={amountId}>
+            <label className="grid min-w-0 gap-1 text-sm font-bold" htmlFor={amountId}>
               Получено, ₽
               <Input
                 id={amountId}
+                className="min-h-11 border-muted-foreground"
+                aria-invalid={!validAmount}
+                aria-describedby={!validAmount ? amountId + "-error" : undefined}
                 value={input}
                 inputMode="decimal"
                 maxLength={13}
                 disabled={busy}
                 onChange={(event) => setInput(event.target.value)}
               />
+              {!validAmount && (
+                <span className="text-destructive" id={amountId + "-error"}>
+                  Введите сумму больше нуля с точностью до копеек.
+                </span>
+              )}
             </label>
-            <label className="grid gap-1 text-sm font-bold" htmlFor={dateId}>
+            <label className="grid min-w-0 gap-1 text-sm font-bold" htmlFor={dateId}>
               Дата поступления
               <Input
                 id={dateId}
+                className="min-h-11 border-muted-foreground"
+                aria-invalid={!validDate}
+                aria-describedby={!validDate ? dateId + "-error" : undefined}
                 type="date"
                 value={receivedOn}
                 max={today}
@@ -163,10 +176,15 @@ export function PaymentEntry({
                 disabled={busy}
                 onChange={(event) => setReceivedOn(event.target.value)}
               />
+              {!validDate && (
+                <span className="text-destructive" id={dateId + "-error"}>
+                  Выберите сегодняшнюю или более раннюю дату.
+                </span>
+              )}
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={!valid || busy || conflict}>
+            <Button type="submit" variant="primary" loading={busy} disabled={!valid || conflict}>
               Сохранить оплату
             </Button>
             <Button type="button" disabled={busy} onClick={cancel}>
@@ -176,11 +194,15 @@ export function PaymentEntry({
         </form>
       ) : action?.kind === "remove" && payment ? (
         <div className="grid gap-2">
-          <p>Удалить запись об оплате?</p>
+          <p>
+            Удалить запись об оплате на {formatRubles(payment.received.amount)}? Остаток к оплате
+            будет пересчитан.
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={busy || conflict}
+              loading={busy}
+              disabled={conflict}
               onClick={() =>
                 void run(
                   () => lessonPayments.remove(path(payment.id), payment.revision),
@@ -214,11 +236,7 @@ export function PaymentEntry({
           </div>
         )
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       {conflict && (
         <div>
           <Button

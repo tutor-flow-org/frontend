@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { routes } from "../../../../config/routes";
-import { landing } from "../../../../content/landing.ru";
+import { timezoneCities } from "../../../../shared/dates/timezone-cities";
 import { track } from "../../../../shared/analytics/track";
 import { authApi, type InvitationKind } from "../../auth/api";
 import { detectTimezone } from "../model/timezone";
@@ -22,7 +22,7 @@ export function useSignupWizard(invitation?: {
     createSignupWizard({
       api: authApi,
       track,
-      timezone: detectTimezone(landing.timezoneCities),
+      timezone: detectTimezone(timezoneCities),
       openCabinet: (cabinet) => window.location.assign(cabinetPaths[cabinet]),
       invitation,
     }),

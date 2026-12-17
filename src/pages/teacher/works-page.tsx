@@ -1,5 +1,5 @@
-import { teacherRoutes } from "../../config/routes";
-import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { StudyNavigation } from "../../features/assignments/ui/study-navigation";
+import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { useState } from "react";
 import { describeWorkError, worksApi, type WorkInput } from "../../features/assignments/api/works";
 import { interactiveTestsApi } from "../../features/assignments/api/interactive-tests";
@@ -141,14 +141,11 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
       setRevision((n) => n + 1);
     });
   };
+  const visibleRows = rows?.filter((item) => !filter || item.card_id === filter);
   return (
-    <section className="mx-auto grid w-full max-w-5xl gap-5 p-4 pb-24">
-      <h1 className="text-3xl font-black">Назначенные работы</h1>
-      <nav aria-label="Учебная мастерская" className="flex flex-wrap gap-3 text-sm font-bold">
-        <CabinetLink href={teacherRoutes.tasksBank}>Материалы</CabinetLink>
-        <CabinetLink href={teacherRoutes.tests}>Интерактивные тесты</CabinetLink>
-        <CabinetLink href={teacherRoutes.works}>Назначенные работы</CabinetLink>
-      </nav>
+    <section className="grid min-w-0 gap-4 pb-16 [overflow-wrap:anywhere]">
+      <PageHead title="Назначенные работы" />
+      <StudyNavigation active="works" />
       {error && (
         <div role="alert" className={section}>
           <p>{error}</p>
@@ -197,35 +194,37 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
                 ))}
               </select>
             </label>
-            {rows.filter((item) => !filter || item.card_id === filter).length === 0 && (
-              <p>Назначений пока нет.</p>
+            {visibleRows?.length === 0 && (
+              <p>
+                {filter
+                  ? "У этого ученика пока нет назначений. Выберите другого ученика или покажите всех."
+                  : "Назначений пока нет. Выберите материал и получателей в форме выше."}
+              </p>
             )}
-            <ul className="grid gap-2">
-              {rows
-                .filter((item) => !filter || item.card_id === filter)
-                .map((item) => (
-                  <li key={item.id} className="grid gap-1 rounded-xl border p-3">
-                    <b>{item.title}</b>
-                    <span>
-                      {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"} ·{" "}
-                      {workStatus(item, now)}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      Срок: {localTime(item.due_at, zone) || "без срока"}
-                    </span>
-                    <div>
-                      <Button
-                        disabled={busy}
-                        onClick={() => {
-                          setError("");
-                          setSelectedId(item.id);
-                        }}
-                      >
-                        Открыть работу
-                      </Button>
-                    </div>
-                  </li>
-                ))}
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {visibleRows?.map((item) => (
+                <li key={item.id} className="grid gap-1 rounded-xl border p-3">
+                  <b>{item.title}</b>
+                  <span>
+                    {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"} ·{" "}
+                    {workStatus(item, now)}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    Срок: {localTime(item.due_at, zone) || "без срока"}
+                  </span>
+                  <div>
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        setError("");
+                        setSelectedId(item.id);
+                      }}
+                    >
+                      Открыть работу
+                    </Button>
+                  </div>
+                </li>
+              ))}
             </ul>
           </section>
           {detailsPending && <p role="status">Загружаем работу…</p>}

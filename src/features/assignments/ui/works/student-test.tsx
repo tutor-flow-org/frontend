@@ -13,7 +13,7 @@ import {
   type TestAnswer,
   type TestAttempt,
 } from "../../api/works";
-import { inputClass } from "../field-styles";
+import { inputClass } from "@/shared/cabinet/ui/field-styles";
 import { WorkContent } from "./work-content";
 import { RichText } from "../rich-text";
 

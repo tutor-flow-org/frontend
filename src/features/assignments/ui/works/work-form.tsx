@@ -1,9 +1,13 @@
+import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
+import { teacherRoutes } from "../../../../config/routes";
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { useState, type FormEvent } from "react";
 import type { WorkInput, GroupChoice, BankTest } from "../../api/works";
 import type { Assignment } from "../../api/assignments";
 import type { TeacherCard } from "../../../students/api/students";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { dates, MAX_ITEMS, MAX_RECIPIENTS, sourceOf, testSourceValue } from "./model";
+import { inputClass as field, labelClass } from "@/shared/cabinet/ui/field-styles";
 import type { WorkContext } from "./work-context";
 
 export type WorkChoices = {
@@ -12,8 +16,8 @@ export type WorkChoices = {
   cards: TeacherCard[];
   groups: GroupChoice[];
 };
-export const field = "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm";
-export const section = "grid gap-3 rounded-2xl border bg-card p-4";
+export { field };
+export const section = "grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:p-5";
 export const toggle = (items: string[], id: string) =>
   items.includes(id) ? items.filter((item) => item !== id) : [...items, id];
 
@@ -29,31 +33,33 @@ export function SourceSelect({
   disabled?: boolean;
 }) {
   return (
-    <select
-      aria-label="Материал или тест"
-      className={field}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      disabled={disabled}
-    >
-      <option value="">Выберите источник</option>
-      <optgroup label="Материалы">
-        {choices.materials.map((item) => (
-          <option key={item.id} value={`material:${item.id}`}>
-            {item.title}
-          </option>
-        ))}
-      </optgroup>
-      <optgroup label="Готовые тесты">
-        {choices.tests
-          .filter((item) => item.ready)
-          .map((item) => (
-            <option key={item.id} value={testSourceValue(item)}>
+    <label className={labelClass}>
+      Материал или тест
+      <select
+        className={field}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      >
+        <option value="">Выберите источник</option>
+        <optgroup label="Материалы">
+          {choices.materials.map((item) => (
+            <option key={item.id} value={`material:${item.id}`}>
               {item.title}
             </option>
           ))}
-      </optgroup>
-    </select>
+        </optgroup>
+        <optgroup label="Готовые тесты">
+          {choices.tests
+            .filter((item) => item.ready)
+            .map((item) => (
+              <option key={item.id} value={testSourceValue(item)}>
+                {item.title}
+              </option>
+            ))}
+        </optgroup>
+      </select>
+    </label>
   );
 }
 
@@ -98,6 +104,8 @@ export function WorkForm({
   const [due, setDue] = useState("");
   const [allowLate, setAllowLate] = useState(true);
   const [error, setError] = useState("");
+  const activeCards = choices.cards.filter((card) => card.status === "active");
+  const activeGroups = choices.groups.filter((group) => !group.archived);
   const label = (value: string) =>
     [...choices.materials, ...choices.tests].find((item) => item.id === value.split(":")[1])
       ?.title ?? value;
@@ -145,7 +153,10 @@ export function WorkForm({
       aria-label="Назначить работу"
     >
       <h2 className="text-xl font-bold">Назначить работу</h2>
-      <fieldset disabled={busy} className="grid gap-3">
+      <fieldset
+        disabled={busy}
+        className="m-0 grid min-w-0 gap-4 border-0 p-0 [overflow-wrap:anywhere]"
+      >
         {context.lessonId && (
           <div className="grid gap-2 rounded-xl border bg-secondary/40 p-3">
             <label className="flex gap-2">
@@ -168,7 +179,7 @@ export function WorkForm({
               ))}
           </div>
         )}
-        <label className="grid gap-1">
+        <label className={labelClass}>
           Название (необязательно)
           <input
             className={field}
@@ -180,6 +191,11 @@ export function WorkForm({
         </label>
         <div className="grid gap-2">
           <SourceSelect choices={choices} value={source} onChange={setSource} />
+          {!choices.materials.length && !choices.tests.some((item) => item.ready) && (
+            <p className="text-sm text-muted-foreground">
+              Сначала создайте материал или подготовьте тест к выдаче.
+            </p>
+          )}
           <div>
             <Button
               type="button"
@@ -192,41 +208,47 @@ export function WorkForm({
               Добавить в работу
             </Button>
           </div>
-          <ol className="grid gap-2">
+          <ol className="m-0 grid list-none gap-2 p-0">
             {selected.map((item) => (
               <li key={item} className="flex flex-wrap items-center justify-between gap-2">
                 <span>{label(item)}</span>
                 <Button
                   type="button"
+                  aria-label={`Убрать ${label(item)}`}
                   onClick={() => setSelected(selected.filter((value) => value !== item))}
                 >
-                  Убрать {label(item)}
+                  Убрать
                 </Button>
               </li>
             ))}
           </ol>
         </div>
-        <fieldset className="grid gap-2">
+        <fieldset className="m-0 grid min-w-0 gap-2 rounded-xl border p-3">
           <legend className="font-bold">Ученики</legend>
-          {choices.cards
-            .filter((card) => card.status === "active")
-            .map((card) => (
-              <label className="flex gap-2" key={card.id}>
-                <input
-                  type="checkbox"
-                  checked={cards.includes(card.id)}
-                  disabled={!cards.includes(card.id) && cards.length >= MAX_RECIPIENTS}
-                  onChange={() => setCards(toggle(cards, card.id))}
-                />
-                {card.name}
-              </label>
-            ))}
+          {!activeCards.length && (
+            <CabinetLink
+              className="text-sm font-bold text-primary underline"
+              href={teacherRoutes.students}
+            >
+              Перейти к добавлению ученика
+            </CabinetLink>
+          )}
+          {activeCards.map((card) => (
+            <label className="flex gap-2" key={card.id}>
+              <input
+                type="checkbox"
+                checked={cards.includes(card.id)}
+                disabled={!cards.includes(card.id) && cards.length >= MAX_RECIPIENTS}
+                onChange={() => setCards(toggle(cards, card.id))}
+              />
+              {card.name}
+            </label>
+          ))}
         </fieldset>
-        <fieldset className="grid gap-2">
-          <legend className="font-bold">Группы</legend>
-          {choices.groups
-            .filter((group) => !group.archived)
-            .map((group) => (
+        {activeGroups.length > 0 && (
+          <fieldset className="m-0 grid min-w-0 gap-2 rounded-xl border p-3">
+            <legend className="font-bold">Группы</legend>
+            {activeGroups.map((group) => (
               <label className="flex gap-2" key={group.id}>
                 <input
                   type="checkbox"
@@ -237,11 +259,13 @@ export function WorkForm({
                 {group.name}
               </label>
             ))}
-        </fieldset>
+          </fieldset>
+        )}
         <p className="text-sm text-muted-foreground">
-          Получатели из пересекающихся групп не дублируются. Часовой пояс: {zone}.
+          {groups.length > 0 && "Получатели из пересекающихся групп не дублируются. "}Часовой пояс:{" "}
+          {timezoneLabel(zone)}.
         </p>
-        <label className="grid gap-1">
+        <label className={labelClass}>
           Открытие (пусто — сразу)
           <input
             type="datetime-local"
@@ -250,7 +274,7 @@ export function WorkForm({
             onChange={(event) => setOpens(event.target.value)}
           />
         </label>
-        <label className="grid gap-1">
+        <label className={labelClass}>
           Срок сдачи (необязательно)
           <input
             type="datetime-local"
@@ -272,11 +296,19 @@ export function WorkForm({
             {error}
           </p>
         )}
+        {(!selected.length || (!cards.length && !groups.length)) && (
+          <p className="text-sm text-muted-foreground">
+            {!selected.length
+              ? "Добавьте в работу материал или тест."
+              : "Выберите ученика или группу."}
+          </p>
+        )}
         <div>
           <Button
             type="submit"
             variant="primary"
-            disabled={busy || !selected.length || (!cards.length && !groups.length)}
+            loading={busy}
+            disabled={!selected.length || (!cards.length && !groups.length)}
           >
             Назначить
           </Button>

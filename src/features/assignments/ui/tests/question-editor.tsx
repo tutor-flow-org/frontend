@@ -12,7 +12,7 @@ import {
   toggleCorrect,
 } from "./model";
 
-import { inputClass, labelClass } from "../field-styles";
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 
 export function QuestionEditor({
   spec,
@@ -116,7 +116,7 @@ export function QuestionEditor({
         </label>
       </div>
       {isChoice(spec.answer_type) ? (
-        <fieldset className="grid gap-2">
+        <fieldset className="m-0 grid min-w-0 gap-2 rounded-xl border p-3">
           <legend className="mb-2 text-sm font-bold">Варианты и правильный ответ</legend>
           <p className="m-0 text-xs text-muted-foreground">
             Отметьте правильные варианты. Полный балл начисляется за точное совпадение.

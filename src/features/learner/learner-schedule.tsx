@@ -1,8 +1,10 @@
+import { timezoneLabel } from "../../shared/dates/instant";
+import { Pill } from "../../shared/cabinet/ui/pill";
 import { useZonedNow } from "../../shared/dates/use-zoned-now";
 import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
 import { useAccountIdentity } from "../identity/auth/use-account";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { type CabinetCard, type CabinetRole } from "../students/api/students";
 import {
@@ -64,14 +66,30 @@ function LessonEntry({
   const start = zonedParts(lesson.starts_at, timezone);
   return (
     <>
-      <b>
-        {formatLongDay(start.date)} · {start.time}
-      </b>
-      <span className="break-words">
-        {lesson.title || lesson.subject || learner.schedule.lesson} · {card?.name} ·{" "}
-        {learner.schedule.duration(lesson.duration_minutes)}
-      </span>
-      <span className="text-sm text-muted-foreground">{familyState(lesson, now)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <time dateTime={lesson.starts_at} className="font-extrabold tabular-nums">
+          {formatLongDay(start.date)} · {start.time}
+        </time>
+        <Pill
+          tone={
+            lesson.cancelled || lesson.participation_cancelled
+              ? "grey"
+              : lesson.outcome === "held"
+                ? "ok"
+                : "blue"
+          }
+        >
+          {familyState(lesson, now)}
+        </Pill>
+      </div>
+      <div className="grid gap-1 [overflow-wrap:anywhere]">
+        <b>{lesson.title || lesson.subject || learner.schedule.lesson}</b>
+        <span className="text-sm text-muted-foreground">
+          {[card?.name, learner.schedule.duration(lesson.duration_minutes)]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </div>
       <LessonActions
         role={role}
         lesson={lesson}
@@ -106,25 +124,30 @@ export function LearnerLesson({
     return (
       <StatusPanel
         tone="error"
-        title="Не удалось открыть урок"
+        title="Не удалось открыть занятие"
         text={describeError(lesson.error)}
         action={<Button onClick={() => void lesson.refetch()}>{learner.retry}</Button>}
       />
     );
-  if (!lesson.data) return <StatusPanel tone="loading" title="Загружаем урок…" />;
+  if (!lesson.data) return <StatusPanel tone="loading" title="Загружаем занятие…" />;
   return (
-    <section className="grid gap-2 rounded-2xl border bg-card p-4" aria-label="Урок">
+    <section
+      className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 [overflow-wrap:anywhere]"
+      aria-label="Занятие"
+    >
       <LessonEntry role={role} lesson={lesson.data} card={card} timezone={timezone} now={instant} />
     </section>
   );
 }
 
 export function LearnerSchedule({
+  embedded = false,
   role,
   cards,
   timezone,
 }: {
   role: CabinetRole;
+  embedded?: boolean;
   cards: CabinetCard[];
   timezone: string;
 }) {
@@ -144,9 +167,11 @@ export function LearnerSchedule({
   return (
     <section className="grid gap-3" aria-label={text.family.title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 font-[family-name:var(--font-display)] text-lg font-black">
-          {text.family.title}
-        </h2>
+        {embedded && (
+          <h2 className="m-0 font-[family-name:var(--font-display)] text-lg font-black">
+            {text.family.title}
+          </h2>
+        )}
         <div className="flex items-center gap-1">
           <Button
             aria-label={text.family.prev}
@@ -173,26 +198,41 @@ export function LearnerSchedule({
           </Button>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {formatLongDay(week)} — {formatLongDay(addDays(week, 6))} · {timezone}
-      </p>
-      {lessons.isPending && <p role="status">{learner.loading}</p>}
+      <div aria-live="polite" className="grid gap-1">
+        <b>
+          {formatLongDay(week)} — {formatLongDay(addDays(week, 6))}
+        </b>
+        <span className="text-sm text-muted-foreground">
+          {timezoneLabel(timezone, from, new Date(Date.parse(to) - 1).toISOString())}
+        </span>
+      </div>
+      {lessons.isPending && <StatusPanel tone="loading" title="Загружаем расписание…" />}
       {lessons.isError && (
-        <div>
-          <p role="alert">{learner.failed}</p>
-          <Button onClick={() => void lessons.refetch()}>{learner.retry}</Button>
-        </div>
+        <StatusPanel
+          tone="error"
+          title="Не удалось загрузить расписание"
+          text={describeError(lessons.error)}
+          action={
+            <Button loading={lessons.isFetching} onClick={() => void lessons.refetch()}>
+              {learner.retry}
+            </Button>
+          }
+        />
       )}
       {lessons.data &&
         !lessons.isError &&
         (lessons.data.length === 0 ? (
-          <p>{text.family.empty}</p>
+          <StatusPanel
+            title={text.family.empty}
+            icon={<CalendarDays />}
+            text="Выберите другую неделю, чтобы посмотреть занятия."
+          />
         ) : (
           <ol className="m-0 grid list-none gap-2 p-0">
             {lessons.data.map((lesson) => (
               <li
                 key={`${lesson.card_id}:${lesson.id}`}
-                className="grid gap-1 rounded-2xl border bg-card p-4"
+                className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4"
               >
                 <LessonEntry
                   role={role}
@@ -208,7 +248,7 @@ export function LearnerSchedule({
       {cards.map((card) => (
         <div
           key={`${role}:${card.id}:${week}`}
-          className="grid gap-2 rounded-2xl border bg-card p-4"
+          className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 [overflow-wrap:anywhere]"
         >
           <b>{card.name}</b>
           {card.canManageSchedule ? (

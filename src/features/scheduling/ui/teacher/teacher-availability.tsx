@@ -1,3 +1,4 @@
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { rubPrice } from "../../../../shared/money/rubles";
 import { useState, type FormEvent } from "react";
 import {
@@ -146,7 +147,7 @@ function Editor({
         {initial ? "Изменить публикацию" : "Опубликовать свободное время"}
       </h3>
       <fieldset disabled={busy} className="grid gap-3">
-        <p>Часовой пояс: {draft.timezone}</p>
+        <p>Часовой пояс: {timezoneLabel(draft.timezone)}</p>
         {draft.windows.map((window, index) => (
           <div key={index} className="flex flex-wrap items-center gap-2">
             <span>

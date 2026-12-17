@@ -354,21 +354,6 @@ export const landing = {
     } satisfies Record<AuthErrorCode, string>,
   },
 
-  timezoneCities: {
-    Moscow: "Москва",
-    Kaliningrad: "Калининград",
-    Samara: "Самара",
-    Yekaterinburg: "Екатеринбург",
-    Omsk: "Омск",
-    Novosibirsk: "Новосибирск",
-    Barnaul: "Барнаул",
-    Tomsk: "Томск",
-    Krasnoyarsk: "Красноярск",
-    Irkutsk: "Иркутск",
-    Yakutsk: "Якутск",
-    Vladivostok: "Владивосток",
-  } as Record<string, string>,
-
   how: {
     titleLines: ["Как это", "работает"],
     steps: howSteps,

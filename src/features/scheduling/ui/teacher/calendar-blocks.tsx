@@ -1,3 +1,4 @@
+import { timezoneLabel } from "../../../../shared/dates/instant";
 import { useRef, useState, type FormEvent } from "react";
 import { calendarBlocksApi, type CalendarBlock } from "../../api/calendar-blocks";
 import { useSessionCache, useSessionQuery } from "../../../../shared/api/query";
@@ -79,7 +80,7 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
                 }).format(new Date(block.starts_at))}
               </time>
               <span>
-                {block.timezone} · {block.duration_minutes} мин
+                {timezoneLabel(block.timezone)} · {block.duration_minutes} мин
               </span>
               <Button size="sm" disabled={pending} onClick={() => setEditing(block)}>
                 Изменить блок
@@ -138,7 +139,9 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
           </Button>
         )}
       </form>
-      <p className="text-xs text-muted-foreground">Часовой пояс профиля — {timezone}.</p>
+      <p className="text-xs text-muted-foreground">
+        Часовой пояс профиля — {timezoneLabel(timezone)}.
+      </p>
     </section>
   );
 }

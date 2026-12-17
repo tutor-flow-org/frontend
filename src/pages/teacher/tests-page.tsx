@@ -1,7 +1,7 @@
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { AssistantSoon } from "../../features/ai/ui/assistant-soon";
-import { teacherRoutes } from "../../config/routes";
-import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
+import { StudyNavigation } from "../../features/assignments/ui/study-navigation";
+import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { ClipboardList, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import {
@@ -12,7 +12,7 @@ import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
 import { describeError } from "../../shared/api/client";
 import { Button } from "../../shared/cabinet/ui/button";
-import { inputClass, labelClass } from "../../features/assignments/ui/field-styles";
+import { inputClass, labelClass } from "@/shared/cabinet/ui/field-styles";
 import { RouteLoading } from "../../app/route-loading";
 
 const QuestionBank = lazy(() =>
@@ -80,29 +80,12 @@ export function TestsPage() {
       await refresh();
     });
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-6 p-4 pb-24 sm:p-7">
-      <div className="grid gap-2">
-        <span className="text-xs font-black tracking-[.16em] text-primary uppercase">
-          Учебная мастерская
-        </span>
-        <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-black">
-          Интерактивные тесты
-        </h1>
-        <p className="m-0 text-sm text-muted-foreground">
-          Создавайте тесты из собственных вопросов. Черновики можно сохранить и закончить позже.
-        </p>
-      </div>
-      <AssistantSoon />
-      <CabinetDetails title="Подробнее: банк отдельных вопросов">
-        <Suspense fallback={<RouteLoading />}>
-          <QuestionBank />
-        </Suspense>
-      </CabinetDetails>
-      <nav aria-label="Учебная мастерская" className="flex flex-wrap gap-3 text-sm font-bold">
-        <CabinetLink href={teacherRoutes.tasksBank}>Материалы</CabinetLink>
-        <CabinetLink href={teacherRoutes.tests}>Интерактивные тесты</CabinetLink>
-        <CabinetLink href={teacherRoutes.works}>Назначенные работы</CabinetLink>
-      </nav>
+    <section className="grid min-w-0 gap-4 pb-16 [overflow-wrap:anywhere]">
+      <PageHead
+        title="Интерактивные тесты"
+        subtitle="Собирайте тесты из своих вопросов. Черновик можно закончить позже."
+      />
+      <StudyNavigation active="tests" />
       {editing ? (
         <Suspense fallback={<RouteLoading />}>
           <TestEditor
@@ -227,6 +210,12 @@ export function TestsPage() {
           </div>
         </div>
       )}
+      <AssistantSoon />
+      <CabinetDetails title="Подробнее: банк отдельных вопросов">
+        <Suspense fallback={<RouteLoading />}>
+          <QuestionBank />
+        </Suspense>
+      </CabinetDetails>
     </section>
   );
 }

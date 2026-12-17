@@ -1,3 +1,10 @@
+import { FormError } from "@/shared/cabinet/ui/form-error";
+import { Tabs } from "../../shared/cabinet/ui/tabs";
+import { useSession } from "../../shared/cabinet/session/session-context";
+import { formatInstant, timezoneLabel } from "../../shared/dates/instant";
+import { ClipboardCheck } from "lucide-react";
+import { StatusPanel } from "../../shared/cabinet/ui/status-panel";
+import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { useState, type FormEvent } from "react";
 import { useSearch } from "../../app/router";
 import { teacherRoutes } from "../../config/routes";
@@ -28,6 +35,7 @@ function ReviewForm({
   reload: () => Promise<{ data?: WorkDetail; isError: boolean }>;
 }) {
   const cache = useSessionCache();
+  const { timezone } = useSession();
   const review = item.review;
   const submission = item.submission;
   const test = item.test;
@@ -37,7 +45,8 @@ function ReviewForm({
     ),
   );
   const [comment, setComment] = useState(review?.comment ?? "");
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+  const busy = saving !== null;
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -66,7 +75,7 @@ function ReviewForm({
       comment: comment.trim() || null,
       publish,
     };
-    setBusy(true);
+    setSaving(publish ? "publish" : "draft");
     setError("");
     setNotice("");
     try {
@@ -87,7 +96,7 @@ function ReviewForm({
       setConflict(reason instanceof ApiError && reason.code === "work_conflict");
       setError(describeWorkError(reason));
     } finally {
-      setBusy(false);
+      setSaving(null);
     }
   }
 
@@ -100,9 +109,10 @@ function ReviewForm({
         void save(event.currentTarget, false);
       }}
     >
-      <fieldset disabled={busy} className="grid gap-4">
+      <fieldset disabled={busy} className="m-0 grid min-w-0 gap-4 border-0 p-0">
         <p className="m-0 text-sm text-muted-foreground">
-          Сдано {new Date(submission.submitted_at).toLocaleString("ru-RU")}
+          Сдано {formatInstant(submission.submitted_at, timezone)} ·{" "}
+          {timezoneLabel(timezone, submission.submitted_at)}
           {work.due_at && Date.parse(submission.submitted_at) > Date.parse(work.due_at)
             ? " · После срока сдачи"
             : ""}
@@ -153,7 +163,7 @@ function ReviewForm({
             );
           }}
         />
-        <label className="grid gap-1 text-sm font-bold">
+        <label className="grid min-w-0 gap-1 text-sm font-bold">
           Комментарий ученику
           <textarea
             className={field}
@@ -168,6 +178,9 @@ function ReviewForm({
             Баллы {total} из {maximum}
             {remaining > 0 && ` · Осталось оценить: ${remaining}`}
           </p>
+          <p className="text-muted-foreground">
+            После публикации ученик увидит оценку, комментарий и правильные ответы.
+          </p>
           {published && (
             <p>
               Ученик видит опубликованный результат {published.points} из {published.maximum_points}
@@ -176,12 +189,14 @@ function ReviewForm({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={conflict}>
+          <Button type="submit" loading={saving === "draft"} disabled={conflict}>
             Сохранить проверку
           </Button>
           <Button
             type="button"
             variant="primary"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2"
+            loading={saving === "publish"}
             disabled={remaining > 0 || conflict}
             onClick={(event) => {
               if (event.currentTarget.form) void save(event.currentTarget.form, true);
@@ -192,11 +207,7 @@ function ReviewForm({
         </div>
       </fieldset>
       {notice && <p role="status">{notice}</p>}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       {conflict && (
         <Button
           type="button"
@@ -224,6 +235,11 @@ function ReviewForm({
   );
 }
 
+function focusReview(heading: HTMLHeadingElement | null) {
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "nearest" });
+}
+
 export function ReviewPage() {
   const workId = new URLSearchParams(useSearch()).get("work") ?? "";
   const [pending, setPending] = useState(true);
@@ -238,53 +254,95 @@ export function ReviewPage() {
     (signal) => worksApi.detail(workId, signal),
     !!workId,
   );
-  const error = queue.error ?? cards.error ?? (workId ? detail.error : null);
+  const error = queue.error ?? cards.error;
   const rows = queue.data?.items;
   const next = queue.data?.next_after;
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-5 p-4 pb-24 sm:p-7">
-      <h1 className="text-3xl font-black">Проверка</h1>
+    <section className="min-w-0">
+      <PageHead title="Проверка" />
       {error && (
-        <div role="alert" className={section}>
-          <p>{describeError(error)}</p>
-          <Button
-            onClick={() => {
-              void queue.refetch();
-              void cards.refetch();
-              if (workId) void detail.refetch();
-            }}
-          >
-            Повторить загрузку
-          </Button>
-        </div>
-      )}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-        <section className={section} aria-label="Сданные работы">
-          <label className="grid gap-1 text-sm font-bold">
-            Сданные работы
-            <select
-              className={field}
-              value={pending ? "pending" : "all"}
-              onChange={(event) => {
-                setPending(event.target.value === "pending");
-                setCursors([]);
+        <StatusPanel
+          tone="error"
+          title={
+            queue.error ? "Не удалось загрузить сданные работы" : "Не удалось загрузить учеников"
+          }
+          text={describeError(error)}
+          action={
+            <Button
+              loading={queue.isFetching || cards.isFetching}
+              onClick={() => {
+                if (queue.error) void queue.refetch();
+                if (cards.error) void cards.refetch();
               }}
             >
-              <option value="pending">К публикации</option>
-              <option value="all">Все сданные</option>
-            </select>
-          </label>
-          {!rows && !error && <p role="status">Загружаем сданные работы…</p>}
-          {rows?.length === 0 && <p>В этом списке пока нет работ.</p>}
+              Повторить загрузку
+            </Button>
+          }
+        />
+      )}
+      <div
+        className={
+          workId
+            ? "grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]"
+            : "grid gap-5"
+        }
+      >
+        <section className={section} aria-label="Сданные работы">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="m-0 text-xl font-extrabold">Сданные работы</h2>
+            <Tabs
+              label="Сданные работы"
+              selectedId={pending ? "pending" : "all"}
+              items={[
+                { id: "pending", label: "К публикации" },
+                { id: "all", label: "Все сданные" },
+              ]}
+              onSelect={(value) => {
+                setPending(value === "pending");
+                setCursors([]);
+              }}
+            />
+          </div>
+          {queue.isPending && <StatusPanel tone="loading" title="Загружаем сданные работы…" />}
+          {!queue.error && rows?.length === 0 && (
+            <StatusPanel
+              icon={<ClipboardCheck />}
+              title={
+                cursors.length
+                  ? "На этой странице больше нет работ"
+                  : pending
+                    ? "Нет работ к публикации"
+                    : "Сданных работ пока нет"
+              }
+              text={
+                cursors.length
+                  ? "Вернитесь на предыдущую страницу."
+                  : pending
+                    ? "Выберите «Все сданные», чтобы посмотреть уже проверенные работы."
+                    : "Когда ученик сдаст тест, здесь появятся его ответы."
+              }
+              action={
+                !pending &&
+                !cursors.length && (
+                  <CabinetLink
+                    className="text-sm font-bold text-primary underline"
+                    href={teacherRoutes.works}
+                  >
+                    Перейти к назначенным работам
+                  </CabinetLink>
+                )
+              }
+            />
+          )}
           {rows && rows.length > 0 && (
-            <ul className="grid gap-2">
+            <ul className="m-0 grid list-none gap-2 p-0">
               {rows.map((row) => (
                 <li key={row.id}>
                   <CabinetLink
                     href={`${teacherRoutes.review}?work=${encodeURIComponent(row.id)}`}
                     aria-current={row.id === workId ? "page" : undefined}
-                    className="grid gap-1 rounded-xl border p-3 break-words hover:bg-accent aria-[current=page]:bg-accent"
+                    className="grid min-w-0 gap-1 rounded-xl border p-3 [overflow-wrap:anywhere] hover:bg-accent aria-[current=page]:bg-accent"
                   >
                     <b>{row.title}</b>
                     <span className="text-sm">
@@ -302,10 +360,32 @@ export function ReviewPage() {
             {next && <Button onClick={() => setCursors([...cursors, next])}>Дальше</Button>}
           </div>
         </section>
-        {workId && detail.isPending && <p role="status">Загружаем ответы…</p>}
+        {workId && detail.isPending && <StatusPanel tone="loading" title="Загружаем ответы…" />}
+        {workId && detail.error && (
+          <StatusPanel
+            tone="error"
+            title="Не удалось загрузить ответы"
+            text={describeError(detail.error)}
+            action={
+              <Button loading={detail.isFetching} onClick={() => void detail.refetch()}>
+                Повторить загрузку ответов
+              </Button>
+            }
+          />
+        )}
         {workId && detail.data && (
-          <section className="min-w-0 grid gap-3" aria-label="Ответы и оценка">
-            <h2 className="text-xl font-bold">{detail.data.title}</h2>
+          <section
+            className="min-w-0 grid gap-3 [overflow-wrap:anywhere]"
+            aria-label="Ответы и оценка"
+          >
+            <h2
+              key={workId}
+              tabIndex={-1}
+              ref={focusReview}
+              className="m-0 scroll-mt-24 text-xl font-bold"
+            >
+              {detail.data.title}
+            </h2>
             <p>{cards.data?.find((card) => card.id === detail.data?.card_id)?.name}</p>
             {detail.data.items.every((item) => !item.submission) && (
               <p>Сданных тестов в этой работе пока нет.</p>
