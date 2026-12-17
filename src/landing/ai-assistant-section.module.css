@@ -17,6 +17,10 @@
   gap: 48px;
 }
 
+.action {
+  margin-top: 24px;
+}
+
 .copy {
   position: relative;
   z-index: 2;

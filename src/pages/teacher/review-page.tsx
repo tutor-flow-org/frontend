@@ -1,3 +1,6 @@
+import { agentError, studyApi, type Suggestion } from "@/features/assignments/api/study";
+import { agentLabel } from "@/features/assignments/ui/agent-label";
+import { SubmittedPages } from "@/features/assignments/ui/works/paper";
 import { FormError } from "@/shared/cabinet/ui/form-error";
 import { Tabs } from "../../shared/cabinet/ui/tabs";
 import { useSession } from "../../shared/cabinet/session/session-context";
@@ -46,7 +49,36 @@ function ReviewForm({
   );
   const [comment, setComment] = useState(review?.comment ?? "");
   const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
-  const busy = saving !== null;
+  const [comments, setComments] = useState<Record<string, string>>(review?.comments ?? {});
+  const [topics, setTopics] = useState<Record<string, string>>(review?.topics ?? {});
+  const [asking, setAsking] = useState(false);
+  const [proposals, setProposals] = useState<Suggestion[]>([]);
+  const busy = saving !== null || asking;
+  const search = new URLSearchParams(useSearch());
+  const questionId = search.get("item") === item.id ? search.get("question") : null;
+  async function suggest() {
+    setAsking(true);
+    setError("");
+    setNotice("");
+    try {
+      const next = await studyApi.suggestions(work.id, item.id);
+      setProposals(next);
+      if (!next.length) setNotice("Нет ответов для проверки агентом.");
+    } catch (e) {
+      setError(agentError(e));
+    } finally {
+      setAsking(false);
+    }
+  }
+  function accept(rows: Suggestion[]) {
+    for (const row of rows) {
+      const id = row.question_id;
+      setScores((old) => ({ ...old, [id]: String(row.points) }));
+      setTopics((old) => ({ ...old, [id]: row.topic }));
+      setComments((old) => ({ ...old, [id]: row.comment }));
+    }
+    setProposals((old) => old.filter((row) => !rows.includes(row)));
+  }
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -55,22 +87,25 @@ function ReviewForm({
   const manual = test.items.filter(
     (question) =>
       submission.automatic_points[question.id] === undefined &&
-      submission.answers[question.id] !== undefined,
+      (item.paper || submission.answers[question.id] !== undefined),
   );
   const remaining = manual.filter(({ id }) => !scores[id]?.trim()).length;
   const maximum = test.items.reduce((total, question) => total + question.points, 0);
-  const total =
-    Object.values(submission.automatic_points).reduce((sum, score) => sum + score, 0) +
-    manual.reduce((sum, { id }) => sum + Number(scores[id] || 0), 0);
+  const total = test.items.reduce(
+    (sum, { id }) => sum + Number(scores[id] || submission.automatic_points[id] || 0),
+    0,
+  );
   const published = review?.published;
   const questions = new Map(test.items.map((question) => [question.id, question]));
 
   async function save(form: HTMLFormElement, publish: boolean) {
-    if (busy || conflict || !form.reportValidity()) return;
+    if (!test || busy || conflict || !form.reportValidity()) return;
     const input: TestReviewInput = {
       revision: review?.revision ?? 0,
+      comments,
+      topics,
       manual_points: Object.fromEntries(
-        manual.filter(({ id }) => scores[id]?.trim()).map(({ id }) => [id, Number(scores[id])]),
+        test.items.filter(({ id }) => scores[id]?.trim()).map(({ id }) => [id, Number(scores[id])]),
       ),
       comment: comment.trim() || null,
       publish,
@@ -117,6 +152,20 @@ function ReviewForm({
             ? " · После срока сдачи"
             : ""}
         </p>
+        {item.paper && <SubmittedPages workId={work.id} itemId={item.id} />}
+        {manual.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" loading={asking} onClick={() => void suggest()}>
+              {agentLabel} · Предложить оценку
+            </Button>
+            {proposals.length > 0 && (
+              <Button type="button" onClick={() => accept(proposals)}>
+                Принять все предложения
+              </Button>
+            )}
+          </div>
+        )}
+
         <WorkContent
           item={item}
           files={work.files}
@@ -126,9 +175,15 @@ function ReviewForm({
             const spec = questions.get(question.id);
             if (!spec) return null;
             const score = submission.automatic_points[question.id];
-            const hasAnswer = submission.answers[question.id] !== undefined;
+            const proposal = proposals.find((row) => row.question_id === spec.id);
+            const missing = !item.paper && submission.answers[spec.id] === undefined;
             return (
-              <div className="grid gap-2 text-sm">
+              <div
+                className="grid scroll-mt-40 gap-2 text-sm"
+                ref={questionId === spec.id ? focusAnswer : undefined}
+              >
+                {spec.answer_key && <p>Ключ · {spec.answer_key}</p>}
+                {spec.criteria && <p>Критерии · {spec.criteria}</p>}
                 {spec.correct_indices.length > 0 && (
                   <p>
                     Правильный ответ:{" "}
@@ -136,11 +191,36 @@ function ReviewForm({
                   </p>
                 )}
                 {spec.explanation && <RichText value={spec.explanation} />}
-                {score !== undefined ? (
+                {score !== undefined && (
                   <p className="font-bold">
-                    Автопроверка: {score} из {spec.points}
+                    По ключу · {score} из {spec.points}
+                    {score < spec.points ? " · Ответ не совпадает с ключом" : ""}
                   </p>
-                ) : hasAnswer ? (
+                )}
+                {proposal && (
+                  <div className="grid gap-2 rounded-xl bg-accent p-3">
+                    <strong>
+                      {agentLabel} · {proposal.points} из {spec.points}
+                      {proposal.uncertain ? " · Проверить вручную" : ""}
+                    </strong>
+                    <p>
+                      {proposal.topic} · {proposal.comment}
+                    </p>
+                    <Button type="button" onClick={() => accept([proposal])}>
+                      Принять предложение
+                    </Button>
+                  </div>
+                )}
+                <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <label className="grid gap-1 font-bold">
+                    Тема
+                    <input
+                      className={field}
+                      maxLength={120}
+                      value={topics[spec.id] ?? spec.topic ?? ""}
+                      onChange={(e) => setTopics({ ...topics, [spec.id]: e.target.value })}
+                    />
+                  </label>
                   <label className="grid max-w-48 gap-1 font-bold">
                     Баллы за вопрос {index + 1} (до {spec.points})
                     <input
@@ -150,15 +230,23 @@ function ReviewForm({
                       max={spec.points}
                       step={1}
                       className={field}
-                      value={scores[question.id] ?? ""}
+                      value={scores[question.id] ?? score ?? (missing ? 0 : "")}
                       onChange={(event) =>
                         setScores((current) => ({ ...current, [question.id]: event.target.value }))
                       }
                     />
                   </label>
-                ) : (
-                  <p>Пропущен · 0 из {spec.points}</p>
-                )}
+                </div>
+                <label className="grid gap-1 font-bold">
+                  Ошибка или пояснение ученику
+                  <textarea
+                    rows={2}
+                    className={field}
+                    maxLength={4000}
+                    value={comments[spec.id] ?? ""}
+                    onChange={(e) => setComments({ ...comments, [spec.id]: e.target.value })}
+                  />
+                </label>
               </div>
             );
           }}
@@ -223,6 +311,9 @@ function ReviewForm({
                 ]),
               ),
             );
+            setComments(review?.comments ?? {});
+            setTopics(review?.topics ?? {});
+            setProposals([]);
             setComment(review?.comment ?? "");
             setConflict(false);
             setError("");
@@ -235,6 +326,9 @@ function ReviewForm({
   );
 }
 
+function focusAnswer(node: HTMLDivElement | null) {
+  node?.scrollIntoView({ block: "center" });
+}
 function focusReview(heading: HTMLHeadingElement | null) {
   heading?.focus({ preventScroll: true });
   heading?.scrollIntoView({ block: "nearest" });

@@ -2,7 +2,6 @@ import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { routes } from "../../config/routes";
 import { BrandMark } from "../../shared/ui/brand-mark";
-import { authApi } from "../identity/auth/api";
 import { Button } from "../../shared/cabinet/ui/button";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { cx } from "../../shared/cabinet/ui/cx";
@@ -11,14 +10,6 @@ import { learner } from "./learner.ru";
 import type { Account } from "../identity/auth/use-account";
 import { availableCabinets, isCabinetActive } from "../../shared/cabinet/navigation";
 import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
-
-async function logout() {
-  try {
-    await authApi.logout();
-  } finally {
-    window.location.assign(routes.home);
-  }
-}
 
 function CabinetNav({ account, pathname }: { account: Account; pathname: string }) {
   const items = availableCabinets(account.cabinets).map((item) => ({
@@ -54,10 +45,12 @@ function CabinetNav({ account, pathname }: { account: Account; pathname: string 
 export function LearnerFrame({
   account,
   pathname,
+  onLogout,
   children,
 }: {
   account: Account | null;
   pathname: string;
+  onLogout: () => void;
   children: ReactNode;
 }) {
   return (
@@ -71,7 +64,7 @@ export function LearnerFrame({
             <div className="flex flex-wrap items-center gap-3">
               <CabinetNav account={account} pathname={pathname} />
               <span className="text-sm font-bold">{account.profile.displayName}</span>
-              <Button icon={LogOut} onClick={() => void logout()}>
+              <Button icon={LogOut} onClick={onLogout}>
                 {learner.logout}
               </Button>
             </div>

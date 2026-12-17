@@ -36,6 +36,10 @@ export function blankQuestion(): QuestionSpec {
     points: 1,
     private_note: null,
     explanation: null,
+    answer_key: null,
+    source: null,
+    criteria: null,
+    topic: null,
   };
 }
 
@@ -50,6 +54,10 @@ export function questionSpec(question: QuestionSpec): QuestionSpec {
     points: question.points,
     private_note: question.private_note,
     explanation: question.explanation,
+    answer_key: question.answer_key,
+    source: question.source,
+    criteria: question.criteria,
+    topic: question.topic,
   };
 }
 
@@ -68,6 +76,7 @@ export function changeAnswerType(spec: QuestionSpec, type: AnswerType): Question
   return {
     ...spec,
     answer_type: type,
+    answer_key: isChoice(type) ? null : spec.answer_key,
     options,
     correct_indices: type === "single" ? indices.slice(0, 1) : indices,
   };
@@ -146,4 +155,18 @@ export function moveQuestion(
   next[index] = b;
   next[target] = a;
   return next;
+}
+
+// Пока сохранялась версия, преподаватель мог изменить порядок или продолжить ввод.
+export function reconcileSave(
+  current: EditorDraft,
+  sent: EditorDraft,
+  saved: InteractiveTest,
+): EditorDraft {
+  const ids = new Map(sent.items.map((item, index) => [item.key, saved.items[index]?.id]));
+  return {
+    ...current,
+    title: current.title === sent.title ? saved.title : current.title,
+    items: current.items.map((item) => ({ ...item, id: ids.get(item.key) ?? item.id })),
+  };
 }

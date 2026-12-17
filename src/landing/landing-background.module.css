@@ -163,11 +163,6 @@
   --wash-x: 80%;
   --landing-bg-wash: 0.5;
 }
-.atmosphere[data-tone="reviews"] {
-  --wash-first: var(--landing-bg-ice);
-  --wash-second: var(--landing-bg-turquoise);
-  --wash-x: 22%;
-}
 .atmosphere[data-tone="registration"] {
   --wash-first: var(--landing-bg-white);
   --wash-second: var(--landing-bg-white);

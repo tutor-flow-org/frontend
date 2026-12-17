@@ -382,7 +382,7 @@ export const lessonsApi = {
       event: row.kind,
       occurredAt: row.happened_at,
       before: null,
-      after: null,
+      after: { starts_at: row.lesson.starts_at },
       changedFields: [],
       reason: null,
     }));

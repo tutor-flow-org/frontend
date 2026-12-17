@@ -64,7 +64,13 @@ function StudentWorks({ cardId, initialWorkId }: { cardId: string; initialWorkId
         <div key={item.id} className="grid gap-1 rounded-xl border p-3">
           <b>{item.title}</b>
           <span>
-            {item.content_visible ? workStatus(item, now) : "Ещё не открыта"}
+            {item.tests_published
+              ? "Есть результат"
+              : item.tests_submitted
+                ? "На проверке"
+                : item.content_visible
+                  ? workStatus(item, now)
+                  : "Ещё не открыта"}
             {item.archived && " · Карточка в архиве"}
           </span>
           <div>

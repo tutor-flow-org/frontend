@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { PaperSubmission } from "./paper";
 import { ApiError } from "../../../../shared/api/client";
 import { useSessionCache } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
@@ -115,8 +116,8 @@ export function StudentTest({
   const canEdit = !work.archived && !work.cancelled_at && !deadlinePassed && !expired && !submitted;
   const pending = Object.keys(draft).length;
   const apply = useCallback(
-    (next: TestAttempt) =>
-      cache.set<StudentWorkDetail>(
+    async (next: TestAttempt) => {
+      await cache.set<StudentWorkDetail>(
         keys.studentWork(card_id, workId),
         (current) =>
           current && {
@@ -125,7 +126,9 @@ export function StudentTest({
               current.items?.map((row) => (row.id === itemId ? { ...row, attempt: next } : row)) ??
               null,
           },
-      ),
+      );
+      if (next.submitted_at) await cache.invalidate(keys.studentWorks(card_id), keys.works);
+    },
     [cache, card_id, itemId, workId],
   );
 
@@ -213,6 +216,12 @@ export function StudentTest({
         <div className="grid gap-2">
           {item.attempt_available === false ? (
             <p>Для нового прохождения попросите преподавателя выдать тест ещё раз.</p>
+          ) : canEdit && item.paper && item.test && item.paper_version ? (
+            <PaperSubmission
+              test={item.test}
+              target={{ ...target, paper_version: item.paper_version }}
+              apply={apply}
+            />
           ) : canEdit ? (
             <>
               {timeLimit !== null && (
@@ -292,6 +301,8 @@ export function StudentTest({
                         {key.correct_indices.map((index) => question.options[index]).join(", ")}
                       </p>
                     )}
+                    {key?.answer_key && <p>Ответ · {key.answer_key}</p>}
+                    {key?.comment && <p className="whitespace-pre-wrap">{key.comment}</p>}
                     {key?.explanation && <RichText value={key.explanation} />}
                   </div>
                 );
@@ -299,7 +310,7 @@ export function StudentTest({
             : undefined
         }
         renderAnswer={
-          attempt
+          attempt && !item.paper
             ? (question, index) => {
                 const saved = attempt.answers[question.id] ?? null;
                 const pendingAnswer = draft[question.id];

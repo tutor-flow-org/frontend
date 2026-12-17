@@ -46,6 +46,8 @@ export const keys = {
     ["teacher", "materials", "list", query.trim(), collectionId] as const,
   collections: ["teacher", "collections"] as const,
   tests: ["teacher", "tests"] as const,
+  testPreview: (id: string, version: string) =>
+    ["teacher", "tests", "preview", id, version] as const,
   testLists: ["teacher", "tests", "list"] as const,
   testList: (query = "") => ["teacher", "tests", "list", query.trim()] as const,
   test: (id: string) => ["teacher", "tests", "detail", id] as const,
@@ -56,6 +58,8 @@ export const keys = {
     ["teacher", "works", "list", filters] as const,
   workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
   work: (id: string) => ["teacher", "works", "detail", id] as const,
+  paperPages: (workId: string, itemId: string) =>
+    ["teacher", "works", "pages", workId, itemId] as const,
   workReviews: (pending: boolean, afterId: string | null) =>
     ["teacher", "works", "review", pending, afterId] as const,
   workGroups: ["teacher", "groups", "work-choices"] as const,

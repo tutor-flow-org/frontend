@@ -1,3 +1,4 @@
+import { LearningHistory } from "./learning-history";
 import { workContextHref } from "../../../assignments/ui/works/work-context";
 import { useState } from "react";
 import { lessonsApi, type LiveLesson } from "../../../scheduling/api/lessons";
@@ -89,6 +90,7 @@ export function StudentActivity({
                       className="grid w-full gap-1 rounded-xl border bg-card p-4 text-left hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring"
                       onClick={() => onOpenLesson(lesson)}
                     >
+                      <LessonState lesson={lesson} cardId={cardId} />
                       <strong>{lesson.title || "Урок"}</strong>
                       <span>
                         {formatDate(lesson.startsAt)} · {lesson.durationMinutes} мин
@@ -102,20 +104,7 @@ export function StudentActivity({
             ))}
           {kind === "tasks" &&
             (works.length ? (
-              <ul className="m-0 grid list-none gap-3 p-0">
-                {works.map((work) => (
-                  <li key={work.id} className="grid gap-1 rounded-xl border bg-card p-4">
-                    <strong>{work.title}</strong>
-                    <span>
-                      {work.cancelled_at
-                        ? "Отменено"
-                        : work.due_at
-                          ? `Срок: ${formatDate(work.due_at)}`
-                          : "Без срока сдачи"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <LearningHistory works={works} date={formatDate} />
             ) : (
               <p>Выданных заданий пока нет.</p>
             ))}
@@ -136,5 +125,45 @@ export function StudentActivity({
         {kind === "lessons" ? "Открыть расписание" : "Открыть выданные работы"}
       </CabinetLink>
     </section>
+  );
+}
+
+function LessonState({ lesson, cardId }: { lesson: LiveLesson; cardId: string }) {
+  const participant = lesson.participants?.find((p) => p.card_id === cardId);
+  const check = lesson.version > 1 && lesson.status === "scheduled" && !participant?.cancelled;
+  const history = useSessionQuery(
+    keys.lessonHistory(lesson.id),
+    (signal) => lessonsApi.history(lesson.id, signal),
+    check,
+  );
+  const moved =
+    check &&
+    history.data?.some(
+      (row) =>
+        row.after?.starts_at && Date.parse(row.after.starts_at) !== Date.parse(lesson.startsAt),
+    );
+  const state = participant?.cancelled
+    ? "Отменён для ученика"
+    : moved
+      ? "Перенесён"
+      : check && history.isError
+        ? "Планируется · история недоступна"
+        : check && history.isPending
+          ? "Уточняем время…"
+          : {
+              scheduled: "Запланирован",
+              completed: "Проведён",
+              cancelled: "Отменён",
+              no_show: "Не состоялся",
+            }[lesson.status];
+  return (
+    <span className="text-sm">
+      {state} · Посещение ·{" "}
+      {participant?.attendance === "present"
+        ? "Присутствовал"
+        : participant?.attendance === "absent"
+          ? "Отсутствовал"
+          : "Нет отметки"}
+    </span>
   );
 }

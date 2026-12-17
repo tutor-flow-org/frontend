@@ -1,3 +1,4 @@
+import { StudyPreview } from "./study.ts";
 import type { Schema } from "../../src/shared/api/schema";
 import { randomUUID } from "node:crypto";
 import { zonedToUtc } from "../../src/shared/dates/zoned.ts";
@@ -32,7 +33,7 @@ type Lesson = Omit<
     confirmation: OwnLesson["confirmation"];
   }[];
 };
-export type Reply = { status: number; body: unknown };
+export type Reply = { status: number; body: unknown; mediaType?: string };
 const ok = (body: unknown, status = 200): Reply => ({ status, body: structuredClone(body) });
 const problem = (status: number, code: string, detail: string): Reply =>
   ok({ status, code, detail, title: detail }, status);
@@ -49,6 +50,8 @@ export class PreviewSession {
   private profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
   private settings: Body = { default_price: price, duration_minutes: 60 };
   private cards: Card[] = [];
+  private readonly groupId = randomUUID();
+  private groupCards: Card[] = [];
   private adultCards = new Set<string>();
   private lessons: Lesson[] = [];
   private responsibilities = new Map<string, string>();
@@ -72,7 +75,11 @@ export class PreviewSession {
     this.options.scenario = "data";
   }
 
+  private study = new StudyPreview(true);
+  private originalTimes = new Map<string, string>();
   private seed() {
+    this.originalTimes.clear();
+    this.study = new StudyPreview(this.options.scenario === "empty");
     this.cards =
       this.options.scenario === "empty"
         ? []
@@ -83,7 +90,8 @@ export class PreviewSession {
             account_id: index === 0 ? this.accountId : null,
             archived: false,
           }));
-    this.adultCards = new Set(this.cards.slice(0, 2).map((card) => card.id));
+    this.groupCards = this.cards.slice(0, 2);
+    this.adultCards = new Set(this.groupCards.map((card) => card.id));
     this.profiles.clear();
     this.responsibilities.clear();
     this.children.clear();
@@ -196,22 +204,70 @@ export class PreviewSession {
     )
       return problem(422, "validation_error", "Укажите кабинет.");
     const requiredRole =
-      notificationRole === "teacher" ||
-      notificationRole === "student" ||
-      notificationRole === "adult"
-        ? notificationRole
-        : own
-          ? own[1] === "teachers"
-            ? "student"
-            : "adult"
-          : route.startsWith("/me/child-accounts")
-            ? "adult"
-            : "teacher";
+      route === "/paper-submissions"
+        ? "student"
+        : notificationRole === "teacher" ||
+            notificationRole === "student" ||
+            notificationRole === "adult"
+          ? notificationRole
+          : own
+            ? own[1] === "teachers"
+              ? "student"
+              : "adult"
+            : route.startsWith("/me/child-accounts")
+              ? "adult"
+              : "teacher";
     if (!this.options.roles.includes(requiredRole))
       return problem(403, "forbidden", "Этот кабинет недоступен тестовому аккаунту.");
     if (this.options.scenario === "error" && method === "GET") {
       return problem(503, "unavailable", "Тестовая ошибка загрузки. Нажмите повтор загрузки.");
     }
+    if (this.groupCards.length) {
+      const group: Schema<"GroupView"> = {
+        id: this.groupId,
+        teacher_id: this.accountId,
+        name: "Пример · Математика",
+        archived: false,
+        notes: null,
+        total_price: {
+          ...price,
+          amount: (Number(price.amount) * this.groupCards.length).toFixed(2),
+        },
+      };
+      if (method === "GET") {
+        if (route === "/groups") return page([group]);
+        if (route === "/groups/" + group.id) return ok(group);
+        if (route === "/groups/" + group.id + "/members")
+          return page(
+            this.groupCards.map((card) => ({ card_id: card.id, name: card.name, price })),
+          );
+        if (route === "/groups/" + group.id + "/lessons") return page([]);
+      }
+      if (
+        method === "POST" &&
+        route === "/works" &&
+        Array.isArray(body.group_ids) &&
+        body.group_ids.includes(group.id)
+      ) {
+        const recipients = Array.isArray(body.card_ids) ? body.card_ids : [];
+        body = {
+          ...body,
+          card_ids: [
+            ...new Set([
+              ...recipients,
+              ...this.groupCards.filter((c) => !c.archived).map((c) => c.id),
+            ]),
+          ],
+        };
+      }
+    }
+    const study = this.study.request(
+      method,
+      url,
+      body,
+      this.cards.find((card) => card.account_id === this.accountId)?.id,
+    );
+    if (study) return study;
     if (route === "/me/notifications" && method === "GET") return ok([]);
     if (route === "/me/child-accounts" && method === "GET")
       return ok([...this.children.values()].filter((child) => child.manager_id === this.accountId));
@@ -329,12 +385,8 @@ export class PreviewSession {
       method === "GET" &&
       [
         "/groups",
-        "/assignments",
         "/assignment-collections",
-        "/assignment-tests",
         "/assignment-questions",
-        "/works",
-        "/work-reviews",
         "/lesson-receivables",
         "/lesson-payment-history",
         "/availability",
@@ -588,7 +640,13 @@ export class PreviewSession {
         );
       if (rest === "change-requests") return page([]);
       if (rest === "history")
-        return page([{ lesson, kind: "created", happened_at: lesson.starts_at }]);
+        return page([
+          {
+            lesson: { ...lesson, starts_at: this.originalTimes.get(id) ?? lesson.starts_at },
+            kind: "created",
+            happened_at: lesson.starts_at,
+          },
+        ]);
       return this.unsupported();
     }
     if (!(
@@ -611,6 +669,7 @@ export class PreviewSession {
       if (body.starts_at !== undefined) {
         if (!Number.isFinite(Date.parse(String(body.starts_at))))
           return problem(422, "validation_error", "Проверьте время.");
+        if (!this.originalTimes.has(id)) this.originalTimes.set(id, lesson.starts_at);
         lesson.starts_at = String(body.starts_at);
       }
       if (body.duration_minutes !== undefined)

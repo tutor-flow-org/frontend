@@ -2,7 +2,8 @@ import type { Schema } from "../../../shared/api/schema";
 import { ApiError, api, describeError, readResponse, allPages } from "../../../shared/api/client";
 import { assignmentBlob } from "./attachment-blob";
 
-export type WorkSource = { assignment_id: string } | { test_id: string; test_version?: string };
+export type WorkSource =
+  { assignment_id: string } | { test_id: string; test_version?: string; paper?: boolean };
 export type WorkInput = {
   items: WorkSource[];
   card_ids: string[];

@@ -22,9 +22,9 @@ export function TestPrint({
   work,
   children,
 }: {
-  test: InteractiveTest;
+  test: InteractiveTest | TestPreview;
   preview?: TestPreview;
-  work?: { workId: string; itemId: string };
+  work?: { workId: string; itemId: string; cardId?: string };
   children?: (images: ReadonlyMap<string, string> | null) => ReactNode;
 }) {
   const hasFiles = preview.items.some((item) => item.file_ids.length > 0);
@@ -56,7 +56,7 @@ export function TestPrint({
             chunk.map(async (id) => {
               const blob =
                 workId && itemId
-                  ? await worksApi.file(workId, itemId, id, undefined, controller.signal)
+                  ? await worksApi.file(workId, itemId, id, work?.cardId, controller.signal)
                   : await interactiveTestsApi.downloadFile(test.id, id, controller.signal);
               controller.signal.throwIfAborted();
               if (testImageTypes.has(blob.type)) images.set(id, URL.createObjectURL(blob));
@@ -75,7 +75,7 @@ export function TestPrint({
       controller.abort();
       for (const url of images.values()) URL.revokeObjectURL(url);
     };
-  }, [test.id, preview, hasFiles, attempt, itemId, workId]);
+  }, [test.id, preview, hasFiles, attempt, itemId, workId, work?.cardId]);
 
   const print = async (target: PrintMode) => {
     if (mode !== null) return;
@@ -93,7 +93,7 @@ export function TestPrint({
 
   return (
     <div className="grid gap-2">
-      {test.ready && (
+      {(!("ready" in test) || test.ready) && (
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -101,16 +101,18 @@ export function TestPrint({
             disabled={mode !== null || (hasFiles && !images)}
             onClick={() => void print("worksheet")}
           >
-            Распечатать тест
+            {"ready" in test ? "Распечатать тест" : "Открыть печать / PDF"}
           </Button>
-          <Button
-            type="button"
-            icon={Printer}
-            disabled={mode !== null}
-            onClick={() => void print("keys")}
-          >
-            Распечатать ключи
-          </Button>
+          {"ready" in test && (
+            <Button
+              type="button"
+              icon={Printer}
+              disabled={mode !== null}
+              onClick={() => void print("keys")}
+            >
+              Распечатать ключи
+            </Button>
+          )}
         </div>
       )}
       {failed && (
@@ -135,7 +137,7 @@ export function TestPrint({
             <article data-print-kind={mode}>
               <header className="pr-head">
                 <h1 className="pr-title">{test.title}</h1>
-                {mode === "keys" ? (
+                {mode === "keys" && "ready" in test ? (
                   <p className="pr-meta">
                     Лист ключей для преподавателя · Баллов:{" "}
                     {test.items.reduce((sum, item) => sum + item.points, 0)}
@@ -151,7 +153,7 @@ export function TestPrint({
                   </div>
                 )}
               </header>
-              {mode === "keys" ? (
+              {mode === "keys" && "ready" in test ? (
                 <ol className="pr-tasks pr-test-list">
                   {test.items.map((item, index) => (
                     <li key={item.id} className="pr-task">
@@ -162,10 +164,11 @@ export function TestPrint({
                             ? item.correct_indices
                                 .map((key) => `Вариант ${key + 1} — ${item.options[key]}`)
                                 .join(" · ")
-                            : "Ручная проверка"}
+                            : (item.answer_key ?? "Ручная проверка")}
                           {" · "}
                           {item.points} б.
                         </p>
+                        {item.criteria && <p>{item.criteria}</p>}
                         {item.explanation && <RichTextContent value={item.explanation} />}
                       </div>
                     </li>

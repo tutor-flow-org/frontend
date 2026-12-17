@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@11a698bc437693e8e078617d12ac905f38afafb3:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@1ce1294041bfc9d5735889f169c586b7d00bb628:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -64,6 +64,23 @@ export interface paths {
     put?: never;
     /** Complete Registration */
     post: operations["complete_registration_api_v1_adult_invitations_registrations_complete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/assignment-agent/prepare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Prepare */
+    post: operations["prepare_api_v1_assignment_agent_prepare_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2029,6 +2046,23 @@ export interface paths {
     patch: operations["change_preferences_api_v1_me_teaching_settings_patch"];
     trace?: never;
   };
+  "/api/v1/paper-submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit Paper */
+    post: operations["submit_paper_api_v1_paper_submissions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/student-invitations/accept": {
     parameters: {
       query?: never;
@@ -2515,6 +2549,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/works/{work_id}/items/{item_id}/pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pages */
+    get: operations["pages_api_v1_works__work_id__items__item_id__pages_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/works/{work_id}/items/{item_id}/review": {
     parameters: {
       query?: never;
@@ -2543,6 +2594,23 @@ export interface paths {
     put?: never;
     /** Save History */
     post: operations["save_history_api_v1_works__work_id__items__item_id__save_to_bank_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/works/{work_id}/items/{item_id}/suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Suggest */
+    post: operations["suggest_api_v1_works__work_id__items__item_id__suggestions_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2855,11 +2923,15 @@ export interface components {
     };
     /** BankQuestionView */
     BankQuestionView: {
+      /** Answer Key */
+      answer_key: string | null;
       answer_type: components["schemas"]["AnswerType"];
       /** Collection Ids */
       collection_ids: string[];
       /** Correct Indices */
       correct_indices: number[];
+      /** Criteria */
+      criteria: string | null;
       /** Explanation */
       explanation: string | null;
       /** File Ids */
@@ -2879,12 +2951,16 @@ export interface components {
       private_note: string | null;
       /** Ready */
       ready: boolean;
+      /** Source */
+      source: string | null;
       /** Tags */
       tags: string[];
       /** Text */
       text: string;
       /** Title */
       title: string;
+      /** Topic */
+      topic: string | null;
     };
     /** BlockInput */
     BlockInput: {
@@ -4113,6 +4189,28 @@ export interface components {
       /** Next After */
       next_after: string | null;
     };
+    /** PaperInput */
+    PaperInput: {
+      /**
+       * Card Id
+       * Format: uuid
+       */
+      card_id: string;
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Pages */
+      pages: string[];
+      /** Paper Version */
+      paper_version: string;
+      /**
+       * Work Id
+       * Format: uuid
+       */
+      work_id: string;
+    };
     /** ParticipantInput */
     ParticipantInput: {
       /**
@@ -4232,6 +4330,15 @@ export interface components {
       /** Duration Minutes */
       duration_minutes: number;
     };
+    /** PreparationInput */
+    PreparationInput: {
+      /** Assignment Ids */
+      assignment_ids: string[];
+      mode: components["schemas"]["PreparationMode"];
+      original?: components["schemas"]["QuestionSpecInput"] | null;
+    };
+    /** @enum {string} */
+    PreparationMode: "extract" | "compose" | "replace";
     /** PrepareInput */
     PrepareInput: {
       /**
@@ -4451,6 +4558,10 @@ export interface components {
     };
     /** PublishedAnswerKey */
     PublishedAnswerKey: {
+      /** Answer Key */
+      answer_key: string | null;
+      /** Comment */
+      comment: string | null;
       /** Correct Indices */
       correct_indices: number[];
       /** Explanation */
@@ -4498,6 +4609,8 @@ export interface components {
     };
     /** QuestionInput */
     QuestionInput: {
+      /** Answer Key */
+      answer_key?: string | null;
       /** @default free */
       answer_type?: components["schemas"]["AnswerType"];
       /**
@@ -4510,6 +4623,8 @@ export interface components {
        * @default []
        */
       correct_indices?: number[];
+      /** Criteria */
+      criteria?: string | null;
       /** Explanation */
       explanation?: string | null;
       /**
@@ -4534,6 +4649,8 @@ export interface components {
       points?: number;
       /** Private Note */
       private_note?: string | null;
+      /** Source */
+      source?: string | null;
       /**
        * Tags
        * @default []
@@ -4546,6 +4663,8 @@ export interface components {
       text?: string;
       /** Title */
       title?: string | null;
+      /** Topic */
+      topic?: string | null;
     };
     /** QuestionPreview */
     QuestionPreview: {
@@ -4564,8 +4683,26 @@ export interface components {
       /** Text */
       text: string;
     };
+    /** QuestionProgress */
+    QuestionProgress: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Maximum */
+      maximum: number;
+      /** Number */
+      number: number;
+      /** Points */
+      points: number;
+      /** Topic */
+      topic: string;
+    };
     /** QuestionSpecInput */
     QuestionSpecInput: {
+      /** Answer Key */
+      answer_key?: string | null;
       /** @default free */
       answer_type?: components["schemas"]["AnswerType"];
       /**
@@ -4573,6 +4710,8 @@ export interface components {
        * @default []
        */
       correct_indices?: number[];
+      /** Criteria */
+      criteria?: string | null;
       /** Explanation */
       explanation?: string | null;
       /**
@@ -4597,17 +4736,25 @@ export interface components {
       points?: number;
       /** Private Note */
       private_note?: string | null;
+      /** Source */
+      source?: string | null;
       /**
        * Text
        * @default
        */
       text?: string;
+      /** Topic */
+      topic?: string | null;
     };
     /** QuestionView */
     QuestionView: {
+      /** Answer Key */
+      answer_key: string | null;
       answer_type: components["schemas"]["AnswerType"];
       /** Correct Indices */
       correct_indices: number[];
+      /** Criteria */
+      criteria: string | null;
       /** Explanation */
       explanation: string | null;
       /** File Ids */
@@ -4627,8 +4774,12 @@ export interface components {
       private_note: string | null;
       /** Ready */
       ready: boolean;
+      /** Source */
+      source: string | null;
       /** Text */
       text: string;
+      /** Topic */
+      topic: string | null;
     };
     /** ReceivableCursor */
     ReceivableCursor: {
@@ -4968,6 +5119,11 @@ export interface components {
       history_work_id?: string | null;
       material?: components["schemas"]["InlineMaterial"] | null;
       /**
+       * Paper
+       * @default false
+       */
+      paper?: boolean;
+      /**
        * Save To Bank
        * @default false
        */
@@ -5023,6 +5179,13 @@ export interface components {
        */
       id: string;
       material?: components["schemas"]["MaterialView"] | null;
+      /**
+       * Paper
+       * @default false
+       */
+      paper?: boolean;
+      /** Paper Version */
+      paper_version?: string | null;
       result?: components["schemas"]["PublishedTestResult"] | null;
       /** Started At */
       started_at: string | null;
@@ -5142,6 +5305,22 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** Suggestion */
+    Suggestion: {
+      /** Comment */
+      comment: string;
+      /** Points */
+      points: number;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Topic */
+      topic: string;
+      /** Uncertain */
+      uncertain: boolean;
+    };
     /** Targets */
     Targets: {
       /** Card Ids */
@@ -5165,6 +5344,11 @@ export interface components {
        */
       id: string;
       material?: components["schemas"]["MaterialView"] | null;
+      /**
+       * Paper
+       * @default false
+       */
+      paper?: boolean;
       review?: components["schemas"]["TestReviewView"] | null;
       /** Started At */
       started_at: string | null;
@@ -5231,6 +5415,11 @@ export interface components {
        * Format: date-time
        */
       opens_at: string;
+      /**
+       * Progress
+       * @default []
+       */
+      progress?: components["schemas"]["TestProgress"][];
       /** Title */
       title: string;
     };
@@ -5269,6 +5458,11 @@ export interface components {
        * Format: date-time
        */
       opens_at: string;
+      /**
+       * Progress
+       * @default []
+       */
+      progress?: components["schemas"]["TestProgress"][];
       /** Title */
       title: string;
     };
@@ -5354,10 +5548,30 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** TestProgress */
+    TestProgress: {
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Published At */
+      published_at: string | null;
+      /** Questions */
+      questions: components["schemas"]["QuestionProgress"][];
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Title */
+      title: string;
+    };
     /** TestReviewInput */
     TestReviewInput: {
       /** Comment */
       comment?: string | null;
+      /** Comments */
+      comments?: {
+        [key: string]: string;
+      };
       /** Manual Points */
       manual_points: {
         [key: string]: number;
@@ -5369,11 +5583,19 @@ export interface components {
       publish?: boolean;
       /** Revision */
       revision: number;
+      /** Topics */
+      topics?: {
+        [key: string]: string;
+      };
     };
     /** TestReviewView */
     TestReviewView: {
       /** Comment */
       comment: string | null;
+      /** Comments */
+      comments: {
+        [key: string]: string;
+      };
       /** Has Unpublished Changes */
       has_unpublished_changes: boolean;
       /** Manual Points */
@@ -5381,8 +5603,20 @@ export interface components {
         [key: string]: number;
       };
       published: components["schemas"]["PublishedScore"] | null;
+      /** Published Points */
+      published_points: {
+        [key: string]: number;
+      };
+      /** Published Topics */
+      published_topics: {
+        [key: string]: string;
+      };
       /** Revision */
       revision: number;
+      /** Topics */
+      topics: {
+        [key: string]: string;
+      };
     };
     /** TestSubmission */
     TestSubmission: {
@@ -6019,6 +6253,138 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdultSessionView"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  prepare_api_v1_assignment_agent_prepare_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PreparationInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionView"][];
         };
       };
       /** @description Bad Request */
@@ -26058,6 +26424,138 @@ export interface operations {
       };
     };
   };
+  submit_paper_api_v1_paper_submissions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PaperInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TestAttemptView"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   accept_invitation_api_v1_student_invitations_accept_post: {
     parameters: {
       query?: never;
@@ -31058,6 +31556,137 @@ export interface operations {
       };
     };
   };
+  pages_api_v1_works__work_id__items__item_id__pages_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+        work_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string[];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   save_review_api_v1_works__work_id__items__item_id__review_put: {
     parameters: {
       query?: never;
@@ -31212,6 +31841,137 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SavedMaterialView"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  suggest_api_v1_works__work_id__items__item_id__suggestions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+        work_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Suggestion"][];
         };
       };
       /** @description Bad Request */

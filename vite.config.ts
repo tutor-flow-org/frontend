@@ -18,6 +18,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
   }
   return {
     define: { "import.meta.env.VITE_API_PREVIEW": JSON.stringify(apiPreview ? "1" : "0") },
+    // Тесты поднимают собственный Vite и пересобирают стандартный кэш зависимостей.
+    cacheDir: apiPreview ? "node_modules/.vite-cabinet-preview" : undefined,
     server: apiPreview ? { host: "127.0.0.1" } : { proxy },
     preview: { proxy },
     // Avoid a late DEV reload that would discard a material draft on first preview.

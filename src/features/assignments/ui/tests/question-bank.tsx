@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "../limits";
 import { useState } from "react";
 import {
   interactiveTestsApi,
@@ -208,7 +209,7 @@ export function QuestionBank() {
             <input
               className={inputClass}
               value={draft.title}
-              maxLength={120}
+              maxLength={TITLE_LIMIT}
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             />
           </label>
@@ -219,7 +220,11 @@ export function QuestionBank() {
             onChange={(spec) => setDraft({ ...draft, spec })}
             onMove={() => {}}
             onCopy={() =>
-              setDraft({ ...draft, id: undefined, title: `${draft.title} — копия`.slice(0, 120) })
+              setDraft({
+                ...draft,
+                id: undefined,
+                title: `${draft.title} — копия`.slice(0, TITLE_LIMIT),
+              })
             }
             onRemove={() => (draft.id ? setRemoveId(draft.id) : setDraft(null))}
           />

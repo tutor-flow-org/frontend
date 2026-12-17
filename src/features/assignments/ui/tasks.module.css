@@ -412,3 +412,120 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.create.compose {
+  height: auto;
+  align-items: start;
+  padding-bottom: 4rem;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.compose .composePanel,
+.compose .editorWrap {
+  height: auto;
+  overflow: visible;
+}
+.composePanel {
+  background: var(--color-paper);
+}
+.editorWrap {
+  scroll-margin-block-start: 5rem;
+  border-radius: var(--radius-lg);
+}
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 20px;
+  border-bottom: 1px solid var(--main-line);
+}
+.panelTitle > span {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-input);
+  background: var(--color-lime);
+  display: grid;
+  place-items: center;
+}
+.panelTitle > div {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.panelTitle h2 {
+  margin: 0;
+  font: 800 var(--fs-lg)/1.4 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.panelTitle p {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted-foreground);
+}
+.upload {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  background: var(--main-highlight);
+  border: 1px dashed var(--color-blue);
+  padding: 24px 12px;
+  border-radius: var(--radius-input);
+  color: var(--color-blue);
+  cursor: pointer;
+  font-weight: 800;
+}
+.upload span {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.upload:hover {
+  border-style: solid;
+}
+.upload:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.composeActions {
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--main-line);
+}
+.compose .jump {
+  display: none;
+}
+.page {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 1050px) {
+  .create.compose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose .jump {
+    display: inline-flex;
+    min-height: 44px;
+  }
+}
+@media (max-width: 620px) {
+  .panelTitle,
+  .composeActions {
+    padding: 16px;
+  }
+  .tabs [data-slot="tabs-list"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .tabs [data-slot="tabs-trigger"] {
+    padding-inline: 3px;
+    white-space: normal;
+    line-height: 1.2;
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+  .compose button {
+    min-height: 40px;
+    white-space: normal;
+  }
+}
