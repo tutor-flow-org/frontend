@@ -1,6 +1,7 @@
 import { LandingBackground } from "./landing-background";
 import backgroundStyles from "./landing-background.module.css";
-import "@fontsource-variable/nunito-sans/wght.css";
+import "@fontsource/nunito/900.css";
+import "@fontsource/nunito/400.css";
 import {
   ArrowRight,
   CalendarDays,

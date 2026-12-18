@@ -253,11 +253,15 @@
 [data-landing-theme] {
   --landing-bg: #fafaff;
   --landing-paper: #fff;
-  --landing-ink: #0f1b67;
-  --landing-muted: #596487;
-  --landing-blue: #4a3ef3;
-  --landing-blue-hover: #3c32d9;
-  --landing-lime: #d9ff3f;
+  --landing-ink: #0b1253;
+  --landing-text: #22305f;
+  --landing-secondary: #34446f;
+  --landing-muted: #526488;
+  --landing-blue: #065bfa;
+  --landing-blue-hover: #034ed4;
+  --landing-lime: #baf000;
+  --landing-teal: #00786c;
+  --landing-violet: #7026ce;
   --landing-line: #e1e4f4;
   --landing-sky: #eef0ff;
   --landing-lilac: #eee7ff;
@@ -273,7 +277,7 @@
   --landing-card-font: clamp(1.25rem, 1.9vw, 1.5rem);
   --landing-ai-font: clamp(1.5rem, 2.8vw, 2.25rem);
   --landing-mobile-hero-font: clamp(1.6rem, 8.3vw, 3.5rem);
-  --font-body: "Nunito Sans Variable", "Segoe UI", Arial, sans-serif;
+  --font-body: "Nunito", "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-body);
   --color-blue: var(--landing-blue);
   --color-blue-hover: var(--landing-blue-hover);
@@ -282,6 +286,12 @@
   --color-lime: var(--landing-lime);
   --focus-ring: var(--landing-blue);
   font-family: var(--font-body);
+}
+
+/* Единое начертание Nunito Black для всех разделов лендинга. */
+[data-landing-theme],
+[data-landing-theme] * {
+  font-weight: 900 !important;
 }
 
 /* FINANCE-UI-1: дополнительные цвета используются только на странице финансов. */
