@@ -21,6 +21,9 @@ export function ContactStep(model: SignupWizardModel) {
   const errorId = useId();
   const consentErrorId = useId();
   const noteId = useId();
+  const teacherEmail = !wizard.invitation && state.contactType === "email";
+  const prefixId = useId();
+  const methodId = useId();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -35,7 +38,7 @@ export function ContactStep(model: SignupWizardModel) {
       <p className={styles.hint}>{wizard.invitation ? invitationText.hint : text.hint}</p>
       <form className={styles.form} noValidate onSubmit={submit}>
         <div className={styles.field}>
-          <span id={typeLabelId} className={styles.label}>
+          <span id={typeLabelId} className={styles.label} hidden={!wizard.invitation}>
             {text.typeLabel}
           </span>
           <div className={styles.chips} role="group" aria-labelledby={typeLabelId}>
@@ -44,6 +47,7 @@ export function ContactStep(model: SignupWizardModel) {
                 key={type}
                 type="button"
                 className={styles.chip}
+                data-method={type}
                 aria-pressed={state.contactType === type}
                 onClick={() => wizard.setContactType(type)}
               >
@@ -54,16 +58,32 @@ export function ContactStep(model: SignupWizardModel) {
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor={inputId}>
-            {text.labels[state.contactType]}
+            {wizard.invitation ? (
+              text.types[state.contactType]
+            ) : teacherEmail ? (
+              <>
+                <span id={prefixId}>{text.emailPrefix}</span>{" "}
+                <span id={methodId} className={styles.methodName}>
+                  {text.types.email}
+                </span>
+              </>
+            ) : (
+              text.phoneLabel
+            )}
           </label>
           <input
             id={inputId}
+            aria-labelledby={teacherEmail ? `${prefixId} ${methodId}` : undefined}
             className={styles.input}
             type={state.contactType === "email" ? "email" : "tel"}
             inputMode={state.contactType === "email" ? "email" : "tel"}
             autoComplete={state.contactType === "email" ? "email" : "tel"}
             maxLength={320}
-            placeholder={text.placeholders[state.contactType]}
+            placeholder={
+              wizard.invitation && state.contactType === "email"
+                ? invitationText.emailPlaceholder
+                : text.placeholders[state.contactType]
+            }
             value={state.contact}
             onChange={(event) => wizard.setContact(event.target.value)}
             aria-invalid={state.error === "invalidContact"}

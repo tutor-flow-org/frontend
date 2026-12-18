@@ -258,11 +258,12 @@ export const landing = {
     tabs: { label: "Вход или регистрация", register: "Регистрация", login: "Вход" },
     contact: {
       title: "Создайте кабинет",
-      hint: "Для репетиторов. Подтвердим почту или телефон кодом.",
+      hint: "Отправим код для подтверждения",
       typeLabel: "Способ подтверждения",
       types: { email: "Почта", phone: "Телефон" },
-      labels: { email: "Почта", phone: "Телефон" },
-      placeholders: { email: "anna@mail.ru", phone: "+7 999 123-45-67" },
+      emailPrefix: "Электронная",
+      phoneLabel: "Номер телефона",
+      placeholders: { email: "name@example.ru", phone: "+7 999 123-45-67" },
       submit: "Получить код",
       consent: {
         before: "Принимаю ",
@@ -278,6 +279,7 @@ export const landing = {
     // Форма на странице приглашения: ученик или родитель создаёт аккаунт, а не кабинет репетитора.
     invitation: {
       title: "Создайте аккаунт",
+      emailPlaceholder: "anna@mail.ru",
       hint: "Подтвердим почту или телефон кодом. Уже есть аккаунт — откройте вкладку «Вход».",
       profileHint: "Имя увидит репетитор. Пароль понадобится для входа.",
     },
