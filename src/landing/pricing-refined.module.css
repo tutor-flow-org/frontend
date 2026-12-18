@@ -1,525 +1,492 @@
-/* Новый вариант ограничен секцией тарифов; блок демо использует прежние стили. */
 .section {
-  --pricing-ink: var(--landing-ink);
-  --pricing-blue: #0f7dff;
-  --pricing-muted: #6b789f;
-  --pricing-lime: #d9ef53;
+  --blue: var(--landing-blue);
+  --ink: var(--landing-ink);
+  --lime: #e1fb70;
+  container-type: inline-size;
+  width: var(--landing-stage-width);
+  margin-inline: calc((100% - var(--landing-stage-width)) / 2);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.26;
+}
+
+.section .layout {
   position: relative;
   isolation: isolate;
-  width: min(1240px, calc(100vw - 80px));
-  margin: 0 calc((100% - min(1240px, calc(100vw - 80px))) / 2);
-  color: var(--pricing-ink);
-}
-.heading {
-  position: relative;
-  width: max-content;
-  margin-inline: auto;
-}
-.section .heading h2 {
-  font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.15;
-  letter-spacing: -0.045em;
-}
-.section .titleRays {
-  top: -22px;
-  right: -56px;
-  left: auto;
-  width: 60px;
-  height: 50px;
-  color: var(--pricing-lime);
-  transform: rotate(90deg);
-}
-.availability {
-  max-width: 46em;
-  margin: 14px auto 0;
-  color: var(--pricing-ink);
-  text-align: center;
-  text-wrap: balance;
-  line-height: 1.5;
-}
-.section .billingToggle {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(448px, 100%);
-  gap: 6px;
-  margin: 24px auto 36px;
-  padding: 4px;
-  border: 1px solid #fff;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 82%);
-  box-shadow: 0 12px 24px rgb(72 115 170 / 10%);
+  grid-template-columns: 28cqw 1fr;
+  padding-inline: calc((100% - var(--landing-content-width)) / 2);
+  padding-block: 2.4cqw 3cqw;
 }
-.billingToggle .billingOption {
+.layout::before {
+  content: "";
+  position: absolute;
+  inset: var(--landing-band-inset);
+  z-index: -1;
+  pointer-events: none;
+  background: url(/landing/assets/pricing/decor/background.svg) center/cover no-repeat;
+  mask-image: var(--landing-band-mask);
+}
+.section .intro {
+  padding-top: 1.04cqw;
+}
+.section .tag {
+  color: var(--blue);
+  font-size: 1.25cqw;
+  line-height: 1.12;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 1.1cqw;
+}
+.section .tag::after {
+  content: "";
+  width: 1.94em;
+  height: 0.15em;
+  border-radius: 1em;
+  background: var(--landing-lime);
+}
+.section .headline {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1.52cqw;
+  font-size: var(--landing-section-font);
+  line-height: 1.06;
+  letter-spacing: -0.041em;
+  color: var(--ink);
+}
+.section .headline span,
+.section .headline em {
+  display: block;
+}
+.section .headline em {
+  position: relative;
+  font-style: normal;
+  color: var(--blue);
+}
+.section .headline em::after {
+  content: "";
+  position: absolute;
+  inset: auto -0.32em -0.33em -0.25em;
+  height: 0.7em;
+  background: url(/landing/assets/pricing/decor/marker.svg) center/100% 100% no-repeat;
+  z-index: -1;
+}
+.section .headline::after {
+  content: "";
+  position: absolute;
+  right: -0.57em;
+  top: 1.05em;
+  width: 1em;
+  aspect-ratio: 80/84;
+  background: url(/landing/assets/pricing/decor/rays.svg) center/contain no-repeat;
+}
+.section .button {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  height: 48px;
-  gap: 7px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
-  color: var(--pricing-ink);
-  background: transparent;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  transition:
-    background 180ms ease,
-    box-shadow 180ms ease;
-}
-.billingToggle .billingOption[data-state="on"] {
-  color: #fff;
-  background: linear-gradient(180deg, #18b9fa, #0084ff);
-  box-shadow:
-    0 0 0 3px #3abcf9,
-    inset 0 0 0 3px #fff,
-    0 8px 18px rgb(16 140 255 / 16%);
-}
-.discount {
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--pricing-ink);
-  background: linear-gradient(180deg, #edf8b1, var(--pricing-lime));
-  line-height: 1.35;
-}
-.pricingWave {
-  position: absolute;
-  z-index: -1;
-  top: 180px;
-  left: -7%;
-  width: 114%;
-  height: 206px;
-  stroke: var(--pricing-lime);
-  stroke-width: 3;
-  pointer-events: none;
-}
-.section .grid {
-  position: relative;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
-.section .card,
-.section .cta {
-  position: relative;
-  min-height: clamp(350px, 26vw, 400px);
-  padding: 24px;
-  overflow: hidden;
-  border: 1px solid #fff;
-  border-radius: 30px;
-  background: linear-gradient(135deg, #fff 20%, #f5fbff 60%, #e9f3ff);
-  box-shadow: 0 18px 40px rgb(72 115 170 / 12%);
-  transition:
-    transform 200ms ease,
-    box-shadow 200ms ease;
-}
-.section .card:is(:hover, :focus-within),
-.section .cta:is(:hover, :focus-within) {
-  transform: translateY(-3px);
-  box-shadow: 0 22px 42px rgb(72 115 170 / 17%);
-}
-.section .card {
-  container: plan / inline-size;
-}
-.section .pro {
-  padding: 23px;
-  border: 2px solid #fff;
-  box-shadow: 0 16px 36px rgb(46 158 255 / 15%);
-}
-.pro::after {
-  position: absolute;
-  z-index: 0;
-  content: "";
-  top: 18px;
-  right: 0;
-  width: 48%;
-  height: 58%;
-  background: radial-gradient(ellipse, rgb(185 226 255 / 48%), transparent 70%);
-  pointer-events: none;
-}
-.summary {
-  position: relative;
-  z-index: 2;
+  min-height: 44px;
   width: 100%;
-  min-height: 172px;
-}
-.section .card h3 {
-  font-size: clamp(25px, 2.3vw, 36px);
+  border-radius: 99px;
+  background: var(--blue);
+  border: 0.16cqw solid var(--blue);
+  color: white;
+  font-family: var(--font-body);
+  font-size: min(1.45cqw, 20px);
   line-height: 1.2;
   letter-spacing: -0.035em;
+  padding: 0.35em 0.62em;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
-.summary > :first-child {
-  gap: 7px 9px;
-  margin-bottom: 15px;
+.section .outline {
+  background: #fff;
+  color: var(--blue);
 }
-.summary > :first-child > span {
-  padding: 4px 10px;
-  color: var(--pricing-ink);
-  background: linear-gradient(180deg, #edf8b1, var(--pricing-lime));
-  font-size: clamp(10px, 1vw, 15px);
+.section .register {
+  margin-top: 2.56cqw;
+  width: 18.44cqw;
+  min-height: clamp(44px, 3.89cqw, 56px);
+  font-size: min(1.45cqw, 20px);
 }
-.summary p {
-  gap: 7px;
-  margin: 0;
+.section .button:hover {
+  background: var(--landing-blue-hover);
+  border-color: var(--landing-blue-hover);
 }
-.summary p b {
-  font-size: clamp(42px, 3.6vw, 56px);
-  letter-spacing: -0.055em;
+.section .outline:hover {
+  background: #ebf4ff;
+  color: var(--landing-blue-hover);
 }
-.card .summary p {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+.section .button:focus-visible,
+.section .period input:focus-visible + span {
+  outline: 3px solid #142c8a;
+  outline-offset: 3px;
 }
-.summary p > span,
-.summary > span {
-  color: var(--pricing-muted);
-  font-size: clamp(16px, 1.55vw, 23px);
-  font-weight: 700;
+.section .offers {
+  min-width: 0;
 }
-.summary > span {
-  display: inline-flex;
-  margin-top: 7px;
-}
-.summary .annualNote {
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
+.section .period {
+  margin: 0 auto 1.522cqw;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  width: 33.09cqw;
+  min-height: min(4.06cqw, 60px);
+  padding: 0.338cqw;
   border-radius: 999px;
-  color: var(--pricing-ink);
-  background: #e0efff;
-  font-size: clamp(10px, 0.9vw, 12px);
-  line-height: 1.4;
-  white-space: nowrap;
-  box-shadow: 0 3px 8px rgb(72 115 170 / 5%);
+  background: #fff;
+  box-shadow: 0 0.4cqw 1.2cqw #469feb36;
 }
-.annualNote svg {
-  flex: none;
-  color: var(--pricing-blue);
+.section .period label {
+  min-width: min(100%, 8em);
+  position: relative;
+  flex: 1;
+  display: grid;
+  cursor: pointer;
 }
-.planArt {
+.section .period input {
   position: absolute;
-  z-index: 1;
-  top: 18px;
-  right: 8px;
-  width: clamp(140px, 14vw, 208px);
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.section .period span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+  min-height: 40px;
+  font-size: min(1.41cqw, 20px);
+  letter-spacing: -0.035em;
+  border-radius: 999px;
+}
+.section .period input:checked + span {
+  background: var(--blue);
+  color: white;
+}
+.section .period b,
+.section .trial {
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.section .period b {
+  font-size: 0.92em;
+  padding: 0.22em 0.4em;
+}
+.section .cards {
+  display: grid;
+  grid-template-columns: 505fr 550fr;
+  gap: 1.353cqw;
+}
+.section .card {
+  --line: #d6e9ff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 2.42cqw;
+  padding: 0 1.92cqw 1.969cqw 2.2cqw;
+  background: radial-gradient(ellipse at 42% 54%, #fff 16%, #ffffffc4 46%, #e0f2ffdb);
+  box-shadow:
+    inset 0 0 0 2px #fffffffa,
+    inset 0 0 1.2cqw #fff,
+    0 0.75cqw 1.6cqw #5596da30;
+}
+.section .pro {
+  --line: #e4defb;
+  background: radial-gradient(ellipse at 45% 45%, #fff 8%, #f4f1ff 49%, #e4e6ffeb);
+  box-shadow:
+    inset 0 0 0 2px #f4e5ff,
+    inset 0 0 1cqw #fff,
+    0 0.8cqw 1.65cqw #8274de35;
+}
+.section .heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+  position: relative;
+  flex-wrap: wrap;
+  padding-right: 7.3cqw;
+  min-height: 9.19cqw;
+  padding-top: 0.82cqw;
+}
+.section .heading h3 {
+  font-size: 3.44cqw;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.section .trial {
+  font-size: 1.1cqw;
+  padding: 0.4em 0.5em;
+  letter-spacing: -0.035em;
+  white-space: normal;
+  text-align: center;
+}
+.section .heading .glass {
+  width: 9.35cqw;
   height: auto;
-  object-fit: contain;
+  position: absolute;
+  top: 0.68cqw;
+  right: -0.65cqw;
   pointer-events: none;
 }
-.proArt {
-  right: 6px;
-  width: min(45cqi, 210px);
-  top: 30px;
-  /* Исключаем одиночные пиксели в пустом поле, сохраняя робота, облачко и книгу. */
-  clip-path: polygon(0 7%, 100% 7%, 100% 100%, 0 100%, 0 46%, 33% 46%, 33% 36%, 0 36%);
-  filter: drop-shadow(0 8px 7px rgb(45 109 165 / 14%));
+.section .pro .glass {
+  right: -1.6cqw;
+  width: 8.8cqw;
 }
-.card:not(.pro) .planArt {
-  width: min(45cqi, 160px);
-}
-.section .cardRays,
-.section .ctaRays {
-  z-index: 1;
-  top: 4px;
-  right: 14px;
-  left: auto;
-  display: block;
-  width: 48px;
-  height: 40px;
-  color: var(--pricing-lime);
-  transform: rotate(90deg);
-}
-.section .proRays {
-  top: 20px;
-  right: 16px;
-  width: 45px;
-}
-.benefits {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  width: 100%;
-  gap: 8px;
-  margin: 0;
-  padding: 16px 50px 0 0;
-  list-style: none;
-  font-size: clamp(14px, 1.2vw, 17px);
-  font-weight: 750;
-  line-height: 1.4;
-}
-.benefits li {
+.section .price {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.benefits svg {
-  flex: none;
-  width: 23px;
-  height: 23px;
-  padding: 5px;
-  border-radius: 50%;
-  color: var(--pricing-ink);
-  background: linear-gradient(180deg, #edf8b1, var(--pricing-lime));
-  stroke-width: 3;
-}
-.section .card > button {
-  right: 18px;
-  bottom: 18px;
-  z-index: 3;
-  width: 46px;
-  height: 46px;
-}
-.section .card > button > span:last-child {
-  display: grid;
-  width: 46px;
-  height: 46px;
-  border: 0;
-  color: var(--pricing-ink);
-  background: #fff;
-  box-shadow: 0 6px 12px rgb(71 116 198 / 12%);
-}
-.section .card > button svg {
-  width: 23px;
-  height: 23px;
-}
-.section .cta {
-  grid-column: auto;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0;
-  background: linear-gradient(135deg, #f8fff2, #ecfbe7 60%, #ebfbf5);
-}
-.section .cta h2 {
-  font-size: clamp(25px, 2.2vw, 34px);
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-}
-.ctaArt {
-  display: grid;
-  place-items: center;
-  flex: 1;
-  width: 100%;
-  min-height: 146px;
-}
-.ctaArt img {
-  display: block;
-  width: min(95%, 196px);
-  height: auto;
-}
-.section .ctaRays {
-  top: 116px;
-  right: 12px;
-}
-.section .cta button {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 48px;
-  padding: 9px 18px;
-  border: 0;
-  border-radius: 999px;
-  color: #fff;
-  background: linear-gradient(180deg, #08b9f4, #0084ff);
-  box-shadow: 0 8px 18px rgb(16 140 255 / 18%);
-  font-size: clamp(14px, 1.15vw, 17px);
+  gap: 0.83cqw;
+  flex-wrap: wrap;
+  align-items: baseline;
+  line-height: 1;
   white-space: nowrap;
 }
-.section .cta button:hover {
-  background: linear-gradient(180deg, #00a7eb, #0074ed);
+.section .price strong {
+  font-size: 4.115cqw;
+  letter-spacing: -0.04em;
 }
-.section :is(a, button):focus-visible {
-  outline: 3px solid var(--pricing-blue);
-  outline-offset: 4px;
+.section .price span {
+  font-size: 1.86cqw;
+  color: var(--landing-muted);
+  letter-spacing: -0.03em;
 }
-@media (max-width: 1199px) {
-  .section .grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    gap: 18px;
-  }
-  .section .card {
-    min-height: 350px;
-  }
-  .section .cta {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 154px minmax(0, 1fr);
-    align-items: center;
-    min-height: 156px;
-    gap: 18px;
-  }
-  .section .cta h2 {
-    font-size: 26px;
-  }
-  .ctaArt {
-    min-height: 104px;
-  }
-  .ctaArt img {
-    max-height: 130px;
-    width: auto;
-    max-width: 100%;
-  }
-  .section .ctaRays {
-    top: 10px;
-    right: 34%;
-  }
+.section .rate p {
+  color: var(--blue);
+  font-size: 1.466cqw;
+  letter-spacing: -0.03em;
+  margin-top: 0.17cqw;
+  min-height: 1.25em;
+  line-height: 1.25;
 }
-@media (max-width: 768px) {
-  .section {
-    width: calc(100vw - 40px);
-    margin-inline: calc((100% - (100vw - 40px)) / 2);
+.section .card ul {
+  border-top: 2px solid var(--line);
+  margin: 1.27cqw 0 1.18cqw;
+}
+.section .card li {
+  font-size: min(1.522cqw, 23px);
+  letter-spacing: -0.033em;
+  display: flex;
+  align-items: center;
+  gap: 1.24cqw;
+  min-height: 4.623cqw;
+}
+.section .card li + li {
+  border-top: 1px solid var(--line);
+}
+.section .card li img {
+  display: block;
+  flex: none;
+  width: 4.285cqw;
+  height: auto;
+}
+.section .card .button {
+  margin-top: auto;
+  min-height: clamp(44px, 3.72cqw, 56px);
+}
+@container (max-width: 68.75rem) {
+  .section .layout {
+    display: block;
+    padding-block: 36px;
   }
-  .section .card,
-  .section .cta {
-    padding: 20px;
+  .layout::before {
+    background:
+      radial-gradient(ellipse at 0% 50%, #eeeaff, transparent 58%),
+      linear-gradient(140deg, #f8f9ff, #dcf4ff);
   }
-  .section .cta {
-    grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr);
+  .section .intro {
+    padding-top: 0;
+    text-align: center;
+  }
+  .section .tag {
+    justify-content: center;
+    font-size: 1.0625rem;
+    margin: 0;
     gap: 12px;
   }
-  .section .pro {
-    padding: 19px;
+  .section .headline {
+    margin: 20px auto 0;
   }
-  .summary .annualNote {
-    padding-inline: 8px;
-    font-size: 10px;
+  .section .headline span {
+    display: inline;
+  }
+  .section .headline::after {
+    right: -0.74em;
+    top: -0.48em;
+    width: 0.8em;
+  }
+  .section .headline em {
+    width: fit-content;
+    margin: auto;
+  }
+  .section .register {
+    margin: 32px auto;
+    width: min(15.625rem, 100%);
+    min-height: 51px;
+    font-size: 1.125rem;
+  }
+  .section .period {
+    width: min(100%, 440px);
+    padding: 5px;
+    margin-bottom: 23px;
+  }
+  .section .period span {
+    font-size: clamp(0.875rem, 2.1cqw, 1.125rem);
+  }
+  .section .cards {
+    gap: 2cqw;
+    grid-template-columns: 1fr 1fr;
+  }
+  .section .card {
+    padding: 0 3cqw 3cqw;
+    border-radius: 28px;
+  }
+  .section .heading {
+    min-height: 14cqw;
+    gap: 1cqw;
+    padding: 0 11cqw 0 0;
+  }
+  .section .heading h3 {
+    font-size: min(4.4cqw, 42px);
+  }
+  .section .heading .glass {
+    width: 12.5cqw;
+    top: 0.3cqw;
+    right: -1.7cqw;
+  }
+  .section .trial {
+    font-size: 1.52cqw;
+  }
+  .section .price strong {
+    font-size: min(6.5cqw, 54px);
+  }
+  .section .price span {
+    font-size: 2.7cqw;
+  }
+  .section .rate p {
+    font-size: min(2.14cqw, 19px);
+    margin-top: 7px;
+  }
+  .section .card ul {
+    margin: 18px 0;
+  }
+  .section .card li {
+    font-size: min(2.28cqw, 20px);
+    min-height: min(7.8cqw, 64px);
+    gap: 1.65cqw;
+  }
+  .section .card li img {
+    width: min(6.1cqw, 52px);
+  }
+  .section .button {
+    font-size: 1.125rem;
+    border-width: 2px;
+  }
+  .section .card .button {
+    min-height: clamp(44px, 6cqw, 50px);
   }
 }
-@media (max-width: 600px) {
-  .section .grid {
+@container (max-width: 45rem) {
+  .section .headline span {
+    display: block;
+  }
+  .section .headline::after {
+    right: -0.32em;
+    top: 1.18em;
+    width: 0.72em;
+  }
+  .section .period {
+    max-width: 420px;
+  }
+  .section .period span {
+    font-size: clamp(0.78125rem, 3.8cqw, 1rem);
+    gap: 0.32em;
+  }
+  .section .cards {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: 20px;
+    max-width: 460px;
+    margin: auto;
   }
-  .section .card,
-  .section .cta {
-    min-height: 344px;
-    border-radius: 25px;
+  .section .card {
+    padding: 0 min(4.5cqw, 32px) 24px;
   }
-  .section .cta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  .section .heading {
+    min-height: clamp(92px, 25cqw, 112px);
+    gap: min(1.6cqw, 8px);
+    padding-block: 12px;
+    padding-right: clamp(68px, 21cqw, 100px);
   }
-  .section .card h3,
-  .section .cta h2 {
-    font-size: 28px;
+  .section .heading h3 {
+    font-size: clamp(28px, 8.5cqw, 40px);
   }
-  .summary {
-    min-height: 178px;
+  .section .heading .glass {
+    width: clamp(78px, 23cqw, 110px);
+    right: -10px;
+    top: 6px;
   }
-  .summary > :first-child > span {
-    padding-inline: 9px;
-    font-size: 11px;
+  .section .trial {
+    font-size: clamp(0.6875rem, 3.25cqw, 0.9375rem);
   }
-  .summary p b {
-    font-size: 42px;
+  .section .price {
+    gap: 10px;
   }
-  .summary p > span,
-  .summary > span {
-    font-size: 18px;
+  .section .price strong {
+    font-size: clamp(42px, 12cqw, 54px);
   }
-  .summary .annualNote {
-    font-size: 10px;
+  .section .price span {
+    font-size: 21px;
   }
-  .benefits {
-    font-size: 14px;
+  .section .rate p {
+    font-size: clamp(0.9375rem, 4.1cqw, 1.1875rem);
   }
-  .benefits li {
-    gap: 8px;
+  .section .card li {
+    font-size: clamp(1rem, 4.6cqw, 1.25rem);
+    overflow-wrap: anywhere;
+    min-height: 61px;
+    gap: 14px;
   }
-  .benefits svg {
-    width: 22px;
-    height: 22px;
+  .section .card li img {
+    width: 47px;
   }
-  .section .card > button,
-  .section .card > button > span:last-child {
-    width: 44px;
-    height: 44px;
-  }
-  .ctaArt {
-    min-height: 160px;
-  }
-  .ctaArt img {
-    width: 180px;
-    max-height: none;
-  }
-  .section .ctaRays {
-    top: 94px;
-    right: 28px;
-  }
-  .section .cta button {
-    font-size: 16px;
-  }
-  .section .billingToggle {
-    gap: 4px;
-    margin-block: 20px 28px;
-  }
-  .billingToggle .billingOption {
-    height: 44px;
-    gap: 5px;
-    padding-inline: 9px;
-    font-size: 13px;
-  }
-  .discount {
-    padding-inline: 6px;
-  }
-  .section .titleRays {
-    top: -16px;
-    right: -42px;
-    width: 46px;
-    height: 38px;
+  .section .card .button {
+    min-height: 50px;
   }
 }
-@container plan (width < 380px) {
-  .card:not(.pro) .planArt {
-    top: 25px;
-    right: 4px;
-    width: min(42cqi, 150px);
+@media (forced-colors: active) {
+  .section .period input:checked + span {
+    outline: 2px solid Highlight;
   }
-  .proArt {
-    top: 54px;
-    right: 4px;
-    width: min(40cqi, 130px);
-  }
-  .summary p b {
-    font-size: clamp(36px, 15cqi, 46px);
-  }
-  .summary > :first-child > span {
-    font-size: 11px;
-  }
-}
-@container plan (width < 275px) {
-  .summary .annualNote {
-    white-space: normal;
-    font-size: 10px;
-  }
-  .proArt {
-    top: 47px;
-    width: 37cqi;
-  }
-  .section .cardRays {
-    display: none;
-  }
-}
-@container plan (width < 220px) {
-  .benefits {
-    padding: 16px 0 48px;
-  }
-  .planArt {
-    display: none;
+  .section .button {
+    border: 2px solid ButtonText;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .section *,
-  .section *::before,
-  .section *::after {
+  .section .button {
     transition: none;
-    animation: none;
   }
-  .section .card:is(:hover, :focus-within),
-  .section .cta:is(:hover, :focus-within) {
-    transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .price strong {
+    animation: priceIn 250ms ease-out;
+  }
+}
+@keyframes priceIn {
+  from {
+    opacity: 0.6;
+    translate: 0 0.12em;
   }
 }

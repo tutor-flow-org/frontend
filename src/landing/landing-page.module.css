@@ -6,6 +6,15 @@
 }
 
 .root {
+  /* Иллюстрации выходят за сетку текста на 5,5% с каждой стороны. */
+  --landing-stage-width: min(100vw, 1680px);
+  --landing-content-width: calc(var(--landing-stage-width) * 0.89);
+  --landing-section-font: clamp(36px, 3.65vw, 58px);
+  --landing-lead-font: clamp(16px, 1.48vw, 23px);
+  --landing-section-gap: clamp(30px, 2.8vw, 48px);
+  /* Соседние слои фона перекрывают промежуток, оставляя сетку контента независимой. */
+  --landing-band-inset: calc(-1 * var(--landing-section-gap)) calc(50% - 50vw);
+  --landing-band-mask: linear-gradient(transparent, black 19%, black 81%, transparent);
   --landing-section-extra: 8px;
   position: relative;
   isolation: isolate;
@@ -16,13 +25,16 @@
   font-weight: 500;
   line-height: 1.5;
 }
-@media (max-width: 768px) {
+@media (max-width: 950px) {
   .root {
+    --landing-content-width: calc(100% - 2 * clamp(20px, 5vw, 40px));
+    --landing-section-font: clamp(30px, 8.4vw, 40px);
+    --landing-section-gap: 30px;
     --landing-section-extra: 6px;
   }
 }
 .container {
-  width: min(1120px, calc(100% - 100px));
+  width: var(--landing-content-width);
   margin-inline: auto;
 }
 .root :where(button, a),
@@ -435,144 +447,11 @@
 .aiStrip > .circle {
   margin-left: auto;
 }
-.pricing {
-  margin-top: 66px;
-}
 .sectionTitle {
   font-size: var(--landing-section-font);
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.035em;
-}
-.pricing > .sectionTitle {
-  margin-bottom: 26px;
-}
-.pricingGrid {
-  display: grid;
-  grid-template-columns: 1fr 1.06fr 1.06fr;
-  gap: 24px;
-}
-.plan {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  min-width: 0;
-  min-height: 150px;
-  padding: 20px 28px;
-  border: 1px solid var(--landing-line);
-  border-radius: var(--landing-radius);
-  background: color-mix(in srgb, var(--landing-paper) 65%, transparent);
-}
-.pro {
-  border-color: var(--landing-blue);
-  box-shadow: inset 0 0 0 1px var(--landing-blue);
-}
-.planTop {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  width: 100%;
-  margin-bottom: 8px;
-}
-.plan h3 {
-  font-size: var(--landing-card-font);
-  font-weight: 800;
-  letter-spacing: -0.6px;
-}
-.trialBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--landing-lime);
-  color: var(--landing-ink);
-  font-size: var(--fs-md);
-  line-height: 1.4;
-  font-weight: 800;
-}
-.price {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-right: 40px;
-  line-height: 1.1;
-}
-.price b {
-  font-size: var(--fs-score);
-  font-weight: 800;
-  letter-spacing: -1.8px;
-  white-space: nowrap;
-}
-.price > span,
-.priceNote {
-  color: var(--landing-muted);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
-.priceNote {
-  margin-top: 4px;
-}
-.planDetails {
-  position: absolute;
-  right: 24px;
-  bottom: 26px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-}
-.planDetails > span:first-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.planDetails > .circle {
-  position: static;
-}
-.planDetails:hover > span:first-child {
-  color: var(--landing-blue);
-}
-.finalCard {
-  position: relative;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
-  padding: 20px 32px;
-  border: 1px solid var(--landing-paper);
-  border-radius: var(--landing-radius);
-  background: linear-gradient(130deg, var(--landing-sky), var(--landing-lilac));
-}
-.finalCard h2 {
-  font-size: clamp(1.5rem, 2.2vw, 2rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.8px;
-}
-.finalCard h2 > span {
-  display: block;
-}
-.finalCard .button {
-  min-height: 46px;
-  padding: 10px 22px;
-  border-radius: var(--radius-pill);
-}
-.finalCard .rays {
-  top: -34px;
-  left: auto;
-  right: 8px;
-  transform: rotate(40deg);
 }
 .demo,
 .signup {
@@ -867,9 +746,6 @@
 }
 
 @media (max-width: 1199px) {
-  .container {
-    width: calc(100% - 100px);
-  }
   .header {
     gap: 16px;
   }
@@ -922,32 +798,12 @@
   .aiArt {
     right: 20%;
   }
-  .plan {
-    padding-inline: 28px;
-  }
-  .planTop {
-    column-gap: 10px;
-  }
-  .trialBadge {
-    font-size: var(--fs-sm);
-    padding-inline: 12px;
-  }
-  .price b {
-    font-size: var(--fs-score);
-  }
-  .finalCard {
-    padding: 20px 28px;
-    gap: 12px;
-  }
   .signup {
     gap: 32px;
     padding: 32px;
   }
 }
 @media (max-width: 1023px) {
-  .container {
-    width: calc(100% - 64px);
-  }
   .desktopNav {
     display: none;
   }
@@ -1021,23 +877,6 @@
     top: -8px;
     opacity: 0.65;
   }
-  .pricingGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-  .finalCard {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 28px 32px;
-  }
-  .finalCard h2 {
-    font-size: var(--fs-2xl);
-  }
-  .finalCard .rays {
-    display: none;
-  }
   .demo {
     gap: 32px;
     grid-template-columns: 1fr 1.1fr;
@@ -1053,9 +892,6 @@
   }
 }
 @media (max-width: 767px) {
-  .container {
-    width: calc(100% - 40px);
-  }
   .header {
     min-height: 80px;
     gap: 10px;
@@ -1194,60 +1030,6 @@
     width: 48%;
     opacity: 0.5;
   }
-  .pricing {
-    margin-top: 56px;
-  }
-  .pricing > .sectionTitle {
-    margin-bottom: 22px;
-  }
-  .pricingGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-  .plan {
-    min-height: 190px;
-    padding: 24px;
-  }
-  .planTop {
-    gap: 10px;
-  }
-  .plan h3 {
-    font-size: var(--fs-xl);
-  }
-  .price b {
-    font-size: var(--fs-score);
-  }
-  .price {
-    gap: 6px;
-    margin-right: 0;
-  }
-  .price > span,
-  .priceNote {
-    font-size: var(--fs-base);
-  }
-  .trialBadge {
-    font-size: var(--fs-md);
-    padding: 6px 14px;
-  }
-  .planDetails {
-    bottom: 24px;
-  }
-  .planDetails > .circle {
-    display: grid;
-  }
-  .finalCard {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 28px 24px;
-    gap: 22px;
-  }
-  .finalCard h2 {
-    font-size: var(--fs-2xl);
-  }
-  .finalCard .button {
-    padding-inline: 18px;
-    font-size: var(--fs-md);
-  }
   .demo,
   .signup {
     margin-top: 64px;
@@ -1306,9 +1088,6 @@
   }
 }
 @media (max-width: 389px) {
-  .container {
-    width: calc(100% - 32px);
-  }
   .header {
     gap: 8px;
   }
@@ -1372,32 +1151,6 @@
   .aiStrip {
     gap: 12px;
     padding-inline: 16px;
-  }
-  .pricingGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .plan {
-    min-height: 190px;
-    padding: 24px;
-  }
-
-  .planDetails > .circle {
-    display: grid;
-  }
-  .trialBadge {
-    font-size: var(--fs-sm);
-  }
-  .finalCard {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 22px;
-  }
-  .price b {
-    font-size: var(--fs-score);
-  }
-  .price > span,
-  .priceNote {
-    font-size: var(--fs-base);
   }
 }
 @media (max-width: 359px) {
@@ -1498,9 +1251,7 @@
 .heroStage {
   position: relative;
   isolation: isolate;
-  padding-bottom: 28px;
-  width: min(1312px, calc(100vw - 80px));
-  margin-inline: calc((100% - min(1312px, calc(100vw - 80px))) / 2);
+  padding-bottom: 0;
 }
 .heroStage .hero {
   position: relative;
@@ -1811,8 +1562,7 @@
   }
 }
 @media (max-width: 768px) {
-  .header,
-  .heroStage {
+  .header {
     width: calc(100vw - 40px);
     margin-inline: calc((100% - (100vw - 40px)) / 2);
   }
@@ -2093,5 +1843,17 @@
   .header .flatButton,
   .heroActions .flatButton {
     transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .root [data-motion="enter"][data-in-view] {
+    animation: illustrationIn 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes illustrationIn {
+  from {
+    opacity: 0.72;
+    translate: 0 10px;
   }
 }

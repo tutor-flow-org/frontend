@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="328" viewBox="0 0 1210 328" preserveAspectRatio="none">
+ <defs>
+  <radialGradient id="glow"><stop stop-color="#abf2ff"/><stop offset="1" stop-color="#e4faff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wave" x1="0" x2=".83" y2="1"><stop stop-color="#9adfff"/><stop offset=".47" stop-color="#ebecff"/><stop offset="1" stop-color="#bfe7ff"/></linearGradient>
+  <linearGradient id="veil" x2="0" y2="1"><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="fade"><stop stop-color="#fff"/><stop offset=".64" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs>
+ <rect width="1210" height="328" fill="#fff"/><ellipse cx="955" cy="-2" rx="540" ry="260" fill="url(#glow)"/>
+ <path fill="url(#wave)" stroke="white" stroke-width="2" d="M520 240C712 197 766 -3 1034 -4H1218V332H540Z"/>
+ <path fill="#d2eaff" stroke="#ecfaff" stroke-width="1.5" d="M906 331Q1116 250 1215 138V331Z"/>
+ <rect width="1040" height="328" fill="url(#fade)"/><rect width="1210" height="328" fill="url(#veil)"/>
+</svg>

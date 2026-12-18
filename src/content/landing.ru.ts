@@ -595,7 +595,8 @@ export const landing = {
   },
 
   footer: {
-    publicCopyright: `© 2026 ${publicBrand.name}`,
+    publicCopyright: `© ${new Date().getFullYear()} ${publicBrand.name}`,
+    backToTop: "Наверх",
     copyright: `© 2026 ${brand}`,
     navLabel: "Документы",
     links: [

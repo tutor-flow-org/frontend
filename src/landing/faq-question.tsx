@@ -1,49 +1,33 @@
-import { useId, useState } from "react";
-import type { LucideIcon } from "lucide-react";
 import styles from "./faq-footer-block.module.css";
 
 type Props = {
+  id: string;
   question: string;
   answer: string;
-  icon: LucideIcon;
-  defaultOpen?: boolean;
+  open: boolean;
+  onToggle: () => void;
 };
 
-export function FaqQuestion({ question, answer, icon: Icon, defaultOpen = false }: Props) {
-  const [open, setOpen] = useState(defaultOpen);
-  const id = useId();
-  const questionId = `${id}-question`;
+export function FaqQuestion({ id, question, answer, open, onToggle }: Props) {
   const answerId = `${id}-answer`;
-
   return (
-    <article className={styles.item} data-open={open}>
-      <button
-        id={questionId}
-        type="button"
-        className={styles.question}
-        aria-expanded={open}
-        aria-controls={answerId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className={styles.iconTile}>
-          <Icon size={24} aria-hidden="true" />
-        </span>
-        <span className={styles.questionText}>{question}</span>
-        <span className={styles.toggleIcon} aria-hidden="true" />
-      </button>
-      <div
-        id={answerId}
-        className={styles.answerGrid}
-        data-open={open}
-        role="region"
-        aria-labelledby={questionId}
-        aria-hidden={!open}
-        inert={!open}
-      >
-        <div>
-          <p>{answer}</p>
-        </div>
-      </div>
+    <article className={styles.item}>
+      <h3>
+        <button
+          id={id}
+          type="button"
+          className={styles.question}
+          aria-expanded={open}
+          aria-controls={answerId}
+          onClick={onToggle}
+        >
+          {question}
+          <span className={styles.toggleIcon} aria-hidden="true" />
+        </button>
+      </h3>
+      <p className={styles.answer} id={answerId} hidden={!open}>
+        {answer}
+      </p>
     </article>
   );
 }
