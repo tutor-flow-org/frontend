@@ -1,30 +1,12 @@
 import { LandingBackground } from "./landing-background";
 import backgroundStyles from "./landing-background.module.css";
-import "@fontsource-variable/nunito-sans/wght.css";
-import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  GraduationCap,
-  Info,
-  Menu,
-  ShieldCheck,
-  Sparkles,
-  UserRoundPlus,
-  X,
-} from "lucide-react";
+import "@fontsource/nunito/900.css";
+import "@fontsource/nunito/400.css";
+import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/kit/dialog";
+import { Dialog, DialogTrigger } from "@/shared/ui/kit/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/kit/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/kit/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/kit/toggle-group";
 import { env } from "../config/env";
 import { routes } from "../config/routes";
 import { landing } from "../content/landing.ru";
@@ -39,22 +21,17 @@ import wizardStyles from "../features/identity/signup/ui/wizard.module.css";
 import type { SignupWizardModel } from "../features/identity/signup/ui/use-signup-wizard";
 import { RoleChooser } from "../sections/role-chooser";
 import { FaqQuestion } from "./faq-question";
-import { StartPlanDetails } from "./start-plan-details";
-import { ProPlanDetails } from "./pro-plan-details";
+import { PlanDetails, pricingAssets } from "./plan-details";
 import { track, type CtaPlace } from "../shared/analytics/track";
 import styles from "./landing-page.module.css";
 import pricingStyles from "./pricing-block.module.css";
 import featureStyles from "./feature-scroll.module.css";
-import { ScheduleSection } from "./schedule-section";
-import aiSectionStyles from "./ai-assistant-section.module.css";
+import { AiAssistantSection } from "./ai-assistant-section";
 import heroStyles from "./hero-about.module.css";
 import registrationStyles from "./registration-block.module.css";
 import faqStyles from "./faq-footer-block.module.css";
-import aiStyles from "./ai-modal.module.css";
-import refinedPricingStyles from "./pricing-refined.module.css";
+import pricing from "./pricing-refined.module.css";
 import demoStyles from "./demo-refined.module.css";
-import startModalStyles from "./start-plan-modal.module.css";
-import proModalStyles from "./pro-plan-modal.module.css";
 type Props = {
   signup: SignupWizardModel;
   onLogin: () => void;
@@ -64,8 +41,7 @@ type SignupAction = Pick<Props, "onSignup">;
 const hasDemo = env.demo || env.apiPreview || Boolean(env.demoUrl);
 const demoHref = (path = routes.teacherCabinet as string) =>
   env.apiPreview ? path : (env.demoUrl ?? path);
-const introAsset = (name: string) => `/landing/assets/hero-about/${name}`;
-const refinedHeroAsset = (name: string) => `/landing/assets/hero-refined/${name}.webp`;
+const introAsset = (name: string) => `/landing/assets/hero-fennec/${name}`;
 function SignupButton({
   onSignup,
   children = text.create,
@@ -169,57 +145,44 @@ function Header({ onLogin, onSignup }: Omit<Props, "signup">) {
     </header>
   );
 }
-function Rays({ className = "" }: { className?: string }) {
+function HeroIllustration() {
   return (
-    <svg
-      viewBox="0 0 90 75"
-      className={`${styles.rays} ${className}`}
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="m13 54 23 5M34 25l16 17M67 10l4 25"
-        stroke="currentColor"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div className={heroStyles.visual} data-motion="float" aria-hidden="true">
+      <img className={heroStyles.orbit} src={introAsset("orbit.svg")} alt="" />
+      <picture>
+        <source srcSet={introAsset("fox.webp")} type="image/webp" />
+        <img
+          className={heroStyles.illustration}
+          src={introAsset("fox.png")}
+          width="1484"
+          height="1060"
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
+      </picture>
+      <img className={heroStyles.rays} src={introAsset("rays.svg")} alt="" />
+      {(["lesson", "work", "payment"] as const).map((card) => (
+        <div key={card} className={`${heroStyles.notification} ${heroStyles[card]}`}>
+          <img src={introAsset(`${card}.svg`)} alt="" />
+        </div>
+      ))}
+    </div>
   );
 }
+
 function Hero({ onSignup }: SignupAction) {
   return (
     <div className={heroStyles.intro}>
       <section className={heroStyles.hero} aria-labelledby="hero-title">
-        <LandingBackground variant="hero" />
         <div className={heroStyles.copy}>
           <h1 id="hero-title" className={heroStyles.title}>
             {text.hero.lines.map((line, index) => (
               <span key={line} className={index === 2 ? heroStyles.gradient : undefined}>
                 {line}
-                {index === 0 && (
-                  <img
-                    className={heroStyles.titleRays}
-                    src={introAsset("accent-rays.svg")}
-                    width="76"
-                    height="74"
-                    alt=""
-                    aria-hidden="true"
-                  />
-                )}
-                {index === 2 && (
-                  <img
-                    className={heroStyles.underline}
-                    src={introAsset("accent-underline.svg")}
-                    width="460"
-                    height="34"
-                    alt=""
-                    aria-hidden="true"
-                  />
-                )}
               </span>
             ))}
           </h1>
-          <p className={heroStyles.lead}>{text.hero.lead}</p>
           <div className={heroStyles.actions} id={HERO_CTA_ID}>
             <SignupButton
               onSignup={onSignup}
@@ -231,36 +194,13 @@ function Hero({ onSignup }: SignupAction) {
               className={`${heroStyles.action} ${heroStyles.outline}`}
               href={hasDemo ? demoHref() : "#demo"}
             >
-              {hasDemo ? text.hero.demo : text.hero.preview}
+              {text.hero.demo}
             </a>
           </div>
         </div>
-        <div className={heroStyles.visual}>
-          <LandingBackground variant="hero-scene" />
-          <img
-            className={heroStyles.illustration}
-            src={refinedHeroAsset("fennec-study")}
-            srcSet={`${refinedHeroAsset("fennec-study-600")} 600w, ${refinedHeroAsset("fennec-study")} 1200w`}
-            sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 900px) 600px, (max-width: 1350px) 50vw, 680px"
-            width="1200"
-            height="900"
-            alt={text.hero.illustrationAlt}
-            fetchPriority="high"
-            decoding="async"
-          />
-        </div>
-        <LandingBackground variant="front-wave" className={heroStyles.frontWave} />
+        <HeroIllustration />
       </section>
       <section className={heroStyles.about} aria-labelledby="about-title">
-        <LandingBackground tone="about" />
-        <img
-          className={heroStyles.aboutRays}
-          src={introAsset("accent-rays.svg")}
-          width="76"
-          height="74"
-          alt=""
-          aria-hidden="true"
-        />
         <h2 id="about-title" className={heroStyles.aboutTitle}>
           {text.about.lines.map((line, index) => (
             <span key={line} className={index === 1 ? heroStyles.gradient : undefined}>
@@ -274,561 +214,259 @@ function Hero({ onSignup }: SignupAction) {
   );
 }
 
+const featureAssets = "/landing/assets/features-v2";
+
 function Features() {
   return (
     <section id="features" className={featureStyles.section} aria-label={text.featureLabel}>
-      {text.features.map((feature) =>
-        feature.id === "schedule" ? (
-          <ScheduleSection key={feature.id} feature={feature} />
-        ) : (
+      <div className={featureStyles.layout}>
+        {text.features.map((feature) => (
           <article
             key={feature.id}
             className={featureStyles.block}
             data-feature={feature.id}
             aria-labelledby={`feature-${feature.id}-title`}
           >
-            <LandingBackground tone={feature.id} />
             <div className={featureStyles.copy}>
-              <span className={featureStyles.accent} aria-hidden="true" />
-              <h2 id={`feature-${feature.id}-title`} className={featureStyles.title}>
-                {feature.lines.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
+              <h2 id={`feature-${feature.id}-title`}>
+                <span>{feature.lines[0]}</span> <span>{feature.lines[1]}</span>
               </h2>
-              <p className={featureStyles.description}>{feature.description}</p>
-              <ul className={featureStyles.points}>
-                {feature.points.map((point) => (
-                  <li key={point}>
-                    <span className={featureStyles.check}>
-                      <Check aria-hidden="true" />
-                    </span>
-                    <span>{point}</span>
+              <p>
+                {feature.description.map((line, index) => (
+                  <span key={line}>
+                    {index > 0 && " "}
+                    {line}
+                  </span>
+                ))}
+              </p>
+              <ul>
+                {feature.points.map(({ icon, title, detail }) => (
+                  <li key={icon}>
+                    <img
+                      width="64"
+                      height="64"
+                      alt=""
+                      src={`${featureAssets}/icons/${icon}.svg`}
+                      loading="lazy"
+                    />
+                    <div>
+                      <strong>{title}</strong> <span>{detail}</span>
+                    </div>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className={featureStyles.visual}>
-              <svg
-                className={featureStyles.orbit}
-                viewBox="0 0 760 470"
-                fill="none"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  d={
-                    feature.id === "tasks"
-                      ? "M300-70C200 10 350 40 510 60S700 65 730-35"
-                      : "M-85 407C100 557 204 281 398 237S666 298 851 48"
-                  }
+            <div className={featureStyles.artwork} aria-hidden="true">
+              <div className={featureStyles.product} data-motion="enter">
+                <img
+                  width="900"
+                  height="550"
+                  alt=""
+                  data-screen={`${featureAssets}/${feature.screen}.svg`}
+                  decoding="async"
                 />
-              </svg>
-              <div className={featureStyles.glass} aria-hidden="true" />
-              <figure className={featureStyles.screen}>
-                <div className={featureStyles.preview}>
-                  <img
-                    className={feature.id === "tasks" ? featureStyles.tasksScreenImage : undefined}
-                    src={
-                      feature.id === "tasks"
-                        ? "/landing/assets/tasks-checking/tasks-screen-reference.webp"
-                        : feature.image
-                    }
-                    width={feature.id === "tasks" ? "1524" : "1658"}
-                    height={feature.id === "tasks" ? "1378" : "949"}
-                    alt={feature.imageAlt}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              </figure>
-              <img
-                className={featureStyles.object}
-                src={
-                  feature.id === "tasks"
-                    ? "/landing/assets/tasks-checking/object-checklist-glass.webp"
-                    : "/landing/assets/feature-scroll/wallet.webp"
-                }
-                width={feature.id === "tasks" ? "1254" : "640"}
-                height={feature.id === "tasks" ? "1254" : "640"}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-              />
-              <Rays className={featureStyles.rays} />
+              </div>
+              <div className={featureStyles.glass}>
+                <img
+                  width="705"
+                  height="724"
+                  alt=""
+                  src={`${featureAssets}/glass/${feature.glass}.png`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
             </div>
           </article>
-        ),
-      )}
+        ))}
+      </div>
     </section>
   );
 }
 
-/** Без публичного демо предлагаем существующую регистрацию, не обещая гостевой вход. */
-function DemoAction({
-  href,
-  onSignup,
-  children,
-}: SignupAction & {
-  href: string;
-  children: ReactNode;
-}) {
-  return hasDemo ? (
-    <a className={`${styles.button} ${styles.primary}`} href={demoHref(href)}>
-      {children}
-    </a>
-  ) : (
-    <DialogClose asChild>
-      <button
-        type="button"
-        className={`${styles.button} ${styles.primary}`}
-        onClick={() => requestAnimationFrame(onSignup)}
-      >
-        {text.create}
-      </button>
-    </DialogClose>
-  );
-}
-function Points({ items }: { items: readonly string[] }) {
-  return (
-    <ul className={styles.points}>
-      {items.map((point) => (
-        <li key={point}>
-          <Check aria-hidden="true" />
-          {point}
-        </li>
-      ))}
-    </ul>
-  );
-}
-function AiAssistant({ onSignup }: SignupAction) {
-  const detailTrigger = useRef<HTMLButtonElement | null>(null);
-  return (
-    <section id="ai" className={aiSectionStyles.section} aria-labelledby="ai-title">
-      <LandingBackground tone="ai" />
-      <Dialog>
-        <div className={aiSectionStyles.hero}>
-          <div className={aiSectionStyles.copy}>
-            <img
-              className={aiSectionStyles.headingObject}
-              src="/landing/assets/ai-section/stars.webp"
-              width="800"
-              height="800"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-            />
-            <h2 id="ai-title" className={aiSectionStyles.title}>
-              {text.ai.titleLines.map((line, index) => (
-                <span key={line} className={index === 1 ? aiSectionStyles.brandLine : undefined}>
-                  {line}
-                </span>
-              ))}
-            </h2>
-            <p className={aiSectionStyles.description}>{text.ai.description}</p>
-            <div className={aiSectionStyles.action}>
-              <DemoAction href={text.ai.href} onSignup={onSignup}>
-                {text.ai.action}
-              </DemoAction>
-            </div>
-          </div>
-          <div className={aiSectionStyles.scene} aria-hidden="true">
-            <div className={aiSectionStyles.tileBack} />
-            <img
-              className={aiSectionStyles.starObject}
-              src="/landing/assets/ai-section/stars.webp"
-              width="800"
-              height="800"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            <svg className={aiSectionStyles.orbit} viewBox="0 0 540 380" fill="none">
-              <ellipse cx="270" cy="190" rx="264" ry="65" transform="rotate(-23 270 190)" />
-            </svg>
-            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.generateTag}`}>
-              <Sparkles />
-              {text.ai.highlights[0]}
-            </span>
-            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.reviewTag}`}>
-              <ShieldCheck />
-              {text.ai.highlights[1]}
-            </span>
-            <span className={`${aiSectionStyles.floatingTag} ${aiSectionStyles.draftTag}`}>
-              <Check />
-              {text.ai.highlights[2]}
-            </span>
-            <Rays className={aiSectionStyles.sceneRays} />
-          </div>
-        </div>
-        <ul className={aiSectionStyles.benefits}>
-          {[...text.ai.points, text.ai.trust].map((point) => (
-            <li key={point}>
-              <span className={aiSectionStyles.check}>
-                <Check aria-hidden="true" />
-              </span>
-              <span>{point}</span>
-            </li>
-          ))}
-        </ul>
-        <div className={aiSectionStyles.showcase}>
-          <div className={aiSectionStyles.screenBack} aria-hidden="true" />
-          <figure className={aiSectionStyles.screen}>
-            <DialogTrigger asChild>
-              <button
-                type="button"
-                className={aiSectionStyles.preview}
-                aria-label={`Рассмотреть: ${text.ai.title}`}
-                onClick={(event) => (detailTrigger.current = event.currentTarget)}
-              >
-                <img
-                  src="/landing/previews/tasks.png"
-                  width="1658"
-                  height="949"
-                  alt="ИИ-помощник TutorFlow и черновик учебной работы на тестовых данных"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </button>
-            </DialogTrigger>
-          </figure>
-          <img
-            className={aiSectionStyles.checklist}
-            src="/landing/assets/ai-section/checklist.webp"
-            width="480"
-            height="480"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-          />
-          <Rays className={aiSectionStyles.screenRays} />
-        </div>
-        <DialogContent
-          data-landing-theme="true"
-          className={`${styles.detail} ${aiStyles.modal}`}
-          showCloseButton={false}
-          onCloseAutoFocus={(event) => {
-            if (detailTrigger.current?.isConnected) {
-              event.preventDefault();
-              detailTrigger.current.focus();
-            }
-          }}
-        >
-          <div className={aiStyles.body}>
-            <div className={aiStyles.decor} aria-hidden="true">
-              <img
-                className={aiStyles.topWave}
-                src="/landing/assets/ai-modal/decor-top.svg"
-                width="300"
-                height="180"
-                alt=""
-              />
-              <img
-                className={aiStyles.bottomWave}
-                src="/landing/assets/ai-modal/decor-bottom.svg"
-                width="420"
-                height="150"
-                alt=""
-              />
-              <img
-                className={aiStyles.diamond}
-                src="/landing/assets/ai-modal/diamond.svg"
-                width="80"
-                height="80"
-                alt=""
-              />
-              <img
-                className={aiStyles.rays}
-                src="/landing/assets/ai-modal/rays.svg"
-                width="42"
-                height="46"
-                alt=""
-              />
-            </div>
-            <div className={aiStyles.closeRow}>
-              <DialogClose className={aiStyles.close} aria-label={text.close}>
-                <X aria-hidden="true" />
-              </DialogClose>
-            </div>
-            <div className={aiStyles.artwork} aria-hidden="true">
-              <img
-                src={refinedHeroAsset("ai-stars")}
-                width="384"
-                height="351"
-                alt=""
-                decoding="async"
-              />
-            </div>
-            <DialogTitle className={styles.dialogTitle}>{text.ai.title}</DialogTitle>
-            <DialogDescription className={styles.dialogDescription}>
-              {text.ai.description}
-            </DialogDescription>
-            <Points items={[...text.ai.points, text.ai.trust]} />
-            <figure className={`${styles.productShot} ${aiStyles.preview}`}>
-              <img
-                src="/landing/previews/tasks.png"
-                width="1658"
-                height="949"
-                alt="ИИ-помощник TutorFlow и черновик учебной работы на тестовых данных"
-                loading="lazy"
-                decoding="async"
-              />
-            </figure>
-            <p className={`${styles.notice} ${aiStyles.note}`}>
-              <Info aria-hidden="true" />
-              {text.ai.note}
-            </p>
-            <DemoAction href={text.ai.href} onSignup={onSignup}>
-              {text.ai.action}
-              <ArrowRight aria-hidden="true" />
-            </DemoAction>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </section>
-  );
-}
 function Pricing({ onSignup }: SignupAction) {
-  const [period, setPeriod] = useState("monthly");
+  const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
+  const [create, cabinet, free] = text.final.title;
   return (
-    <section
-      id="pricing"
-      className={`${styles.pricing} ${refinedPricingStyles.section}`}
-      aria-labelledby="pricing-title"
-    >
-      <LandingBackground tone="pricing" />
-      <div className={refinedPricingStyles.heading}>
-        <h2 id="pricing-title" className={styles.sectionTitle}>
-          {text.pricing.title}
-        </h2>
-        <Rays className={refinedPricingStyles.titleRays} />
-      </div>
-      <p className={refinedPricingStyles.availability}>{text.pricing.availability}</p>
-      <ToggleGroup
-        type="single"
-        spacing={1}
-        value={period}
-        aria-label={text.pricing.billingLabel}
-        className={refinedPricingStyles.billingToggle}
-        onValueChange={(value) => value && setPeriod(value)}
-      >
-        <ToggleGroupItem value="monthly" className={refinedPricingStyles.billingOption}>
-          {text.pricing.monthly}
-        </ToggleGroupItem>
-        <ToggleGroupItem value="yearly" className={refinedPricingStyles.billingOption}>
-          {text.pricing.yearly}
-          <span className={refinedPricingStyles.discount}>{text.pricing.annualDiscount}</span>
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <svg
-        className={refinedPricingStyles.pricingWave}
-        viewBox="0 0 1300 300"
-        fill="none"
-        aria-hidden="true"
-        preserveAspectRatio="none"
-      >
-        <path d="M-30 255C180 5 350 70 645 176S1135 254 1330 30" />
-      </svg>
-      <div className={`${styles.pricingGrid} ${refinedPricingStyles.grid}`}>
-        {text.pricing.plans.map((plan) => {
-          const price = period === "yearly" ? plan.annualPrice : plan.price;
-          return (
-            <article
-              key={plan.id}
-              className={`${styles.plan} ${refinedPricingStyles.card} ${plan.id === "pro" ? `${styles.pro} ${refinedPricingStyles.pro}` : ""}`}
-            >
-              <div className={refinedPricingStyles.summary}>
-                <div className={styles.planTop}>
-                  <h3>{plan.name}</h3>
-                  {plan.badge && <span className={styles.trialBadge}>{plan.badge}</span>}
-                </div>
-                <p className={styles.price} aria-live="polite" aria-atomic="true">
-                  <b>{price}</b>
-                  {plan.period && <span>{plan.period}</span>}
-                </p>
-                {plan.note && <span className={styles.priceNote}>{plan.note}</span>}
-                <span className={refinedPricingStyles.annualNote}>
-                  <CalendarDays size={14} aria-hidden="true" />
-                  {period === "yearly" ? text.pricing.yearlyNote : plan.annualNote}
-                </span>
-              </div>
-              <img
-                className={`${refinedPricingStyles.planArt} ${plan.id === "pro" ? refinedPricingStyles.proArt : ""}`}
-                src={`/landing/assets/pricing-refined/${plan.id === "pro" ? "pro-robot" : "start-folder"}.webp`}
-                width={plan.id === "pro" ? 640 : 512}
-                height={plan.id === "pro" ? 605 : 445}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-              />
-              <Rays
-                className={`${refinedPricingStyles.cardRays} ${plan.id === "pro" ? refinedPricingStyles.proRays : ""}`}
-              />
-              <ul className={refinedPricingStyles.benefits}>
-                {plan.previewPoints.map((point) => (
-                  <li key={point}>
-                    <Check size={14} aria-hidden="true" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <button
-                    type="button"
-                    className={styles.planDetails}
-                    aria-label={text.pricing.label(plan.name)}
-                  >
-                    <span>{text.pricing.details}</span>
-                    <span className={styles.circle}>
-                      <ArrowRight aria-hidden="true" />
-                    </span>
-                  </button>
-                </DialogTrigger>
-                <DialogContent
-                  data-landing-theme="true"
-                  className={`${styles.detail} ${plan.id === "start" ? startModalStyles.modal : proModalStyles.modal}`}
-                  showCloseButton={false}
-                >
-                  {plan.id === "start" ? (
-                    <StartPlanDetails plan={plan} price={price} onSignup={onSignup} />
-                  ) : (
-                    <ProPlanDetails
-                      plan={plan}
-                      price={price}
-                      showAnnualNote={period === "yearly"}
-                      onSignup={onSignup}
-                    />
-                  )}
-                </DialogContent>
-              </Dialog>
-            </article>
-          );
-        })}
-        <div id={FINAL_CTA_ID} className={`${styles.finalCard} ${refinedPricingStyles.cta}`}>
-          <h2>
-            {text.final.title.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+    <section id="pricing" className={pricing.section} aria-labelledby="pricing-title">
+      <div className={pricing.layout}>
+        <header className={pricing.intro}>
+          <h2 id="pricing-title" className={pricing.tag}>
+            {text.pricing.title}
           </h2>
-          <div className={refinedPricingStyles.ctaArt} aria-hidden="true">
-            <img
-              src={refinedHeroAsset("ai-stars")}
-              width="384"
-              height="351"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          <Rays className={refinedPricingStyles.ctaRays} />
-          <SignupButton onSignup={onSignup} place="final">
+          <p className={pricing.headline} data-motion="enter">
+            {create} <span>{cabinet}</span> <em>{free}</em>
+          </p>
+          <SignupButton
+            id={FINAL_CTA_ID}
+            place="final"
+            onSignup={onSignup}
+            className={`${pricing.button} ${pricing.register}`}
+          >
             {text.final.cta}
-            <ArrowRight aria-hidden="true" />
           </SignupButton>
+        </header>
+        <div className={pricing.offers}>
+          <div className={pricing.period} role="radiogroup" aria-label={text.pricing.billingLabel}>
+            {(["monthly", "yearly"] as const).map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="pricing-period"
+                  value={value}
+                  checked={period === value}
+                  onChange={() => setPeriod(value)}
+                />
+                <span>
+                  {text.pricing[value]}
+                  {value === "yearly" && <b>{text.pricing.annualDiscount}</b>}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className={pricing.cards}>
+            {text.pricing.plans.map((plan) => {
+              const price = plan.prices[period];
+              return (
+                <article
+                  key={plan.id}
+                  data-plan={plan.id}
+                  className={plan.id === "pro" ? `${pricing.card} ${pricing.pro}` : pricing.card}
+                >
+                  <div className={pricing.heading}>
+                    <h3>{plan.name}</h3>
+                    {plan.badge && <span className={pricing.trial}>{plan.badge}</span>}
+                    <img
+                      className={pricing.glass}
+                      src={`${pricingAssets}/glass/${plan.art}.svg`}
+                      width="320"
+                      height="320"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className={pricing.rate} aria-live="polite" aria-atomic="true">
+                    <div className={pricing.price}>
+                      <strong key={period}>{price.amount}</strong>
+                      <span>{plan.period}</span>
+                    </div>
+                    <p>{price.caption}</p>
+                  </div>
+                  <ul>
+                    {plan.previewPoints.map(({ icon, label }) => (
+                      <li key={icon}>
+                        <img
+                          src={`${pricingAssets}/icons/${icon}.svg`}
+                          width="76"
+                          height="62"
+                          alt=""
+                          loading="lazy"
+                        />
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        className={
+                          plan.id === "start"
+                            ? `${pricing.button} ${pricing.outline}`
+                            : pricing.button
+                        }
+                        aria-label={text.pricing.label(plan.name)}
+                      >
+                        {text.pricing.details}
+                      </button>
+                    </DialogTrigger>
+                    <PlanDetails plan={plan} onSignup={onSignup} />
+                  </Dialog>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
   );
 }
+
+const demoAssets = "/landing/assets/demo";
+
 function Demo({ onSignup }: SignupAction) {
+  const { demo } = text;
   return (
-    <section
-      id="demo"
-      className={`${styles.demo} ${demoStyles.section}`}
-      aria-labelledby="demo-title"
-    >
-      <LandingBackground tone="demo" />
-      <div className={`${styles.demoCopy} ${demoStyles.copy}`}>
-        <span className={`${styles.kicker} ${demoStyles.badge}`}>
-          {hasDemo ? text.demo.eyebrow : text.demo.unavailableEyebrow}
-        </span>
-        <h2 id="demo-title" className={styles.sectionTitle}>
-          {text.demo.title}
-        </h2>
-        <img
-          className={demoStyles.underline}
-          src="/landing/assets/demo-refined/underline.svg"
-          width="260"
-          height="16"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-        <p>{hasDemo ? text.demo.text : text.demo.unavailableText}</p>
-        {hasDemo ? (
-          <a href={demoHref()} className={`${styles.button} ${demoStyles.cta}`}>
-            {text.demo.cta}
-            <ArrowRight aria-hidden="true" />
-          </a>
-        ) : (
-          <SignupButton onSignup={onSignup} className={demoStyles.cta} />
-        )}
-      </div>
-      <div className={demoStyles.scene}>
-        <img
-          className={demoStyles.orbit}
-          src="/landing/assets/demo-refined/orbit.svg"
-          width="1100"
-          height="390"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-        <figure className={`${styles.demoPreview} ${demoStyles.screen}`}>
+    <section id="demo" className={demoStyles.section} aria-labelledby="demo-title">
+      <div className={demoStyles.layout}>
+        <div className={demoStyles.copy}>
+          <p className={demoStyles.label}>{hasDemo ? demo.eyebrow : demo.unavailableEyebrow}</p>
+          <h2 id="demo-title" data-motion="enter">
+            <span>{demo.titleLines[0]}</span> <strong>{demo.titleLines[1]}</strong>
+          </h2>
+          <p className={demoStyles.intro}>{hasDemo ? demo.text : demo.unavailableText}</p>
+          {hasDemo ? (
+            <>
+              <a href={demoHref()} className={demoStyles.cta}>
+                {demo.cta}
+              </a>
+              <p className={demoStyles.notice}>
+                <img
+                  src={`${demoAssets}/shield.svg`}
+                  width="36"
+                  height="40"
+                  alt=""
+                  loading="lazy"
+                />
+                {demo.notice}
+              </p>
+            </>
+          ) : (
+            <SignupButton onSignup={onSignup} className={demoStyles.cta} />
+          )}
+        </div>
+        <div className={demoStyles.scene} data-motion="float">
+          <div className={demoStyles.frame}>
+            <img
+              className={demoStyles.shot}
+              src={`${demoAssets}/dashboard.webp`}
+              width="2048"
+              height="1106"
+              alt={demo.imageAlt}
+              loading="lazy"
+              decoding="async"
+            />
+            <img
+              className={demoStyles.cursor}
+              src={`${demoAssets}/cursor.svg`}
+              alt=""
+              loading="lazy"
+            />
+          </div>
+          <div className={demoStyles.reminder} aria-hidden="true">
+            <img src={`${demoAssets}/calendar.svg`} alt="" loading="lazy" />
+            <div>
+              {demo.reminder.subject}
+              <span>{demo.reminder.time}</span>
+            </div>
+          </div>
           <img
-            src="/landing/previews/overview.png"
-            width="1658"
-            height="949"
-            alt={text.demo.imageAlt}
+            className={demoStyles.play}
+            src={`${demoAssets}/glass-play.svg`}
+            alt=""
             loading="lazy"
-            decoding="async"
           />
-        </figure>
-        <img
-          className={demoStyles.tile}
-          src="/landing/assets/demo-refined/tf-tile.webp"
-          width="512"
-          height="355"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-        <img
-          className={demoStyles.books}
-          src="/landing/assets/demo-refined/books-and-pens.webp"
-          width="512"
-          height="380"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-        <img
-          className={demoStyles.rays}
-          src="/landing/assets/demo-refined/rays.svg"
-          width="80"
-          height="80"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
+        </div>
       </div>
     </section>
   );
 }
+
+const signupAssets = "/landing/assets/signup";
+
 function Signup({ signup }: Pick<Props, "signup">) {
   const section = useRef<HTMLElement>(null);
-  const [trialTitle, trialNote] = text.signup.trial.split(" · ");
-  const titleWords = text.signup.title.split(" ");
-  const titleEnd = titleWords.pop();
   useEffect(() => {
     const element = section.current;
     if (!element) return;
@@ -852,161 +490,215 @@ function Signup({ signup }: Pick<Props, "signup">) {
       className={registrationStyles.section}
       aria-labelledby="signup-title"
     >
-      <LandingBackground tone="registration" />
-      <div className={registrationStyles.copy}>
-        <span className={registrationStyles.eyebrow}>{text.signup.eyebrow}</span>
-        <div className={registrationStyles.title}>
-          <h2 id="signup-title">
-            <span>{titleWords.join(" ")}</span>{" "}
-            <span className={registrationStyles.underlined}>{titleEnd}</span>
+      <div className={registrationStyles.inner}>
+        <div className={registrationStyles.copy}>
+          <p className={registrationStyles.eyebrow}>{text.signup.eyebrow}</p>
+          <h2 id="signup-title" data-motion="enter">
+            <span>{text.signup.titleLines[0]}</span> <strong>{text.signup.titleLines[1]}</strong>
           </h2>
+          <p className={registrationStyles.description}>{text.signup.text}</p>
+          <p className={registrationStyles.note}>
+            <img src={`${signupAssets}/check.svg`} width="38" height="38" alt="" loading="lazy" />
+            {text.signup.trial}
+          </p>
+        </div>
+        <div className={registrationStyles.art} aria-hidden="true" data-motion="float">
           <img
-            className={registrationStyles.titleRays}
-            src="/landing/assets/registration-final/rays.svg"
-            width="86"
-            height="76"
+            className={registrationStyles.trail}
+            src={`${signupAssets}/trail.svg`}
             alt=""
-            aria-hidden="true"
+            loading="lazy"
+          />
+          <img
+            className={registrationStyles.folder}
+            src={`${signupAssets}/student-folder.webp`}
+            width="1312"
+            height="1199"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            className={registrationStyles.plane}
+            src={`${signupAssets}/plane.svg`}
+            alt=""
+            loading="lazy"
+          />
+          <img
+            className={registrationStyles.firstStar}
+            src={`${signupAssets}/spark.svg`}
+            alt=""
+            loading="lazy"
+          />
+          <img
+            className={registrationStyles.lastStar}
+            src={`${signupAssets}/spark.svg`}
+            alt=""
             loading="lazy"
           />
         </div>
-        <p className={registrationStyles.description}>{text.signup.text}</p>
-        <ul className={registrationStyles.perks}>
-          {text.signup.perks.map((perk) => (
-            <li key={perk}>
-              <img
-                src="/landing/assets/registration-final/checkmark.svg"
-                width="30"
-                height="30"
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-              />
-              <span>{perk}</span>
-            </li>
-          ))}
-        </ul>
-        <div className={registrationStyles.offer}>
-          <span className={registrationStyles.gift}>
-            <img
-              src="/landing/assets/registration/gift.svg"
-              width="32"
-              height="32"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-            />
-          </span>
-          <span>
-            <b>{trialTitle}</b>
-            <span>{trialNote}</span>
-          </span>
+        <div className={`${registrationStyles.panel} ${wizardStyles.landing}`}>
+          <SignupWizard {...signup} />
         </div>
-      </div>
-      <div className={`${registrationStyles.form} ${wizardStyles.landing}`}>
-        <SignupWizard {...signup} />
       </div>
     </section>
   );
 }
+const faqAssets = "/landing/assets/faq/books";
+
 function Faq() {
-  const icons = {
-    teachers: [GraduationCap, UserRoundPlus, CalendarDays, Sparkles],
-    students: [UserRoundPlus, UserRoundPlus, GraduationCap],
-    payments: [ShieldCheck, CalendarDays, ShieldCheck],
-  };
+  const { groups, titleLines, label } = text.faq;
+  const [activeGroup, setActiveGroup] = useState<string>("teachers");
+  const [expanded, setExpanded] = useState<Record<string, string | null>>({
+    teachers: "faq-add-student",
+  });
+
+  useEffect(() => {
+    function openLinkedQuestion() {
+      const id = window.location.hash.slice(1);
+      const group = groups.find((group) => group.items.some((item) => item.id === id));
+      if (!group) return;
+      setActiveGroup(group.id);
+      setExpanded((current) => ({ ...current, [group.id]: id }));
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
+    }
+    openLinkedQuestion();
+    window.addEventListener("hashchange", openLinkedQuestion);
+    return () => window.removeEventListener("hashchange", openLinkedQuestion);
+  }, [groups]);
+
   return (
     <section id="faq" className={faqStyles.section} aria-labelledby="faq-title">
-      <LandingBackground tone="faq" />
-      <div className={faqStyles.heading}>
-        <span className={faqStyles.eyebrow}>FAQ</span>
-        <div className={faqStyles.title}>
-          <h2 id="faq-title">{text.faq.title}</h2>
-          <img
-            src="/landing/assets/faq-no-books/rays.svg"
-            width="64"
-            height="64"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-          />
+      <div className={faqStyles.area}>
+        <div className={faqStyles.art}>
+          <h2 id="faq-title" data-motion="enter">
+            <span>{titleLines[0]}</span> <strong>{titleLines[1]}</strong>
+          </h2>
+          <div className={faqStyles.scene} aria-hidden="true" data-motion="float">
+            <img className={faqStyles.orbit} src={`${faqAssets}/orbit.svg`} alt="" loading="lazy" />
+            <img
+              className={faqStyles.fox}
+              src={`${faqAssets}/fox.webp`}
+              width="1254"
+              height="1254"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+            <img
+              className={faqStyles.bubble}
+              src={`${faqAssets}/question.svg`}
+              alt=""
+              loading="lazy"
+            />
+            <img className={faqStyles.reply} src={`${faqAssets}/reply.svg`} alt="" loading="lazy" />
+            <img className={faqStyles.star} src={`${faqAssets}/spark.svg`} alt="" loading="lazy" />
+            <img
+              className={faqStyles.smallStar}
+              src={`${faqAssets}/spark.svg`}
+              alt=""
+              loading="lazy"
+            />
+          </div>
         </div>
-      </div>
-      <Tabs defaultValue="teachers" className={faqStyles.tabs}>
-        <TabsList aria-label={text.faq.label} className={faqStyles.tabList}>
-          {text.faq.groups.map((group) => (
-            <TabsTrigger key={group.id} value={group.id} className={faqStyles.tab}>
-              {group.title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <div className={faqStyles.content}>
-          <div className={faqStyles.panels}>
-            {text.faq.groups.map((group) => (
-              <TabsContent key={group.id} value={group.id} className={faqStyles.panel}>
-                {group.items.map((item, index) => (
-                  <FaqQuestion
-                    key={item.q}
-                    question={item.q}
-                    answer={item.a}
-                    icon={icons[group.id][index] ?? Sparkles}
-                    defaultOpen={group.id === "teachers" && index === 0}
-                  />
-                ))}
-              </TabsContent>
+        <Tabs value={activeGroup} onValueChange={setActiveGroup} className={faqStyles.card}>
+          <TabsList aria-label={label} className={faqStyles.tabList}>
+            {groups.map((group) => (
+              <TabsTrigger key={group.id} value={group.id} className={faqStyles.tab}>
+                {group.title}
+              </TabsTrigger>
             ))}
-          </div>
-          <div className={faqStyles.art} aria-hidden="true">
-            <img
-              className={faqStyles.bubbles}
-              src="/landing/assets/faq-no-books/faq-bubbles.webp"
-              width="445"
-              height="234"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            <img
-              className={faqStyles.fennec}
-              src="/landing/assets/faq-no-books/faq-fennec.webp"
-              width="400"
-              height="389"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        </div>
-      </Tabs>
+          </TabsList>
+          {groups.map((group) => (
+            <TabsContent key={group.id} value={group.id} className={faqStyles.panel}>
+              {group.items.map((item) => (
+                <FaqQuestion
+                  key={item.id}
+                  id={item.id}
+                  question={item.q}
+                  answer={item.a}
+                  open={expanded[group.id] === item.id}
+                  onToggle={() =>
+                    setExpanded((current) => ({
+                      ...current,
+                      [group.id]: current[group.id] === item.id ? null : item.id,
+                    }))
+                  }
+                />
+              ))}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
     </section>
   );
 }
+
 function Footer() {
+  const { publicCopyright, navLabel, links, faq, backToTop, support } = landing.footer;
   return (
     <footer className={faqStyles.footer}>
-      <div className={faqStyles.footerBrand}>
-        <Brand />
-        <span>{landing.footer.publicCopyright}</span>
+      <div className={faqStyles.footerRow}>
+        <div className={faqStyles.footerBrand}>
+          <Brand />
+          <span>{publicCopyright}</span>
+        </div>
+        <nav aria-label={navLabel}>
+          {links.map((link) => (
+            <a key={link.href} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+          {env.supportUrl && (
+            <a href={env.supportUrl} target="_blank" rel="noreferrer">
+              {support}
+            </a>
+          )}
+          <a href={faq.href}>{faq.label}</a>
+        </nav>
+        <a className={faqStyles.up} href="#top" aria-label={backToTop}>
+          <img src={`${faqAssets}/arrow-up.svg`} width="24" height="24" alt="" loading="lazy" />
+        </a>
       </div>
-      <nav aria-label={landing.footer.navLabel}>
-        {landing.footer.links.map((link) => (
-          <a key={link.href} href={link.href}>
-            {link.label}
-          </a>
-        ))}
-        {env.supportUrl ? (
-          <a href={env.supportUrl} target="_blank" rel="noreferrer">
-            {landing.footer.support}
-          </a>
-        ) : (
-          <a href="#faq">{landing.footer.faq.label}</a>
-        )}
-      </nav>
     </footer>
   );
 }
+
 export function LandingPage({ signup, onLogin, onSignup }: Props) {
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!main.current) return;
+    const elements = main.current.querySelectorAll("[data-motion]");
+    // Анимация внутри SVG начинается при загрузке. Стартуем её вместе с появлением экрана.
+    function show(element: Element) {
+      const screen = element.querySelector<HTMLImageElement>("img[data-screen]");
+      if (screen?.dataset.screen && !screen.hasAttribute("src")) screen.src = screen.dataset.screen;
+      element.setAttribute("data-in-view", "");
+    }
+
+    if (typeof IntersectionObserver === "undefined") {
+      elements.forEach(show);
+      return;
+    }
+    const visibleRatio = 0.12;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, intersectionRatio } of entries) {
+          if (intersectionRatio < visibleRatio) {
+            target.removeAttribute("data-in-view");
+            continue;
+          }
+          show(target);
+          if (target.getAttribute("data-motion") === "enter") observer.unobserve(target);
+        }
+      },
+      { threshold: visibleRatio },
+    );
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!themeColor) return;
@@ -1031,11 +723,11 @@ export function LandingPage({ signup, onLogin, onSignup }: Props) {
       </a>
       <div className={styles.container}>
         <Header onLogin={onLogin} onSignup={onSignup} />
-        <main id="landing-main">
+        <main ref={main} id="landing-main">
           <div className={styles.heroStage}>
             <Hero onSignup={onSignup} />
             <Features />
-            {hasDemo && <AiAssistant onSignup={onSignup} />}
+            {hasDemo && <AiAssistantSection />}
           </div>
           <div className={pricingStyles.block}>
             <Pricing onSignup={onSignup} />

@@ -311,213 +311,246 @@
 
 /* Оформление только мастера внутри секции регистрации публичного лендинга. */
 .landing {
-  --color-blue: #1684ff;
-  --color-blue-hover: #0d69ef;
-  --color-ink: var(--landing-ink);
-  --color-muted: #64728b;
-  --color-mist: #e7f2ff;
+  --color-blue: var(--signup-blue);
+  --color-blue-hover: var(--landing-blue-hover);
+  --color-ink: var(--signup-ink);
+  --color-muted: var(--signup-muted);
+  --color-mist: #dbedff;
   --color-paper: #fff;
-  --color-line: #d1e2fa;
-  --color-lime: #d9ef53;
-  --color-focus-ring-soft: rgb(7 137 237 / 16%);
-  --focus-ring: #1684ff;
+  --color-line: #d3def1;
+  --color-lime: var(--landing-lime);
+  --control-size: clamp(16px, 1.34cqw, 20px);
+  --section-space: clamp(18px, 1.5cqw, 22px);
 }
 .landing .card {
+  padding: 0;
+  background: transparent;
   min-height: 0;
-  padding: 30px 32px 26px;
-  border-radius: inherit;
   color: var(--color-ink);
 }
 .landing .step,
-.landing .form {
+.landing .form,
+.landing .field,
+.landing .input {
   min-width: 0;
 }
-.landing .progress {
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.landing .progress span {
-  height: 5px;
-  background: #dcebff;
-}
-.landing .progress .progressOn {
-  background: #1684ff;
+.landing .card:has(.tabs) .progress {
+  display: none;
 }
 .landing .tabs {
-  gap: 4px;
-  margin-bottom: 24px;
   padding: 3px;
-  border-radius: 20px;
+  margin-bottom: var(--section-space);
+  border-radius: var(--radius-pill);
 }
-.landing .tab {
-  min-height: 48px;
-  padding: 10px 12px;
-  border-radius: 17px;
+.landing .tab,
+.landing .chip {
+  min-height: clamp(44px, 3.8cqw, 56px);
+  padding: 0.45em 0.7em;
+  font-size: var(--control-size);
+  letter-spacing: -0.028em;
+  border-radius: var(--radius-pill);
   color: var(--color-ink);
-  font-size: 16px;
   transition:
-    background-color 200ms ease,
-    box-shadow 200ms ease;
+    background-color 0.18s,
+    color 0.18s;
 }
 .landing .tab[aria-pressed="true"] {
-  background: #fff;
-  box-shadow:
-    0 2px 6px rgb(37 130 206 / 10%),
-    inset 0 -2px 0 #1684ff;
+  color: var(--color-blue);
+  background: white;
+  box-shadow: 0 4px 10px #1865bd36;
 }
 .landing .title {
-  margin-bottom: 6px;
-  font-family: var(--font-body);
-  font-size: 28px;
-  line-height: 1.25;
-  letter-spacing: -0.04em;
+  margin-bottom: max(5px, 0.31cqw);
+  font-size: clamp(26px, 2.65cqw, 36px);
+  line-height: 1.16;
+  letter-spacing: -0.032em;
 }
 .landing .hint {
-  margin-bottom: 20px;
-  font-size: 14px;
-  line-height: 1.5;
+  margin-bottom: var(--section-space);
+  color: var(--color-muted);
+  font-size: max(15px, 1.3cqw);
+  letter-spacing: -0.02em;
 }
-.landing .hint,
-.landing .error,
-.landing .fieldHint,
-.landing .note,
-.landing .timezone {
+.landing :is(.title, .hint, .error, .fieldHint, .note, .timezone, .consent span) {
   overflow-wrap: anywhere;
 }
 .landing .field {
-  min-width: 0;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: var(--section-space);
 }
 .landing .label {
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: max(15px, 1.24cqw);
+  letter-spacing: -0.022em;
 }
-.landing .consent a {
-  color: #0d69ef;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.landing .methodName {
+  text-transform: lowercase;
 }
 .landing .chips {
-  gap: 8px;
+  gap: 1.45cqw;
 }
 .landing .chip {
-  min-height: 44px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.86em;
+  border: 2px solid #d5e0f4;
 }
-.landing .chip[aria-pressed="false"] {
-  color: var(--color-ink);
-  border-color: #d1e2fa;
-  background: #fff;
+.landing .chip[data-method="email"] {
+  width: 45.7%;
+}
+.landing .chip[data-method="phone"] {
+  width: 38%;
+}
+.landing .chip::before {
+  content: "";
+  width: 1.44em;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: center/contain no-repeat;
+}
+.landing .chip[data-method="email"]::before {
+  mask-image: url(/landing/assets/signup/contact-mail.svg);
+}
+.landing .chip[data-method="phone"]::before {
+  mask-image: url(/landing/assets/signup/contact-phone.svg);
 }
 .landing .chip[aria-pressed="true"] {
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: #eaf6ff;
+  color: var(--color-blue);
+  border-color: currentColor;
+  box-shadow: 0 3px 8px #0866ff16;
+}
+.landing :is(.chip, .tab)[aria-pressed="false"]:hover {
+  background: #edf6ff;
 }
 .landing .input {
-  min-width: 0;
-  min-height: 52px;
-  padding: 13px 16px;
-  border-radius: 16px;
-  font-size: 16px;
-}
-.landing .input[type="email"] {
-  padding-left: 52px;
-  background-image: url("/landing/assets/registration-final/mail.svg");
-  background-repeat: no-repeat;
-  background-position: 16px center;
-  background-size: 24px 24px;
+  min-height: max(48px, 3.75cqw);
+  padding: 0.48em 1.12em;
+  border-radius: 15px;
+  border-width: 2px;
+  font-size: max(16px, 1.32cqw);
+  letter-spacing: -0.016em;
+  color: var(--color-ink);
 }
 .landing .input::placeholder {
-  color: #71819d;
+  color: #697a96;
   opacity: 1;
 }
+.landing .error:empty {
+  display: none;
+}
+.landing .error:not(:empty) {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
 .landing .consent {
-  min-height: 44px;
-  gap: 10px;
-  margin-top: 10px;
-  font-size: 13px;
-  line-height: 1.5;
+  margin: 0;
+  gap: 0.8em;
+  color: var(--color-muted);
+  font-size: max(14px, 1.15cqw);
+  line-height: 1.53;
+  letter-spacing: -0.017em;
+  cursor: pointer;
 }
 .landing .consent input {
-  width: 24px;
-  height: 24px;
+  width: 1.63em;
+  height: 1.63em;
+  margin-top: 0.3em;
+  font-size: inherit;
+  cursor: pointer;
 }
-.landing .consent span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+@media (forced-colors: none) {
+  .landing .consent input:not(:checked) {
+    appearance: none;
+    background: white;
+    border: 2px solid #91a1bb;
+    border-radius: 0.4em;
+  }
+}
+.landing .consent + .error:not(:empty) {
+  margin: 8px 0 0;
+}
+.landing .consent a,
+.landing .textButton:not(:disabled) {
+  color: var(--color-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .landing .submit {
-  min-height: 56px;
-  margin-top: 12px;
-  padding: 13px 16px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #1684ff, #0d69ef);
-  color: #fff;
-  font-size: 19px;
-  transition: background-color 200ms ease;
+  min-height: clamp(52px, 4.16cqw, 60px);
+  padding: 0.58em;
+  border-radius: 20px;
+  background: var(--color-blue);
+  color: white;
+  font-size: clamp(19px, 1.55cqw, 22px);
+  letter-spacing: -0.02em;
 }
-.landing .submit::after {
-  content: "";
-  width: 24px;
-  height: 24px;
-  flex: none;
-  background: currentColor;
-  clip-path: polygon(0 44%, 75% 44%, 50% 18%, 59% 9%, 100% 50%, 59% 91%, 50% 82%, 75% 56%, 0 56%);
-  transition: transform 200ms ease;
+.landing .consent ~ .submit {
+  margin-top: var(--section-space);
 }
 .landing .submit:hover:not(:disabled) {
-  background: linear-gradient(180deg, #0d76ed, #075de0);
-}
-.landing .submit:hover:not(:disabled)::after {
-  transform: translateX(3px);
+  background: var(--color-blue-hover);
 }
 .landing .textButton {
-  max-width: 100%;
-  min-height: 44px;
-  margin-top: 6px;
-  padding-top: 12px;
-  color: #0d69ef;
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  align-self: center;
+  text-align: center;
+  margin-top: 10px;
+  padding: 0;
+  font-size: var(--control-size);
+  letter-spacing: -0.02em;
 }
 .landing .back {
-  max-width: 100%;
   min-height: 44px;
 }
 .landing .code {
   gap: 6px;
 }
-.landing :is(button, input, a):focus-visible {
-  outline: 3px solid var(--color-blue);
+.landing :is(button, input[type="checkbox"], a):focus-visible {
+  outline: 3px solid #073bc1;
   outline-offset: 3px;
 }
-.landing .input:focus-visible,
-.landing .codeDigit:focus-visible {
+.landing :is(.input, .codeDigit):focus-visible {
   border-color: var(--color-blue);
   box-shadow: none;
 }
-.landing .input[aria-invalid="true"],
-.landing .codeDigit[aria-invalid="true"] {
+.landing :is(.input, .codeDigit)[aria-invalid="true"] {
   border-color: var(--color-error);
 }
-@media (max-width: 600px) {
-  .landing .card {
-    padding: 24px 20px;
+@container signup (max-width:1230px) {
+  .landing .chip {
+    flex: 1;
+    gap: 0.55em;
+  }
+}
+@container signup (max-width:980px) {
+  .landing {
+    --section-space: 20px;
   }
   .landing .title {
-    font-size: 24px;
+    font-size: clamp(23px, 6cqw, 32px);
   }
-  .landing .tab {
+  .landing .hint {
     font-size: 14px;
   }
-  .landing .submit {
-    font-size: 17px;
+  .landing .chips {
+    gap: 10px;
   }
+  .landing .chip,
+  .landing .tab {
+    padding-inline: 6px;
+  }
+  .landing .chip::before {
+    width: 1.25em;
+  }
+  .landing .consent {
+    gap: 10px;
+    line-height: 1.45;
+  }
+  .landing .consent input {
+    margin-top: 2px;
+  }
+}
+@container signup (max-width:560px) {
   .landing .code {
     gap: 4px;
   }
@@ -525,13 +558,14 @@
     font-size: 18px;
   }
 }
+@container signup (max-width:370px) {
+  .landing {
+    --control-size: 14px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing .tab,
-  .landing .submit,
-  .landing .submit::after {
+  .landing .chip {
     transition: none;
-  }
-  .landing .submit:hover:not(:disabled)::after {
-    transform: none;
   }
 }

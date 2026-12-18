@@ -1,9 +1,15 @@
-/* Загружается до React и основных стилей; цвет совпадает с фоном лендинга. */
+/* Загружается до React и основных стилей. */
 :root {
   --landing-canvas: #f8faff;
 }
 
-html:not(:has(#root > *)),
-body:not(:has(#root > *)) {
-  background: var(--landing-canvas);
+/* Сохраняем фон и после появления полноэкранного RouteLoading. */
+body:not(:has(#root > *)),
+body:has(#root > [role="status"]) {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 65% 70% at 95% 85%, #d5f9f4, transparent 80%),
+    radial-gradient(ellipse 60% 65% at 75% 30%, #c5e7ff, transparent 85%),
+    linear-gradient(140deg, #f0edff, var(--landing-canvas) 45%, #e1eeff);
 }

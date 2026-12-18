@@ -1,11 +1,8 @@
 .header,
 .intro {
-  --intro-ink: #100d60;
-  --intro-blue: #0066f5;
-  --intro-gradient: linear-gradient(90deg, #0757f9 0%, #008cf7 58%, #00bed3 100%);
-  --intro-width: min(1380px, calc(100vw - clamp(40px, 10.5vw, 180px)));
-  width: var(--intro-width);
-  margin-inline: calc((100% - var(--intro-width)) / 2);
+  --intro-ink: var(--landing-ink);
+  --intro-blue: var(--landing-blue);
+  --header-height: clamp(68px, 4.3vw, 72px);
   color: var(--intro-ink);
   font-family: var(--font-body);
 }
@@ -17,14 +14,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 30px;
-  min-height: 88px;
+  min-height: var(--header-height);
 }
 
 .logo {
   display: inline-flex;
   flex: none;
   align-items: center;
-  width: 208px;
+  width: clamp(160px, 11.75vw, 196px);
   min-height: 54px;
   border-radius: 12px;
 }
@@ -39,13 +36,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(20px, 2.2vw, 34px);
+  gap: clamp(22px, 2.8vw, 47px);
+  padding-left: 5.2%;
 }
 
 .nav a {
   color: var(--intro-ink);
-  font-size: 16px;
-  font-weight: 750;
+  font-size: clamp(15px, 1.12vw, 19px);
+  font-weight: 800;
   text-decoration: none;
 }
 
@@ -57,7 +55,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 12px;
+  gap: clamp(10px, 0.9vw, 15px);
 }
 
 .header .action,
@@ -65,14 +63,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
-  padding: 14px 26px;
-  border: 1.5px solid transparent;
+  padding-block: 8px;
+  border: 2px solid transparent;
   border-radius: 999px;
   box-shadow: none;
   font-family: var(--font-body);
-  font-size: 17px;
-  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-weight: 800;
   line-height: 1.3;
   text-align: center;
   text-decoration: none;
@@ -84,9 +81,9 @@
 }
 
 .header .action {
-  min-height: 46px;
-  padding: 10px 24px;
-  font-size: 15px;
+  min-height: 44px;
+  padding-inline: clamp(16px, 1.5vw, 25px);
+  font-size: clamp(14px, 1.03vw, 17px);
 }
 
 .header .filled,
@@ -97,7 +94,7 @@
 
 .header .filled:hover,
 .intro .hero .filled:hover {
-  background: #0057d6;
+  background: var(--landing-blue-hover);
 }
 
 .header .filled:active,
@@ -147,174 +144,270 @@
 }
 
 .intro {
-  position: relative;
+  width: var(--landing-stage-width);
+  margin-inline: calc((100% - var(--landing-stage-width)) / 2);
+  --intro-gradient: linear-gradient(100deg, var(--landing-blue) 6%, #0095f9 50%, #00cdb8 98%);
+  container-type: inline-size;
   isolation: isolate;
 }
 
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
-  align-items: center;
-  padding-block: clamp(36px, 4vw, 60px) clamp(56px, 6vw, 92px);
+  grid-template-columns: 5.5% 35.65% 55.64% 1fr;
+  align-items: start;
+  padding-bottom: 5cqw;
+}
+
+/* Фон выходит за пределы контейнера и продолжается под шапкой. */
+.hero::before,
+.about::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 0;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hero::before {
+  top: calc(-1 * var(--header-height));
+  bottom: -0.75cqw;
+  background:
+    url("/landing/assets/hero-fennec/wave.svg") center bottom / 100% 8.4cqw no-repeat,
+    radial-gradient(ellipse 42% 60% at 70% 53%, #80dfff99, transparent 90%),
+    radial-gradient(ellipse 38% 38% at 98% 73%, #d1fff1, transparent 95%),
+    radial-gradient(ellipse 48% 58% at 5% 40%, #faf8ff, transparent 89%),
+    linear-gradient(144deg, #e7e7fc, #f7f8ff 37%, #d7f0ff 70%, #bee6ff 87%, #f5fff6);
 }
 
 .copy {
-  container-type: inline-size;
-  position: relative;
-  z-index: 3;
+  grid-column: 2;
+  padding-top: 5.21cqw;
   min-width: 0;
 }
 
-.title {
+.title,
+.aboutTitle {
+  position: relative;
+  width: max-content;
   margin: 0;
   font-family: var(--font-body);
-  font-size: clamp(32px, min(4.7vw, 11.5cqi), 76px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-weight: 900;
+  letter-spacing: -0.046em;
 }
 
-.title > span {
-  position: relative;
+.title {
+  font-size: 4.49cqw;
+  letter-spacing: -0.053em;
+  line-height: 1.025;
+}
+
+.title > span,
+.aboutTitle > span {
   display: block;
   width: fit-content;
-  max-width: 100%;
-  white-space: nowrap;
+}
+
+.title::before,
+.aboutTitle::before {
+  content: "";
+  position: absolute;
+  background: url("/landing/assets/hero-fennec/rays.svg") center / contain no-repeat;
+  width: 0.9em;
+  height: 0.86em;
+  right: 0;
+  top: -0.62em;
 }
 
 .gradient {
   background: var(--intro-gradient);
   background-clip: text;
   color: transparent;
-  -webkit-text-fill-color: transparent;
 }
 
-.title .titleRays {
+.title .gradient {
+  position: relative;
+  /* Оставляем место под нижнюю часть «у» при обрезке градиента по тексту. */
+  top: -0.07em;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  font-size: 1.16em;
+  letter-spacing: -0.036em;
+}
+
+.title .gradient::after {
+  content: "";
   position: absolute;
-  top: -25px;
-  right: -78px;
-  width: 68px;
-  height: 66px;
-  pointer-events: none;
-}
-
-.title .underline {
-  position: absolute;
-  right: 2%;
-  bottom: -27px;
-  left: 3%;
-  width: 90%;
-  height: 32px;
-  pointer-events: none;
-}
-
-.lead {
-  max-width: 24em;
-  margin: 40px 0 0;
-  font-size: clamp(18px, 1.45vw, 22px);
-  font-weight: 500;
-  line-height: 1.5;
-  text-wrap: balance;
+  bottom: -0.29em;
+  left: 11.5%;
+  width: 82%;
+  height: 0.43em;
+  background: url("/landing/assets/hero-fennec/underline.svg") center / 100% 100% no-repeat;
 }
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-top: 28px;
+  gap: 1cqw;
+  margin-top: 3.5cqw;
+  width: max-content;
+}
+
+.intro .hero .action {
+  min-height: clamp(44px, 3.5cqw, 54px);
+  padding-inline: 1.1cqw;
+  font-size: clamp(15px, 1.32cqw, 20px);
+}
+
+.actions .filled {
+  min-width: min(15.4cqw, 236px);
+}
+
+.actions .outline {
+  min-width: min(14.3cqw, 220px);
 }
 
 .visual {
   position: relative;
-  z-index: 1;
-  justify-self: end;
-  width: min(680px, 96%);
+  isolation: isolate;
+  aspect-ratio: 930 / 565;
+  pointer-events: none;
+  user-select: none;
+}
+
+.visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 49% 49% at 50% 50%, #92edff, #90d9ff80 70%, transparent);
+  transform: rotate(-8deg);
+}
+
+.orbit,
+.illustration,
+.rays,
+.notification {
+  position: absolute;
+  height: auto;
+}
+
+.orbit {
+  inset: 0;
+  width: 100%;
 }
 
 .illustration {
+  width: 80.8%;
+  left: 4.95%;
+  top: 3.8%;
+}
+
+.rays {
+  width: 4.4%;
+  right: 3.5%;
+  top: 46%;
+}
+
+.notification {
+  container-type: inline-size;
+  transform: rotate(var(--angle, 0deg));
+}
+
+.notification img {
   display: block;
   width: 100%;
   height: auto;
-  object-fit: contain;
+  filter: drop-shadow(0 3cqw 4cqw #1568d540);
 }
 
-.frontWave {
-  position: absolute;
-  z-index: 0;
-  bottom: -285px;
-  left: 50%;
-  width: 100vw;
-  max-width: none;
-  height: 450px;
-  mask-image: linear-gradient(#000 calc(100% - 65px), transparent);
-  transform: translateX(-50%);
-  pointer-events: none;
+.lesson {
+  left: 2.85%;
+  top: 16.4%;
+  width: 21.5%;
+}
+
+.work {
+  --angle: 1.7deg;
+  --duration: 4.6s;
+  --delay: -1.2s;
+  left: 72.4%;
+  top: 11.5%;
+  width: 25.5%;
+}
+
+.payment {
+  --angle: 1deg;
+  --duration: 4.9s;
+  --delay: -2.7s;
+  left: 69.45%;
+  top: 59.4%;
+  width: 27.3%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title {
+    animation: titleIn 480ms ease-out;
+  }
+  @keyframes titleIn {
+    from {
+      opacity: 0.55;
+      translate: 0 8px;
+    }
+  }
+
+  .visual[data-in-view] .notification img {
+    animation: floatCard var(--duration, 5s) ease-in-out var(--delay, 0s) infinite;
+  }
+
+  @keyframes floatCard {
+    50% {
+      transform: translateY(clamp(-7px, -3cqw, -3px));
+    }
+  }
 }
 
 .about {
   position: relative;
-  z-index: 3;
-  padding: 10px 44px 48px;
+  display: grid;
+  grid-template-columns: 37.5% 1fr;
+  gap: 4.25%;
+  align-items: center;
+  padding: 2.4cqw 5.5% 3.2cqw;
+}
+
+.about::before {
+  top: 0.68cqw;
+  bottom: -8cqw;
+  background:
+    radial-gradient(ellipse 52% 95% at 95% 80%, #d6ffeb, transparent 81%),
+    radial-gradient(ellipse 42% 70% at 0% 64%, #f7f4ff, transparent 85%), white;
+  mask-image: linear-gradient(black 48%, transparent);
 }
 
 .aboutTitle {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: clamp(36px, 3.2vw, 50px);
-  font-weight: 800;
-  line-height: 1.22;
-  letter-spacing: -0.045em;
+  font-size: min(3.92cqw, var(--landing-section-font));
+  line-height: 0.99;
 }
 
-.aboutTitle > span {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
+.aboutTitle::before {
+  left: -0.78em;
+  top: -0.52em;
+  transform: scaleX(-1);
+}
+
+.aboutTitle .gradient {
+  letter-spacing: -0.027em;
 }
 
 .about > p {
-  max-width: 1120px;
-  margin: 20px 0 0;
-  font-size: clamp(17px, 1.5vw, 21px);
-  font-weight: 500;
-  line-height: 1.6;
-}
-
-.aboutRays {
-  position: absolute;
-  top: -15px;
-  left: -8px;
-  width: 52px;
-  height: 51px;
-  transform: rotate(-15deg);
-  pointer-events: none;
-}
-
-@media (max-width: 1200px) {
-  .header {
-    gap: 20px;
-  }
-
-  .logo {
-    width: 185px;
-  }
-
-  .header .action {
-    padding-inline: 19px;
-    font-size: 14px;
-  }
-
-  .intro .hero .action {
-    padding-inline: 20px;
-    font-size: 15px;
-  }
-
-  .frontWave {
-    bottom: -190px;
-    height: 300px;
-  }
+  margin: 0;
+  font-size: var(--landing-lead-font);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: 0;
+  text-wrap: balance;
 }
 
 @media (max-width: 1100px) {
@@ -327,75 +420,79 @@
   }
 }
 
-@media (max-width: 900px) {
-  .header,
-  .intro {
-    --intro-width: calc(100vw - 48px);
+@media (max-width: 950px) {
+  .hero {
+    display: block;
+    padding-block: 5cqw 5.5cqw;
   }
 
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding-block: 36px 20px;
+  .hero::before {
+    background-size:
+      100% 13vw,
+      auto,
+      auto,
+      auto,
+      auto;
   }
 
   .copy {
-    max-width: 650px;
+    padding: 0;
+  }
+
+  .title,
+  .title > span,
+  .aboutTitle,
+  .aboutTitle > span {
+    margin-inline: auto;
   }
 
   .title {
-    font-size: clamp(32px, min(6.6vw, 11.5cqi), 58px);
+    font-size: min(9cqw, 56px);
+    line-height: 1.07;
+  }
+
+  .actions {
+    margin: clamp(28px, 6cqw, 40px) auto 0;
+    gap: 12px;
   }
 
   .intro .hero .action {
-    min-height: 54px;
-    padding-inline: 26px;
-    font-size: 16px;
+    min-height: 46px;
+    padding-inline: 19px;
+    font-size: 15px;
   }
 
   .visual {
-    justify-self: center;
-    width: min(600px, 100%);
-  }
-
-  .frontWave {
-    bottom: -218px;
-    height: 340px;
+    width: min(92%, 700px);
+    margin: 3cqw auto 0;
   }
 
   .about {
-    padding: 28px 8px 36px;
+    display: block;
+    text-align: center;
+    padding: 18px 6% 32px;
   }
 
   .aboutTitle {
-    font-size: clamp(30px, 4.3vw, 36px);
+    font-size: clamp(25px, 6.8cqw, 39px);
   }
 
   .about > p {
-    font-size: 18px;
-  }
-
-  .aboutRays {
-    top: 8px;
-    left: -17px;
-    width: 36px;
-    height: 35px;
+    max-width: 620px;
+    margin: 14px auto 0;
+    font-size: clamp(16px, 2.2cqw, 17px);
+    text-wrap: pretty;
+    line-height: 1.45;
   }
 }
 
 @media (max-width: 600px) {
-  .header,
-  .intro {
-    --intro-width: calc(100vw - 40px);
-  }
-
   .header {
     gap: 12px;
-    min-height: 76px;
   }
 
   .logo {
-    width: 154px;
+    width: min(140px, 40vw);
     min-height: 44px;
   }
 
@@ -404,8 +501,7 @@
   }
 
   .header .action {
-    min-height: 42px;
-    padding: 9px 16px;
+    padding: 9px 12px;
     font-size: 14px;
   }
 
@@ -414,87 +510,68 @@
   }
 
   .hero {
-    padding-block: 24px 12px;
-  }
-
-  .lead {
-    margin-top: 28px;
-    font-size: 17px;
-  }
-
-  .title {
-    font-size: clamp(28px, min(8.4vw, 11.5cqi), 44px);
-    letter-spacing: -0.04em;
-  }
-
-  .title .titleRays {
-    top: -20px;
-    right: -57px;
-    width: 46px;
-    height: 45px;
-  }
-
-  .title .underline {
-    bottom: -21px;
-    height: 25px;
-  }
-
-  .actions {
-    gap: 12px;
-    margin-top: 22px;
-  }
-
-  .frontWave {
-    bottom: -120px;
-    height: 190px;
-  }
-
-  .about {
-    padding: 24px 0 28px;
-  }
-
-  .aboutTitle {
-    font-size: clamp(24px, 7.1vw, 28px);
-    line-height: 1.25;
-  }
-
-  .about > p {
-    margin-top: 17px;
-    font-size: 17px;
-  }
-
-  .aboutRays {
-    top: 3px;
-    left: -17px;
-    width: 31px;
-    height: 30px;
+    padding-top: 7cqw;
   }
 }
 
-@media (max-width: 430px) {
-  .logo {
-    width: min(154px, 42vw);
-  }
-  .header .action {
-    padding-inline: 12px;
-  }
-}
-
-@container (width < 455px) {
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
+@media (max-width: 540px) {
   .intro .hero .action {
-    min-height: 50px;
-    padding-inline: 8px;
-    font-size: 15px;
+    min-height: 44px;
+    padding-inline: 3cqw;
+    font-size: clamp(14px, 3.6cqw, 16px);
+    border-width: 1.5px;
+  }
+
+  .actions {
+    gap: 2.5cqw;
+  }
+
+  .visual {
+    margin-top: 5cqw;
+    aspect-ratio: 390 / 309;
+  }
+
+  .illustration {
+    width: 80%;
+    left: 6.2%;
+    top: 20%;
+  }
+
+  .lesson {
+    width: 26%;
+    left: 1.5%;
+    top: 3%;
+  }
+
+  .work {
+    width: 30%;
+    left: 68.5%;
+    top: 0;
+  }
+
+  .payment {
+    width: 32%;
+    left: 66%;
+    top: 65%;
+  }
+
+  .orbit {
+    top: 8%;
+  }
+
+  .rays {
+    top: 41%;
   }
 }
-@container (width < 380px) {
+
+@media (max-width: 355px) {
   .actions {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    width: 74%;
+  }
+
+  .intro .hero .action {
+    font-size: 15px;
   }
 }
 
@@ -509,6 +586,5 @@
   .gradient {
     background: none;
     color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
   }
 }

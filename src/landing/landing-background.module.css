@@ -7,7 +7,7 @@
   --landing-bg-turquoise: #d5f9f4;
   --landing-bg-mint: #dcfbcb;
   --landing-bg-white: #fff;
-  --landing-bg-lime: #baf000;
+  --landing-bg-lime: var(--landing-lime);
   --landing-bg-wash: 0.65;
   --landing-bg-glass: 0.7;
 }
@@ -44,8 +44,8 @@
     linear-gradient(
       170deg,
       var(--landing-bg-base),
-      var(--landing-bg-white) 36%,
-      var(--landing-bg-base) 66%,
+      #eff6ff 36%,
+      #ebf5ff 66%,
       var(--landing-bg-ice) 100%
     );
 }

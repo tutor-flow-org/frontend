@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="165" viewBox="0 0 330 165" fill="none" stroke="#beef00" stroke-width="4" stroke-linecap="round">
+ <defs><linearGradient id="ring"><stop stop-color="#c1ef00"/><stop offset=".25" stop-color="#e0fc9b"/><stop offset=".5" stop-color="#c6ef03"/><stop offset="1" stop-color="#b7e900"/></linearGradient></defs>
+ <path d="M45 121C-23 111 13 80 66 50" stroke="url(#ring)"/>
+ <path d="M279 18C406 39 240 173 86 152" stroke="url(#ring)"/>
+</svg>

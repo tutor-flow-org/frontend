@@ -6,9 +6,7 @@
   --pricing-shadow: 0 12px 28px rgb(71 116 198 / 12%);
   position: relative;
   isolation: isolate;
-  width: min(1160px, calc(100vw - 80px));
-  margin: calc(28px + var(--landing-section-extra))
-    calc((100% - min(1160px, calc(100vw - 80px))) / 2) 0;
+  margin-top: var(--landing-section-gap);
   color: var(--pricing-ink);
 }
 .block .section {
@@ -567,10 +565,6 @@
   }
 }
 @media (max-width: 768px) {
-  .block {
-    width: calc(100vw - 40px);
-    margin-inline: calc((100% - (100vw - 40px)) / 2);
-  }
   .block .heading h2 {
     font-size: 36px;
   }
