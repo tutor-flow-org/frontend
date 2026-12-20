@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { landingRedesign } from "../content/landing-redesign.ru";
 import styles from "./ai-assistant-section.module.css";
 
 const text = landingRedesign.ai;
+const accents = [styles["ai-sky"], styles["ai-mint"], styles["ai-lilac"], styles["ai-lime"]];
 const assets = "/landing/assets/ai-assistant";
 
 function GlassTile({ name }: { name: "stars" | "checklist" }) {
@@ -44,7 +46,14 @@ export function AiAssistantSection() {
             <h2 id="ai-title" data-motion="enter">
               {text.titleLines[0]} <span>{text.titleLines[1]}</span>
             </h2>
-            <p>{text.description}</p>
+            <p className={styles["tutor-ai-lead"]}>
+              {text.description.map(([accent, rest], index) => (
+                <Fragment key={accent}>
+                  <strong className={accents[index]}>{accent}</strong>
+                  {rest}
+                </Fragment>
+              ))}
+            </p>
           </div>
           <AssistantScene />
         </div>
