@@ -16,7 +16,7 @@ export function LearningHistory({
       <h3 className="text-lg font-bold">Прогресс по темам</h3>
       {result.count ? (
         <p>
-          Проверено работ · {result.count} &nbsp; Баллы · {result.points} из {result.maximum}
+          Проверено работ {result.count} &nbsp; Баллы {result.points} из {result.maximum}
         </p>
       ) : (
         <p>Здесь появятся результаты после первой публикации.</p>
@@ -24,12 +24,12 @@ export function LearningHistory({
       {result.topics.map((topic) => (
         <details key={topic.name} className="rounded-xl border p-3">
           <summary className="cursor-pointer">
-            <strong>{topic.name}</strong> · {topic.points} из {topic.maximum}
+            <strong>{topic.name}</strong> {topic.points} из {topic.maximum}
             <span className="mt-1 block text-sm">
               {topic.misses
-                ? `С потерей баллов · ${topic.misses} из ${topic.answers.length}`
-                : "Без потери баллов"}{" "}
-              · Работ {topic.works.size}
+                ? `С потерей баллов ${topic.misses} из ${topic.answers.length}`
+                : "Без потери баллов"}
+              , работ {topic.works.size}
             </span>
             {topic.maximum > 0 && (
               <progress
@@ -54,7 +54,7 @@ export function LearningHistory({
               }
               className="mt-3 block text-sm font-bold text-primary underline"
             >
-              {a.title} · Вопрос {a.number} · {a.points} из {a.maximum} → Ответ
+              {a.title}, вопрос {a.number}, {a.points} из {a.maximum} → Ответ
             </CabinetLink>
           ))}
         </details>
@@ -65,7 +65,7 @@ export function LearningHistory({
           <strong>{work.title}</strong>
           <span>
             Выдано {date(work.created_at)}
-            {work.cancelled_at ? " · Отменено" : work.due_at ? " · Срок " + date(work.due_at) : ""}
+            {work.cancelled_at ? ", отменено" : work.due_at ? ", срок " + date(work.due_at) : ""}
           </span>
           {work.progress?.map((test) => (
             <div key={test.item_id} className="grid gap-1">
@@ -74,14 +74,14 @@ export function LearningHistory({
                   className="font-bold text-primary underline"
                   href={teacherRoutes.review + "?work=" + work.id + "&item=" + test.item_id}
                 >
-                  {test.title} · Сдано {date(test.submitted_at)}
+                  {test.title}, сдано {date(test.submitted_at)}
                 </CabinetLink>
               ) : (
-                <span>{test.title} · Нет сдачи</span>
+                <span>{test.title}, нет сдачи</span>
               )}
               {test.published_at ? (
                 <span>
-                  Опубликовано {date(test.published_at)} ·{" "}
+                  Опубликовано {date(test.published_at)},{" "}
                   {test.questions.reduce((n, q) => n + q.points, 0)} из{" "}
                   {test.questions.reduce((n, q) => n + q.maximum, 0)}
                 </span>

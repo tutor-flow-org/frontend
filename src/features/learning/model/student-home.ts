@@ -6,6 +6,8 @@ export type StudentHomeLesson = {
   studentId: string;
   date: string;
   start: string;
+  end?: string;
+  minutes?: number;
   subject: string;
   teacher: string;
   meetingUrl?: string | null;

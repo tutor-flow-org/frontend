@@ -153,7 +153,7 @@ function Editor({
             <span>
               {display(window.starts_at, draft.timezone)} —{" "}
               {display(window.ends_at, draft.timezone)}
-              {window.recurrence && " · повторяется"}
+              {window.recurrence && " (повторяется)"}
             </span>
             <Button
               type="button"
@@ -428,18 +428,18 @@ export function TeacherAvailability({ timezone }: { timezone: string }) {
             <article className={section} key={item.id}>
               <b>
                 {item.active ? "Активная публикация" : "Закрытая публикация"}
-                {item.lesson_id && " · Варианты переноса"}
+                {item.lesson_id && " (варианты переноса)"}
               </b>
               {item.windows.map((window, index) => (
                 <p key={index}>
                   {display(window.starts_at, item.timezone)} —{" "}
                   {display(window.ends_at, item.timezone)}
-                  {window.recurrence && " · повторяется"}
+                  {window.recurrence && " (повторяется)"}
                 </p>
               ))}
               <p>
-                {item.duration_minutes} мин · шаг {item.step_minutes} мин · перерыв{" "}
-                {item.break_minutes} мин · {item.price.amount} ₽ ·{" "}
+                {item.duration_minutes} мин, шаг {item.step_minutes} мин, перерыв{" "}
+                {item.break_minutes} мин, {item.price.amount} ₽,{" "}
                 {item.mode === "instant" ? "Сразу" : "С согласованием"}
               </p>
               <p>
@@ -486,7 +486,7 @@ export function TeacherAvailability({ timezone }: { timezone: string }) {
           {data.bookings.map((item) => (
             <article className={section} key={item.id}>
               <b>
-                {data.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"} ·{" "}
+                {data.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"},{" "}
                 {labels[item.state]}
               </b>
               <span>

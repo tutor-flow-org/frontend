@@ -226,7 +226,7 @@ function Form({ student, onClose }: { student: Student; onClose: () => void }) {
                       }
                     />
                     <span className="truncate text-xs font-semibold text-muted-foreground">
-                      {item.file.name} · {formatBytes(item.file.size)}
+                      {item.file.name}, {formatBytes(item.file.size)}
                     </span>
                   </div>
                   <button
@@ -281,7 +281,7 @@ function Form({ student, onClose }: { student: Student; onClose: () => void }) {
       <div className="grid gap-1.5">
         <label htmlFor={noteId} className="text-xs font-bold text-muted-foreground">
           {text.note}
-          <span className="font-semibold"> · {text.optional}</span>
+          <span className="font-semibold"> ({text.optional})</span>
         </label>
         <textarea
           id={noteId}

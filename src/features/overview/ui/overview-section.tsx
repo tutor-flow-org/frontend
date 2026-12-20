@@ -1,5 +1,8 @@
+import { Bell, CalendarDays, ChartColumn } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "./overview.module.css";
+
+const icons = { "upcoming-lessons": CalendarDays, attention: Bell, "weekly-load": ChartColumn };
 
 export function OverviewSection({
   title,
@@ -8,24 +11,16 @@ export function OverviewSection({
   children,
 }: {
   title: string;
-  icon?: "upcoming-lessons" | "attention" | "weekly-load";
+  icon?: keyof typeof icons;
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const Icon = icon && icons[icon];
   return (
     <section className={styles.section}>
       <header className={styles.sectionHead}>
         <h2>
-          {icon && (
-            <img
-              className={styles.sectionArt}
-              src={`/cabinet/dashboard/${icon}.svg`}
-              width="56"
-              height="56"
-              alt=""
-              aria-hidden="true"
-            />
-          )}
+          {Icon && <Icon aria-hidden="true" size={23} strokeWidth={1.9} />}
           {title}
         </h2>
         {action}

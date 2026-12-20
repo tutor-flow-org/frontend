@@ -66,7 +66,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <div className="grid gap-2">
       <span className="text-sm font-bold text-foreground/75">
         {label}
-        {hint && <span className="font-semibold"> · {hint}</span>}
+        {hint && <span className="font-semibold"> ({hint})</span>}
       </span>
       {children}
     </div>
@@ -284,7 +284,7 @@ function NewLessonForm({
                   label: text.studentFacts.usual,
                   value:
                     student.schedule.timesPerWeek > 0
-                      ? [student.schedule.days.join(", "), usualTime].filter(Boolean).join(" · ")
+                      ? [student.schedule.days.join(", "), usualTime].filter(Boolean).join(", ")
                       : "—",
                 },
                 { label: text.studentFacts.balance, value: formatRubles(student.balance) },

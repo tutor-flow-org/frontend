@@ -92,7 +92,7 @@ export function paymentErrors(input: PaymentInput, today: string): PaymentError[
 export function paymentMove(input: PaymentInput, method: string): PaymentMove {
   return {
     date: input.date,
-    title: `Оплата · ${method}`,
+    title: `Оплата ${method}`,
     amount: rublesToKopecks(input.amountRub),
   };
 }

@@ -167,7 +167,7 @@ function Form({ kind: initialKind, onClose, onSaved }: Omit<Props, "kind"> & { k
               <ul className="m-0 grid gap-0.5 pl-6 text-sm font-semibold">
                 {blocked.map((task) => (
                   <li key={task.id}>
-                    {draft.items.indexOf(task) + 1}. {task.topic} ·{" "}
+                    {draft.items.indexOf(task) + 1}. {task.topic},{" "}
                     {tasksText.answerKinds[task.answer.kind]}
                   </li>
                 ))}

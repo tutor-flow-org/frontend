@@ -103,14 +103,6 @@ export const cabinet = {
     enable: "Включить кабинет",
   },
   // В рабочей сборке разделы без маршрутов API показывают это вместо тестовых данных (ADR интерфейса).
-  soon: {
-    title: "Раздел скоро",
-    finance: "Финансы появятся вместе с учётом оплат на сервере.",
-    tasks: "Задания и ИИ-помощник появятся в следующей версии.",
-    review: "Проверка работ появится вместе с заданиями.",
-    student: "Кабинет ученика в этой версии открывается из приглашения репетитора.",
-    demo: "Посмотреть, как это будет выглядеть, можно в демо-кабинете на тестовых данных.",
-  },
   notify: {
     soon: (label: string) => `${label} — скоро будет`,
   },
@@ -142,12 +134,15 @@ export const cabinet = {
         today: "Уроков сегодня",
         todayNote: (left: number) => `осталось ${left}`,
         review: "Ждут проверки",
-        reviewNote: "работы учеников",
+        reviewNote: (count: number | string | null) =>
+          typeof count === "number"
+            ? plural(count, ["работа ученика", "работы учеников", "работ учеников"])
+            : "работ учеников",
+        unpaidNote: (count: number) =>
+          plural(count, ["урок с остатком", "урока с остатком", "уроков с остатком"]),
         debt: "Должны",
         debtNote: (count: number) =>
           count === 0 ? "долгов нет" : `${count} ${plural(count, studentForms)}`,
-        windows: "Свободных окон",
-        windowsNote: "на этой неделе",
       },
       // Рабочая сборка: обзор из уроков API (OVERVIEW-9).
       live: {
@@ -179,7 +174,6 @@ export const cabinet = {
         tomorrow: "Завтра",
         join: "Войти",
         empty: "Сегодня уроков нет",
-        freeTitle: "Свободные окна на неделе",
         debt: "Долг",
         doneLabel: "Проведён",
         mark: "Отметить",
@@ -210,9 +204,9 @@ export const cabinet = {
       },
       exams: {
         title: "Подготовка к экзаменам",
-        name: (student: string, exam: string) => `${student} · ${exam}`,
+        name: (student: string, exam: string) => `${student}, ${exam}`,
         progress: (days: number, weak: number) =>
-          `${days} ${plural(days, dayForms)} · слабое место №${weak}`,
+          `${days} ${plural(days, dayForms)}, слабое место №${weak}`,
         inactive: (days: number) => `не занимается ${days} ${plural(days, dayForms)}`,
         readinessLabel: (name: string) => `Готовность: ${name}`,
         trendUp: "Рост",
@@ -245,13 +239,13 @@ export const cabinet = {
         noStudents: "Ученик не найден",
         type: "Тип урока",
         allTypes: "Все типы",
-        toggle: (active: number) => (active > 0 ? `Фильтры · ${active}` : "Фильтры"),
+        toggle: (active: number) => (active > 0 ? `Фильтры (${active})` : "Фильтры"),
       },
       types: { individual: "Индивидуальный", group: "Групповой", trial: "Пробный" },
       summaryLessons: (count: number) => plural(count, lessonForms),
       summaryWindows: (count: number) => plural(count, windowForms),
       summary: (lessons: number, windows: number) =>
-        `${lessons} ${plural(lessons, lessonForms)} · ${windows} ${plural(windows, windowForms)}`,
+        `${lessons} ${plural(lessons, lessonForms)}, ${windows} ${plural(windows, windowForms)}`,
       pay: { paid: "оплачено", debt: "долг", low: "пакет" },
       payFull: { paid: "Оплачено", debt: "Долг", low: "Пакет заканчивается" },
       recurring: "Регулярный урок",
@@ -412,7 +406,7 @@ export const cabinet = {
         quickDates: "Ближайшие дни",
         dayLoad: (count: number) => (count === 0 ? "свободно" : `${count} ур.`),
         freeTitle: "Свободное время в этот день",
-        usualTime: (time: string) => `Как обычно · ${time}`,
+        usualTime: (time: string) => `Как обычно ${time}`,
         student: "Ученик",
         chooseStudent: "Выберите ученика",
         searchStudent: "Найти ученика",
@@ -436,15 +430,15 @@ export const cabinet = {
         linkPlaceholder: "https://…",
         optional: "необязательно",
         conflictsTitle: "Пересекается с другими уроками",
-        conflict: (name: string, day: string, time: string) => `${name} · ${day}, ${time}`,
+        conflict: (name: string, day: string, time: string) => `${name}, ${day}, ${time}`,
         conflictsMore: (count: number) =>
           `и ещё ${count} ${plural(count, ["пересечение", "пересечения", "пересечений"])}`,
         conflictsNote: "Создать всё равно можно — например, если это групповое занятие.",
         summaryTitle: "Итог",
         summaryOne: (day: string, time: string, duration: number) =>
-          `${day}, ${time} · ${duration} мин`,
+          `${day}, ${time}, ${duration} мин`,
         summarySeries: (days: string, time: string, count: number, until: string) =>
-          `${days} · ${time} · ${count} ${plural(count, lessonForms)} до ${until}`,
+          `${days}, ${time}, ${count} ${plural(count, lessonForms)} до ${until}`,
         submit: (count: number) =>
           count > 1 ? `Создать ${count} ${plural(count, lessonForms)}` : "Создать урок",
         created: (count: number) =>
@@ -473,7 +467,7 @@ export const cabinet = {
         { id: "pause", label: "Пауза" },
         { id: "archive", label: "Архив" },
       ] as const,
-      tabLabel: (label: string, count: number) => `${label} · ${count}`,
+      tabLabel: (label: string, count: number) => `${label} (${count})`,
       searchLabel: "Поиск по имени",
       searchPlaceholder: "Найти ученика",
       debtors: "Должники",
@@ -526,7 +520,7 @@ export const cabinet = {
         periodLabel: "Период журнала",
         periods: { 14: "2 недели", 31: "Месяц" } as Record<number, string>,
         counts: (students: number, days: number) =>
-          `${students} ${plural(students, ["ученик", "ученика", "учеников"])} · ${days} ${plural(days, ["день", "дня", "дней"])} с уроками`,
+          `${students} ${plural(students, ["ученик", "ученика", "учеников"])}, ${days} ${plural(days, ["день", "дня", "дней"])} с уроками`,
         noDates: "За этот период уроков нет",
         legendLabel: "Обозначения журнала",
         legend: {
@@ -556,7 +550,7 @@ export const cabinet = {
         name: "Имя и фамилия",
         namePlaceholder: "Мария Смирнова",
         goal: "Что готовим",
-        goalPlaceholder: "ОГЭ · цель 5",
+        goalPlaceholder: "ОГЭ, цель 5",
         tariff: "Тариф",
         tariffs: [
           { id: "per_lesson", label: "Поурочно" },
@@ -598,7 +592,7 @@ export const cabinet = {
       // Окно ученика на весь экран: сводка слева, разделы справа (STUDENTS-13…).
       profile: {
         close: "Закрыть карточку",
-        goalLabel: (goal: string) => goal.replace(" · цель ", " — "),
+        goalLabel: (goal: string) => goal.replace(", цель ", " — "),
         since: (date: string) => `занимается с ${date}`,
         status: { active: "Активный", pause: "На паузе", archive: "В архиве" },
         telegram: { on: "Telegram подключён", off: "Telegram не подключён" },
@@ -735,7 +729,7 @@ export const cabinet = {
           weakChips: "Ошибается в темах",
           noWeakData: "Пока нет данных об ошибках",
           trainerLine: (solved: number, accuracy: number, weak: string) =>
-            `Тренажёр: ${solved} ${plural(solved, ["задача", "задачи", "задач"])} за неделю · точность ${accuracy}% · слабое место — ${weak}`,
+            `Тренажёр: ${solved} ${plural(solved, ["задача", "задачи", "задач"])} за неделю, точность ${accuracy}%, слабое место — ${weak}`,
           noTrainer: "В тренажёре пока не занимался",
           dynamics: "Динамика результатов",
         },
@@ -802,9 +796,9 @@ export const cabinet = {
           remind: "Напомнить об оплате",
           reminded: "Напоминание",
           tariff: "Тариф",
-          perLesson: (price: string) => `Поурочно · ${price} за урок`,
+          perLesson: (price: string) => `Поурочно ${price} за урок`,
           package: (lessons: number, price: string) =>
-            `Абонемент на ${lessons} ${plural(lessons, ["урок", "урока", "уроков"])} · ${price} за урок`,
+            `Абонемент на ${lessons} ${plural(lessons, ["урок", "урока", "уроков"])}, ${price} за урок`,
           packageLeft: (left: number, total: number) => `Осталось ${left} из ${total}`,
           lessonsDone: (count: number) => `Проведено уроков: ${count}`,
           history: "История оплат и списаний",
@@ -839,7 +833,7 @@ export const cabinet = {
       },
       sheet: {
         close: "Закрыть",
-        since: (goal: string, date: string) => `${goal} · с ${date}`,
+        since: (goal: string, date: string) => `${goal} с ${date}`,
         actions: { lesson: "Урок", payment: "Оплата", task: "Задание", more: "Ещё" },
         moreItems: {
           pause: "Поставить на паузу",
@@ -894,9 +888,9 @@ export const cabinet = {
         overview: {
           schedule: "Расписание",
           scheduleLine: (times: string, days: string, time: string, duration: number) =>
-            [times, [days, time].filter(Boolean).join(" · "), `${duration} мин`]
+            [times, [days, time].filter(Boolean).join(", "), `${duration} мин`]
               .filter(Boolean)
-              .join(" · "),
+              .join(", "),
           recent: "Последние уроки",
           noLessons: "Уроков пока не было",
           homeworkDone: (done: number, total: number) => `ДЗ ${done}/${total}`,
@@ -904,7 +898,7 @@ export const cabinet = {
           contacts: "Контакты",
           telegram: "Telegram",
           connected: "подключён",
-          notConnected: "не подключён · скопировать ссылку",
+          notConnected: "не подключён, скопировать ссылку",
           parent: "Родитель",
           source: "Откуда пришёл",
           note: "Заметка",
@@ -933,7 +927,7 @@ export const cabinet = {
           mistakes: "Ошибки",
           noMistakes: "Без ошибок",
           mistake: {
-            topic: (number: string, topic: string) => `№${number} · ${topic}`,
+            topic: (number: string, topic: string) => `№${number} ${topic}`,
             answer: "Ответ ученика",
             correct: "Верно",
           },
@@ -964,7 +958,7 @@ export const cabinet = {
       inviteParent: "Пригласить родителя",
       tabsLabel: "Карточки учеников",
       tabs: { active: "Активные", archived: "Архив", invitations: "Приглашения" },
-      tabLabel: (label: string, count: number) => (count > 0 ? `${label} · ${count}` : label),
+      tabLabel: (label: string, count: number) => (count > 0 ? `${label} (${count})` : label),
       searchLabel: "Поиск по имени",
       searchPlaceholder: "Найти ученика",
       listLabel: "Карточки учеников",
@@ -1096,13 +1090,13 @@ export const cabinet = {
       panelLabel: "Работы учеников",
       queueTitle: "На проверке",
       tabs: { homework: "Задания", test: "Тесты" },
-      tabLabel: (label: string, count: number) => (count > 0 ? `${label} · ${count}` : label),
+      tabLabel: (label: string, count: number) => (count > 0 ? `${label} (${count})` : label),
       waiting: (count: number) => `ждут: ${count}`,
       status: { todo: "Не сдано", wait: "Ждёт проверки", done: "Проверено" },
       emptyPanel: { homework: "Сданных заданий пока нет", test: "Тесты ещё никто не решал" },
       emptyDetail: "Выберите работу слева",
       allDone: "Всё проверено — новых работ нет",
-      submitted: (date: string, minutes: number) => `сдано ${date} · ${minutes} мин`,
+      submitted: (date: string, minutes: number) => `сдано ${date}, ${minutes} мин`,
       auto: {
         title: "Автопроверка",
         summary: (correct: number, total: number) => `${correct} из ${total} верно`,
@@ -1112,7 +1106,7 @@ export const cabinet = {
       },
       task: {
         title: (index: number, points: number) =>
-          `Задача ${index} · развёрнутый ответ · ${points} ${plural(points, ["балл", "балла", "баллов"])}`,
+          `Задача ${index}, развёрнутый ответ, ${points} ${plural(points, ["балл", "балла", "баллов"])}`,
         criteria: "Критерии",
         solution: "Решение ученика",
         photos: (count: number) => `${count} фото`,
@@ -1258,7 +1252,7 @@ export const cabinet = {
             payer ? `платит ${payer}` : "",
           ]
             .filter(Boolean)
-            .join(" · "),
+            .join(", "),
         packageEnding: (left: number) =>
           `абонемент: остал${left === 1 ? "ся" : "ось"} ${left} ${plural(left, lessonForms)}`,
         empty: "Долгов нет",
@@ -1268,10 +1262,10 @@ export const cabinet = {
         empty: "Сейчас всё в порядке",
         emptyText:
           "Долгов, заканчивающихся абонементов и предстоящих поурочных уроков в этом месяце нет.",
-        all: (count: number) => `Все события · ${count}`,
+        all: (count: number) => `Все события (${count})`,
         actions: "Все действия",
         expected: (lessons: number, month: string) =>
-          `${lessons} ${plural(lessons, lessonForms)} с поурочной оплатой · ${month}`,
+          `${lessons} ${plural(lessons, lessonForms)} с поурочной оплатой, ${month}`,
         expectedHint:
           "Предстоящие уроки выбранного месяца. Это прогноз, а не выставленные платежи.",
         inspect: "Посмотреть",
@@ -1300,7 +1294,7 @@ export const cabinet = {
         emptySearch: "Ничего не нашли",
         listLabel: "Операции",
         collapsedRows: 4,
-        showAll: (count: number) => `Показать все · ${count}`,
+        showAll: (count: number) => `Показать все (${count})`,
         collapse: "Свернуть",
       },
     },

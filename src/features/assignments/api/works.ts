@@ -6,6 +6,8 @@ export type WorkSource =
   { assignment_id: string } | { test_id: string; test_version?: string; paper?: boolean };
 export type WorkInput = {
   items: WorkSource[];
+  subject?: string;
+  library_only?: boolean;
   card_ids: string[];
   group_ids: string[];
   title: string | null;
@@ -68,7 +70,10 @@ export const worksApi = {
         params: { path: { work_id: workId, item_id: itemId } },
       }),
     ),
-  list: (filters: { card_id?: string; batch_id?: string } = {}, signal?: AbortSignal) =>
+  list: (
+    filters: { card_id?: string; batch_id?: string; lesson_id?: string } = {},
+    signal?: AbortSignal,
+  ) =>
     allPages(
       (page) =>
         readResponse(
@@ -79,6 +84,17 @@ export const worksApi = {
   detail: (workId: string, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/works/{work_id}", { signal, params: { path: { work_id: workId } } }),
+    ),
+  allReviews: (signal: AbortSignal) =>
+    allPages<Schema<"ReviewQueueWork">>(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/work-reviews", {
+            signal,
+            params: { query: { ...page, pending: false } },
+          }),
+        ),
+      signal,
     ),
   reviewQueue: (pending: boolean, afterId: string | null, signal?: AbortSignal) =>
     readResponse(
@@ -186,6 +202,18 @@ export const worksApi = {
           }),
         ),
       signal,
+    ),
+  markMaterial: (
+    cardId: string,
+    workId: string,
+    itemId: string,
+    body: Schema<"MaterialMarkInput">,
+  ) =>
+    readResponse(
+      api.PUT("/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/library", {
+        params: { path: { card_id: cardId, work_id: workId, item_id: itemId } },
+        body,
+      }),
     ),
   studentDetail: (cardId: string, workId: string, signal?: AbortSignal) =>
     readResponse(

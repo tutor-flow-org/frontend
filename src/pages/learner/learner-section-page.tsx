@@ -3,12 +3,12 @@ import { FeatureSoon } from "../../shared/cabinet/ui/feature-soon";
 import { studentRoutes } from "../../config/routes";
 import { TrainerHero } from "../../features/learning/ui/trainer-hero";
 import { ProgressView } from "../../features/learning/ui/progress-view";
-import { MaterialsView } from "../../features/learning/ui/learn/materials-view";
+
 import { learnText } from "../../features/learning/ui/learn/learn.ru";
 import { Card } from "../../shared/cabinet/ui/card";
 import { PageHead } from "../../shared/cabinet/ui/page-head";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
-import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+
 import trainer from "../../features/learning/ui/trainer/trainer.module.css";
 
 /** Прежние визуальные блоки сохраняются и при отсутствии подключённого серверного сценария. */
@@ -35,16 +35,6 @@ export function LearnerSectionPage({ pathname }: { pathname: string }) {
           />
         </div>
         <CabinetLink href={studentRoutes.tasks}>Перейти к заданиям</CabinetLink>
-      </>
-    );
-  if (pathname === studentRoutes.materials)
-    return (
-      <>
-        <MaterialsView materials={[]} />
-        <CabinetDetails title="Подробнее о материалах">
-          <p>Материалы выданных работ доступны в разделе «Задания».</p>
-          <CabinetLink href={studentRoutes.tasks}>Открыть задания</CabinetLink>
-        </CabinetDetails>
       </>
     );
   if (pathname === studentRoutes.trainer)

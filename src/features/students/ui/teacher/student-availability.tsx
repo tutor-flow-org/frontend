@@ -77,7 +77,7 @@ export function StudentAvailability({
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"
             >
               <span>
-                {whenLabel(slot.starts_at, timezone)} · {slot.price.amount} ₽
+                {whenLabel(slot.starts_at, timezone)}, {slot.price.amount} ₽
               </span>
               <Button
                 onClick={() => {

@@ -1,3 +1,4 @@
+import "@fontsource/nunito/900.css";
 import type { ReactNode } from "react";
 import { Sheet } from "../../ui/kit/sheet";
 import { useCabinetMenu } from "../use-cabinet-menu";
@@ -40,20 +41,17 @@ export function CabinetShell({
         <div
           className={cx(
             styles.app,
-            pathname === teacherRoutes.overview && styles.teacherDashboard,
-            (pathname === teacherRoutes.overview ||
-              pathname === teacherRoutes.schedule ||
-              pathname === teacherRoutes.students ||
-              pathname === teacherRoutes.groups ||
-              pathname === teacherRoutes.finance ||
-              isStudio) &&
-              styles.home,
+            role === "teacher" && styles.teacher,
             pathname === teacherRoutes.schedule && styles.schedule,
             pathname === teacherRoutes.students && styles.students,
             pathname === teacherRoutes.finance && styles.finance,
             isStudio && styles.studio,
             isStudentCabinet && styles.studentNav,
-            isStudentHome && styles.studentMain,
+            (isStudentHome ||
+              pathname === studentRoutes.schedule ||
+              pathname === studentRoutes.tasks ||
+              pathname === studentRoutes.materials) &&
+              styles.studentMain,
           )}
         >
           <a className={styles.skip} href="#cabinet-main">

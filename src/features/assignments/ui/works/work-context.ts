@@ -3,6 +3,7 @@ import type { Schema } from "../../../../shared/api/schema";
 
 export type WorkContext = {
   lessonId?: string;
+  materialId?: string;
   cardId?: string;
   groupId?: string;
   testId?: string;
@@ -12,6 +13,7 @@ export type WorkContext = {
 
 export function workContextHref(context: Omit<WorkContext, "recipients">) {
   const search = new URLSearchParams();
+  if (context.materialId) search.set("material", context.materialId);
   if (context.lessonId) search.set("lesson", context.lessonId);
   if (context.cardId) search.set("card", context.cardId);
   if (context.groupId) search.set("group", context.groupId);

@@ -1,3 +1,4 @@
+import { sourceLabel } from "./exam-selection";
 import { DESCRIPTION_LIMIT } from "../limits";
 import { useState, type ReactNode } from "react";
 import { agentLabel } from "../agent-label";
@@ -78,7 +79,7 @@ export function QuestionEditor({
           {answerLabels[spec.answer_type]}
         </h3>
         <span className="text-xs text-muted-foreground">
-          {questionReady(spec) ? "Баллы · " + spec.points : "Не завершён"}
+          {questionReady(spec) ? "Баллов " + spec.points : "Не завершён"}
         </span>
         <div className="flex flex-wrap gap-1">
           <Button
@@ -120,7 +121,7 @@ export function QuestionEditor({
           {spec.links.map((link, i) => (
             <span key={i}>{link}</span>
           ))}
-          {spec.file_ids.length > 0 && <span>Вложений · {spec.file_ids.length}</span>}
+          {spec.file_ids.length > 0 && <span>Вложений {spec.file_ids.length}</span>}
           {spec.options.map((option, i) => (
             <div
               key={i}
@@ -133,7 +134,14 @@ export function QuestionEditor({
               {i + 1}. {option} {spec.correct_indices.includes(i) && "✓"}
             </div>
           ))}
-          {spec.answer_key && <span className="font-bold">Ответ · {spec.answer_key}</span>}
+          {spec.answer_key && (
+            <span className="font-bold">
+              Ответ{" "}
+              {spec.answer_type === "short"
+                ? spec.answer_key.split(/\r?\n/).filter(Boolean).join(" или ")
+                : spec.answer_key}
+            </span>
+          )}
         </div>
       ) : (
         <>
@@ -295,12 +303,19 @@ export function QuestionEditor({
             {!isChoice(spec.answer_type) && (
               <label className={labelClass}>
                 {spec.answer_type === "short" ? "Ключ для автопроверки" : "Образец ответа"}
-                <input
+                <textarea
                   className={inputClass}
+                  rows={2}
                   maxLength={DESCRIPTION_LIMIT}
                   value={spec.answer_key ?? ""}
-                  onChange={(e) => patch({ answer_key: e.target.value })}
+                  onChange={(e) => patch({ answer_key: e.target.value || null })}
                 />
+                {spec.answer_type === "short" && (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Каждый допустимый ответ с новой строки. Регистр и лишние пробелы не важны. В
+                    десятичных числах 1,5 и 1.5 равнозначны.
+                  </span>
+                )}
               </label>
             )}
             <label className={labelClass + " sm:col-span-2"}>
@@ -334,11 +349,11 @@ export function QuestionEditor({
           loading={replacing}
           onClick={() => void replace()}
         >
-          {agentLabel} · Заменить
+          Заменить вопрос ({agentLabel})
         </Button>
       </div>
       <span className="border-t pt-2 text-xs text-muted-foreground">
-        Источник · {spec.source || "Вручную"}
+        {spec.source ? sourceLabel(spec.source) : "Добавлено вручную"}
       </span>
       {error && <p role="alert">{error}</p>}
     </fieldset>

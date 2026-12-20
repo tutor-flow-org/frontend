@@ -1,3 +1,5 @@
+import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
+import { workContextHref } from "./works/work-context";
 import { TITLE_LIMIT, DESCRIPTION_LIMIT } from "./limits";
 import { FormError } from "@/shared/cabinet/ui/form-error";
 import { RichText } from "./rich-text";
@@ -628,6 +630,14 @@ export function MaterialLibrary({
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2 border-t pt-3">
+                      {!onCancel && (
+                        <CabinetLink
+                          className="inline-flex items-center rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+                          href={workContextHref({ materialId: item.id })}
+                        >
+                          Отправить ученику
+                        </CabinetLink>
+                      )}
                       <Button size="sm" onClick={() => onSelect(item)}>
                         Выбрать материал
                       </Button>

@@ -50,11 +50,12 @@ export function useSessionQuery<T>(
 }
 
 export function useSessionQueries<T>(
-  queries: { key: QueryKey; load: (signal: AbortSignal) => Promise<T> }[],
+  queries: { key: QueryKey; load: (signal: AbortSignal) => Promise<T>; staleTime?: number }[],
 ) {
   const epoch = useSyncExternalStore(subscribeApiContext, apiContextEpoch);
   return useQueries({
-    queries: queries.map(({ key, load }) => ({
+    queries: queries.map(({ key, load, staleTime = 0 }) => ({
+      staleTime,
       ...options(epoch, key, load),
       enabled: !apiSessionInvalid(),
     })),

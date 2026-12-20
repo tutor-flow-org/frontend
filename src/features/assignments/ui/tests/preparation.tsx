@@ -326,7 +326,7 @@ export function Preparation({
           </div>
         )}
         <Button className={styles.jump} onClick={onShowDraft}>
-          Открыть черновик · {count}
+          Открыть черновик ({count})
         </Button>
       </div>
     </section>

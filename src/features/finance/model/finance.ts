@@ -90,7 +90,7 @@ export function incomeByStudent(operations: FinanceOperation[]): StudentIncome[]
   return [...byStudent.values()].sort((a, b) => b.amount - a.amount);
 }
 
-/** Способ оплаты по подписи записи «Оплата · СБП». */
+/** Способ оплаты по подписи записи «Оплата СБП». */
 export function methodOfTitle(title: string): FinanceOperation["method"] {
   if (/сбп/i.test(title)) return "sbp";
   if (/налич/i.test(title)) return "cash";

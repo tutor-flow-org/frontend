@@ -1,7 +1,9 @@
+import { formatRubles } from "@/shared/cabinet/model/format";
+import { selfBookingEnabled } from "@/config/env";
 import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
 import { teacherRoutes } from "../../../../config/routes";
 import { StudentAvailability } from "./student-availability";
-import { Archive, ArchiveRestore, GraduationCap, Plus, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Expand, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { studentsApi, studentsErrorCode, type TeacherCard } from "../../api/students";
 import { cabinet } from "../../../../shared/cabinet/content/cabinet.ru";
@@ -29,7 +31,8 @@ import styles from "../profile/overview.module.css";
 import tabStyles from "../profile/student-tabs.module.css";
 import recordStyles from "../profile/profile-records.module.css";
 import { CardForm } from "./card-form";
-import { CardAvatar } from "./students-table";
+import layout from "./directory.module.css";
+import { CardAvatar, StudentSummary, type Summary } from "./students-table";
 import { describeError } from "../../../../shared/api/client";
 import { useSessionCache } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
@@ -41,13 +44,23 @@ const text = cabinet.teacher.live;
 
 type Props = {
   card: TeacherCard | null;
+  summary?: Summary;
+  expand?: () => void;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
   onChanged: (card: TeacherCard) => void;
   onDeleted: (id: string) => void;
 };
 
-export function StudentSheet({ card, onClose, onCloseAutoFocus, onChanged, onDeleted }: Props) {
+export function StudentSheet({
+  card,
+  summary,
+  expand,
+  onClose,
+  onCloseAutoFocus,
+  onChanged,
+  onDeleted,
+}: Props) {
   const { notify } = useNotifier();
   const [busy, setBusy] = useState(false);
   const remove = async (target: TeacherCard) => {
@@ -86,19 +99,28 @@ export function StudentSheet({ card, onClose, onCloseAutoFocus, onChanged, onDel
     }
   };
 
+  const profile = card && (
+    <LiveProfile
+      key={card.id}
+      card={card}
+      summary={summary}
+      expand={expand}
+      busy={busy}
+      onChanged={onChanged}
+      onArchive={() => void toggleArchive(card)}
+      onRemove={() => void remove(card)}
+    />
+  );
+  if (expand)
+    return (
+      <section aria-label="Карточка ученика" className={layout.detail}>
+        {profile}
+      </section>
+    );
   return (
     <Dialog open={card !== null} onOpenChange={(open) => !open && !busy && onClose()}>
-      <StudentProfileContent onCloseAutoFocus={onCloseAutoFocus}>
-        {card && (
-          <LiveProfile
-            key={card.id}
-            card={card}
-            busy={busy}
-            onChanged={onChanged}
-            onArchive={() => void toggleArchive(card)}
-            onRemove={() => void remove(card)}
-          />
-        )}
+      <StudentProfileContent onCloseAutoFocus={onCloseAutoFocus} className={layout.dialog}>
+        {profile}
       </StudentProfileContent>
     </Dialog>
   );
@@ -106,12 +128,16 @@ export function StudentSheet({ card, onClose, onCloseAutoFocus, onChanged, onDel
 
 function LiveProfile({
   card,
+  summary,
+  expand,
   busy,
   onChanged,
   onArchive,
   onRemove,
 }: {
   card: TeacherCard;
+  summary?: Summary;
+  expand?: () => void;
   busy: boolean;
   onChanged: (card: TeacherCard) => void;
   onArchive: () => void;
@@ -123,7 +149,7 @@ function LiveProfile({
   const [tab, setTab] = useState<ProfileTab>("overview");
   const [newLesson, setNewLesson] = useState<LiveLessonSeed | null>(null);
   const [lesson, setLesson] = useState<LiveLesson | null>(null);
-  const refresh = () => cache.invalidate(keys.schedule, keys.works);
+  const refresh = () => cache.invalidate(keys.schedule, keys.works, keys.payments);
   const reloadLesson = () => {
     void refresh()
       .then(async () => {
@@ -140,116 +166,154 @@ function LiveProfile({
   };
   return (
     <>
-      <header className="relative flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b px-5 py-4 sm:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-4 max-[640px]:pr-12">
+      {expand ? (
+        <header className={layout.identity}>
           <CardAvatar card={card} large />
-          <div className="grid min-w-0 gap-1">
-            <DialogTitle className="m-0 font-[family-name:var(--font-display)] text-2xl leading-tight font-black tracking-tight break-words max-[640px]:text-xl">
-              {card.name}
-            </DialogTitle>
-            <DialogDescription className="m-0 flex flex-wrap items-center gap-2 text-base font-semibold">
-              {card.hasStudentAccount ? text.linked.student : text.linked.unlinked}
-              {card.status === "archived" && (
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
-                  {text.sheet.archivedBadge}
-                </span>
-              )}
-            </DialogDescription>
+          <div>
+            <h2>{card.name}</h2>
+            <small>
+              {card.status === "archived"
+                ? "В архиве"
+                : card.hasStudentAccount
+                  ? "Аккаунт подключён"
+                  : "Без подключения"}
+            </small>
           </div>
-        </div>
-        <div className="flex items-center gap-2 max-[640px]:-mx-5 max-[640px]:w-[calc(100%+2.5rem)] max-[640px]:overflow-x-auto max-[640px]:px-5 [&>*]:shrink-0">
-          <Button
-            variant="primary"
-            icon={Plus}
-            disabled={busy || card.status === "archived"}
-            onClick={() => setNewLesson({ date: nowIn(timezone).today, cardId: card.id })}
-          >
-            Урок
+          <Button icon={Expand} size="sm" onClick={expand}>
+            Вся карточка
           </Button>
-          <Button onClick={() => setTab("tasks")}>Задания</Button>
-          <Button
-            icon={card.status === "active" ? Archive : ArchiveRestore}
-            disabled={busy}
-            onClick={onArchive}
-          >
-            {card.status === "active" ? text.sheet.archive : text.sheet.restore}
-          </Button>
-        </div>
-        <DialogClose asChild>
-          <Button
-            icon={X}
-            aria-label={cabinet.teacher.students.profile.close}
-            disabled={busy}
-            className="max-[640px]:absolute max-[640px]:top-4 max-[640px]:right-4"
-          />
-        </DialogClose>
-      </header>
+        </header>
+      ) : (
+        <header className="relative flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4 max-[640px]:pr-12">
+            <CardAvatar card={card} large />
+            <div className="grid min-w-0 gap-1">
+              <DialogTitle className="m-0 font-[family-name:var(--font-display)] text-2xl leading-tight font-black tracking-tight break-words max-[640px]:text-xl">
+                {card.name}
+              </DialogTitle>
+              <DialogDescription className="m-0 flex flex-wrap items-center gap-2 text-base font-semibold">
+                {card.hasStudentAccount ? text.linked.student : text.linked.unlinked}
+                {card.status === "archived" && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
+                    {text.sheet.archivedBadge}
+                  </span>
+                )}
+              </DialogDescription>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 max-[640px]:w-full max-[640px]:overflow-x-auto [&>*]:shrink-0">
+            <Button
+              variant="primary"
+              icon={Plus}
+              disabled={busy || card.status === "archived"}
+              onClick={() => setNewLesson({ date: nowIn(timezone).today, cardId: card.id })}
+            >
+              Урок
+            </Button>
+            <Button onClick={() => setTab("tasks")}>Задания</Button>
+            <Button
+              icon={card.status === "active" ? Archive : ArchiveRestore}
+              disabled={busy}
+              onClick={onArchive}
+            >
+              {card.status === "active" ? text.sheet.archive : text.sheet.restore}
+            </Button>
+          </div>
+          <DialogClose asChild>
+            <Button
+              icon={X}
+              aria-label={cabinet.teacher.students.profile.close}
+              disabled={busy}
+              className="max-[640px]:absolute max-[640px]:top-4 max-[640px]:right-4"
+            />
+          </DialogClose>
+        </header>
+      )}
       <div
-        className={cx(
-          "relative min-h-0 flex-1 overflow-y-auto",
-          tab === "overview"
-            ? styles.overviewBody
-            : tab === "lessons" || tab === "tasks"
-              ? tabStyles.body
-              : recordStyles.body,
-        )}
+        className={
+          expand
+            ? layout.inner
+            : cx(
+                "relative min-h-0 flex-1 overflow-y-auto",
+                tab === "overview"
+                  ? styles.overviewBody
+                  : tab === "lessons" || tab === "tasks"
+                    ? tabStyles.body
+                    : recordStyles.body,
+              )
+        }
       >
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value as ProfileTab)}
           className="relative min-w-0 gap-0"
         >
-          {tab === "overview" && <GraduationCap className={styles.watermark} aria-hidden="true" />}
           <StudentProfileTabs />
           <div
-            className={cx(
-              "relative w-full shrink-0 px-5 pt-2 pb-6 sm:px-6",
-              tab === "overview" && styles.content,
-            )}
+            className={
+              expand
+                ? layout.body
+                : cx(
+                    "relative w-full shrink-0 px-5 pt-2 pb-6 sm:px-6",
+                    tab === "overview" && styles.content,
+                  )
+            }
           >
             <TabsContent value="overview">
-              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div
+                className={
+                  expand
+                    ? undefined
+                    : "grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+                }
+              >
                 <div className="grid min-w-0 gap-5">
-                  <section className={styles.card}>
-                    <header className={styles.cardHeader}>
-                      <h3>Карточка ученика</h3>
-                    </header>
-                    <p className="m-0 font-bold">{card.name}</p>
-                    <p className="whitespace-pre-wrap break-words">
-                      {card.note || "Заметок пока нет."}
-                    </p>
-                    <Button onClick={() => setTab("notes")}>Изменить данные и заметку</Button>
-                  </section>
-                  <StudentActivity
-                    cardId={card.id}
-                    kind="lessons"
-                    timeZone={timezone}
-                    onOpenLesson={setLesson}
-                  />
-                </div>
-                <div className="grid min-w-0 gap-5">
-                  <ParentsSection key={`${card.id}:${card.status}`} card={card} />
-                  <CabinetDetails title="Подробнее: учебные профили и управление карточкой">
-                    <ProfilesSection
-                      key={`${card.id}:${card.status}`}
-                      cardId={card.id}
-                      archived={card.status === "archived"}
+                  {summary && (
+                    <StudentSummary
+                      summary={summary}
+                      card={card}
+                      onEdit={() => setTab("notes")}
+                      onLesson={setLesson}
+                      onTasks={() => setTab("tasks")}
+                      onConnect={expand}
                     />
-                    <Button icon={Trash2} disabled={busy} onClick={onRemove}>
-                      Удалить карточку
-                    </Button>
-                  </CabinetDetails>
+                  )}
+                  {!expand && (
+                    <StudentActivity
+                      cardId={card.id}
+                      kind="lessons"
+                      timeZone={timezone}
+                      onOpenLesson={setLesson}
+                    />
+                  )}
                 </div>
+                {!expand && (
+                  <div className="grid min-w-0 gap-5">
+                    <ParentsSection key={`${card.id}:${card.status}`} card={card} />
+                    <CabinetDetails title="Подробнее: учебные профили и управление карточкой">
+                      <ProfilesSection
+                        key={`${card.id}:${card.status}`}
+                        cardId={card.id}
+                        archived={card.status === "archived"}
+                      />
+                      <Button icon={Trash2} disabled={busy} onClick={onRemove}>
+                        Удалить карточку
+                      </Button>
+                    </CabinetDetails>
+                  </div>
+                )}
               </div>
             </TabsContent>
             <TabsContent value="lessons">
-              <CabinetDetails title="Подробнее: удобное время ученика">
-                <StudentAvailability
-                  cardId={card.id}
-                  timezone={timezone}
-                  onCreate={(date, start) => setNewLesson({ date, start, cardId: card.id })}
-                />
-              </CabinetDetails>
+              {selfBookingEnabled && (
+                <CabinetDetails title="Подробнее: удобное время ученика">
+                  <StudentAvailability
+                    cardId={card.id}
+                    timezone={timezone}
+                    onCreate={(date, start) => setNewLesson({ date, start, cardId: card.id })}
+                  />
+                </CabinetDetails>
+              )}
               <StudentActivity
                 cardId={card.id}
                 kind="lessons"
@@ -282,6 +346,11 @@ function LiveProfile({
                 <header className={styles.cardHeader}>
                   <h3>Оплаты ученика</h3>
                 </header>
+                {summary && summary.row.balance !== null && (
+                  <p>
+                    К оплате <b>{formatRubles(summary.row.balance)}</b>
+                  </p>
+                )}
                 <p>Откройте занятие ученика, чтобы записать полученную оплату.</p>
                 <div className="flex flex-wrap gap-3">
                   <Button onClick={() => setTab("lessons")}>К занятиям ученика</Button>

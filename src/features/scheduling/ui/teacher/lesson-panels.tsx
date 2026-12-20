@@ -1,3 +1,15 @@
+import { CalendarClock, CalendarDays, Pencil, Repeat2, History } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogHeader,
+  DialogFooter,
+} from "@/shared/ui/kit/dialog";
+import { timezoneLabel } from "@/shared/dates/instant";
+import styles from "./lesson-sheet.module.css";
+import { selfBookingEnabled } from "@/config/env";
 import { LessonTimeOptions } from "./lesson-time-options";
 import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { useState, type ReactNode } from "react";
@@ -47,17 +59,17 @@ export function Field({
     <label className="grid gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">
         {label}
-        {hint && <span className="font-semibold"> · {hint}</span>}
+        {hint && <span className="font-semibold"> ({hint})</span>}
       </span>
       {children}
     </label>
   );
 }
 
-/** Момент API на часах зоны: «Понедельник, 23 ноября · 17:00». */
+/** Момент API на часах зоны: «Понедельник, 23 ноября в 17:00». */
 export function whenLabel(iso: string, timeZone: string): string {
   const { date, time } = zonedParts(iso, timeZone);
-  return `${formatLongDay(date)} · ${time}`;
+  return `${formatLongDay(date)} в ${time}`;
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -109,8 +121,8 @@ export function RequestsList({
           <li key={item.id} className="grid gap-1.5 rounded-xl border bg-card p-3">
             <b className="text-sm font-extrabold">
               {lesson.participants?.find((part) => part.card_id === item.cardId)?.name ??
-                "Участник"}{" "}
-              · {item.kind === "cancel" ? "Отмена" : "Перенос"} · {text.requestStatus[item.status]}
+                "Участник"}
+              , {item.kind === "cancel" ? "отмена" : "перенос"} ({text.requestStatus[item.status]})
             </b>
             {item.occurrences.map((occurrence) => (
               <span key={occurrence.lessonId} className="text-sm font-semibold tabular-nums">
@@ -188,7 +200,7 @@ export function NoticesList({
             className="grid gap-1 rounded-xl border bg-[var(--cab-warn-soft)] p-3"
           >
             <b className="text-sm font-extrabold">
-              {text.roles[notice.requesterRole]} · {text.noticeStatus[notice.status]}
+              {text.roles[notice.requesterRole]}, {text.noticeStatus[notice.status]}
             </b>
             {notice.reason && <span className="text-sm">{notice.reason}</span>}
             {notice.canWithdraw && (
@@ -225,7 +237,7 @@ export function HistoryList({
               {item.detail && <span className="text-sm">{item.detail}</span>}
               <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                 {whenLabel(item.occurredAt, timeZone)}
-                {item.who ? ` · ${item.who}` : ""}
+                {item.who ? `, ${item.who}` : ""}
               </span>
             </li>
           ))}
@@ -248,9 +260,7 @@ export type Panel = "move" | "edit" | "series" | "delete" | null;
 type Props = {
   lesson: LiveLesson;
   timeZone: string;
-  /** Урок изменился — обновить его в календаре. */
   onChanged: (lesson: LiveLesson) => void;
-  /** Изменилось больше одного урока или урок удалён — перезагрузить окно календаря. */
   onReload: () => void;
   onClose: () => void;
   upcoming: boolean;
@@ -258,22 +268,54 @@ type Props = {
   onPanelChange: (panel: Panel) => void;
 };
 
-/**
- * Действия и ленты урока в рабочей сборке — по логике интерфейса бэкенда (SCHEDULE-11…16): перенос — предложением
- * ученику, правка содержания урока или шаблона серии, отмена будущих дат серии, удаление; ниже — предложения
- * переноса, предупреждения о неявке и история урока.
- */
-export function LessonPanels({
+export function LessonDialog({
+  title,
+  description,
+  busy,
+  back,
+  children,
+  action,
+}: {
+  title: string;
+  description: string;
+  busy: boolean;
+  back: () => void;
+  children: ReactNode;
+  action: ReactNode;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) back();
+      }}
+    >
+      <DialogContent
+        overlayClassName={styles.overlay}
+        className={styles.dialog}
+        showCloseButton={!busy}
+      >
+        <DialogHeader className={styles.dialogHeading}>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <div className={styles.dialogBody}>{children}</div>
+        <DialogFooter className={styles.footer}>
+          <Button disabled={busy} onClick={back}>
+            Назад
+          </Button>
+          {action}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LessonHistory({
   lesson,
   timeZone,
-  onChanged,
   onReload,
-  onClose,
-  upcoming,
-  panel,
-  onPanelChange: setPanel,
-}: Props) {
-  const { notify } = useNotifier();
+}: Pick<Props, "lesson" | "timeZone" | "onReload">) {
   const cache = useSessionCache();
   const requestKey = keys.teacherRequests(lesson.id);
   const historyKey = keys.lessonHistory(lesson.id);
@@ -291,113 +333,15 @@ export function LessonPanels({
     void cache.invalidate(requestKey, historyKey);
   };
 
-  const fail = (error: unknown) => {
-    const code = lessonsErrorCode(error);
-    notify(error instanceof LocalTimeError ? error.message : describeError(error));
-    if (code === "versionConflict" || code === "stateConflict" || code === "precondition")
-      onReload();
-  };
-
-  const actions: { id: Exclude<Panel, null>; label: string; show: boolean }[] = [
-    { id: "move", label: text.move.open, show: upcoming && lesson.status === "scheduled" },
-    { id: "edit", label: text.edit.open, show: true },
-    { id: "series", label: "Управление серией", show: Boolean(lesson.seriesId) },
-    { id: "delete", label: text.remove.open, show: true },
-  ];
-
   return (
-    <>
-      <div
-        className="flex flex-wrap gap-1.5 px-4 pt-4"
-        role="group"
-        aria-label={cabinet.teacher.schedule.live.sheet.status}
-      >
-        {actions
-          .filter((action) => action.show)
-          .map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              aria-expanded={panel === action.id}
-              onClick={() => setPanel(panel === action.id ? null : action.id)}
-              className={cx(
-                "h-8 rounded-full border px-3 text-sm font-bold [font-family:inherit] transition-colors",
-                panel === action.id
-                  ? "border-primary bg-accent text-accent-foreground"
-                  : "border-border bg-card text-foreground hover:bg-secondary",
-                action.id === "delete" && panel !== action.id && "text-destructive",
-              )}
-            >
-              {action.label}
-            </button>
-          ))}
-      </div>
-
-      {panel === "move" && !lesson.group && (lesson.participants?.length ?? 0) === 1 && (
-        <div className="px-4">
-          <CabinetDetails title="Подробнее: предложить время на выбор">
-            <LessonTimeOptions lesson={lesson} timezone={timeZone} onConflict={onReload} />
-          </CabinetDetails>
-        </div>
-      )}
-      {panel === "move" && (
-        <MovePanel
-          key={lesson.version}
-          lesson={lesson}
-          timeZone={timeZone}
-          onSent={(changed) => {
-            notify(lessonWarning(changed) ?? "Новое время сохранено.");
-            onChanged(changed);
-            onReload();
-            setPanel(null);
-            void load();
-          }}
-          onError={fail}
-        />
-      )}
-      {panel === "edit" && (
-        <EditPanel
-          key={lesson.version}
-          lesson={lesson}
-          onSaved={(changed, many) => {
-            notify(text.edit.saved);
-            setPanel(null);
-            onChanged(changed);
-            if (many) onReload();
-          }}
-          onError={fail}
-        />
-      )}
-      {panel === "series" && lesson.seriesId && (
-        <div className="px-4 pt-4">
-          <SeriesOperations
-            seriesId={lesson.seriesId}
-            timeZone={timeZone}
-            onDone={() => {
-              onReload();
-            }}
-          />
-        </div>
-      )}
-      {panel === "delete" && (
-        <div className="grid gap-3 px-4 pt-4">
-          <p className="m-0 text-sm font-semibold text-muted-foreground">{text.remove.warn}</p>
-          <Button
-            variant="primary"
-            className="bg-destructive hover:bg-destructive/90"
-            onClick={() =>
-              void lessonsApi.remove(lesson).then(() => {
-                notify(text.remove.done);
-                onReload();
-                onClose();
-              }, fail)
-            }
-          >
-            {text.remove.confirm}
-          </Button>
-        </div>
-      )}
-
+    <details className={styles.history}>
+      <summary>
+        <History aria-hidden="true" size={18} />
+        История и запросы{" "}
+        {requests.some((item) => item.status === "pending") && (
+          <span className={styles.badge}>Ожидают решения</span>
+        )}
+      </summary>
       {loadError ? (
         <Section title="История и запросы">
           <p role="alert">{loadError}</p>
@@ -427,11 +371,145 @@ export function LessonPanels({
           />
         </>
       )}
+      {!loadError &&
+        !requestsQuery.isPending &&
+        !historyQuery.isPending &&
+        requests.length === 0 &&
+        history.length === 0 && <p>История пока пуста.</p>}
+    </details>
+  );
+}
+
+export function LessonPanels({
+  lesson,
+  timeZone,
+  onChanged,
+  onReload,
+  onClose,
+  upcoming,
+  panel,
+  onPanelChange: setPanel,
+}: Props) {
+  const { notify } = useNotifier();
+  const cache = useSessionCache();
+  const [deleting, setDeleting] = useState(false);
+  const back = () => setPanel(null);
+  const fail = (error: unknown) => {
+    const code = lessonsErrorCode(error);
+    notify(error instanceof LocalTimeError ? error.message : describeError(error));
+    if (code === "versionConflict" || code === "stateConflict" || code === "precondition")
+      onReload();
+  };
+
+  return (
+    <>
+      <div
+        className={styles.actions}
+        role="group"
+        aria-label={cabinet.teacher.schedule.live.sheet.status}
+      >
+        {upcoming && lesson.status === "scheduled" && (
+          <Button icon={CalendarClock} onClick={() => setPanel("move")}>
+            {text.move.open}
+          </Button>
+        )}
+        <Button
+          icon={Pencil}
+          aria-expanded={panel === "edit"}
+          onClick={() => setPanel(panel === "edit" ? null : "edit")}
+        >
+          {text.edit.open}
+        </Button>
+        {lesson.seriesId && (
+          <Button
+            icon={Repeat2}
+            aria-label="Управление серией"
+            aria-expanded={panel === "series"}
+            onClick={() => setPanel(panel === "series" ? null : "series")}
+          >
+            Серия
+          </Button>
+        )}
+      </div>
+      {panel === "move" && upcoming && lesson.status === "scheduled" && (
+        <MovePanel
+          key={lesson.id}
+          back={back}
+          onConflict={onReload}
+          lesson={lesson}
+          timeZone={timeZone}
+          onSent={(changed) => {
+            notify(lessonWarning(changed) ?? "Новое время сохранено.");
+            onChanged(changed);
+            onReload();
+            setPanel(null);
+            void cache.invalidate(keys.teacherRequests(lesson.id), keys.lessonHistory(lesson.id));
+          }}
+          onError={fail}
+        />
+      )}
+      {panel === "edit" && (
+        <EditPanel
+          key={lesson.version}
+          lesson={lesson}
+          onSaved={(changed, many) => {
+            notify(text.edit.saved);
+            setPanel(null);
+            onChanged(changed);
+            if (many) onReload();
+          }}
+          onError={fail}
+        />
+      )}
+      {panel === "series" && lesson.seriesId && (
+        <div className="px-4 pt-4">
+          <SeriesOperations
+            seriesId={lesson.seriesId}
+            timeZone={timeZone}
+            onDone={() => {
+              onReload();
+            }}
+          />
+        </div>
+      )}
+      {panel === "delete" && (
+        <LessonDialog
+          title="Удалить урок?"
+          description={whenLabel(lesson.startsAt, timeZone)}
+          busy={deleting}
+          back={back}
+          action={
+            <Button
+              className={styles.destructive}
+              loading={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  await lessonsApi.remove(lesson);
+                  notify(text.remove.done);
+                  onReload();
+                  onClose();
+                } catch (error) {
+                  fail(error);
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {text.remove.confirm}
+            </Button>
+          }
+        >
+          <p>{text.remove.warn}</p>
+        </LessonDialog>
+      )}
     </>
   );
 }
 
 function MovePanel({
+  back,
+  onConflict,
   lesson,
   timeZone,
   onSent,
@@ -439,6 +517,8 @@ function MovePanel({
 }: {
   lesson: LiveLesson;
   timeZone: string;
+  back: () => void;
+  onConflict: () => void;
   onSent: (changed: LiveLesson) => void;
   onError: (error: unknown) => void;
 }) {
@@ -467,11 +547,38 @@ function MovePanel({
   };
 
   return (
-    <div className="grid gap-3 px-4 pt-4">
-      <p className="m-0 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground">
-        Время и длительность изменятся после сохранения. Серии редактируются отдельно.
-      </p>
-      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <LessonDialog
+      title="Перенести урок"
+      description={
+        [
+          lesson.group?.name ?? lesson.participants?.map((person) => person.name).join(", "),
+          lesson.title,
+        ]
+          .filter(Boolean)
+          .join(", ") || "Занятие"
+      }
+      busy={busy}
+      back={back}
+      action={
+        <Button
+          variant="primary"
+          disabled={busy || !date || !time || !validDuration}
+          onClick={() => void send()}
+        >
+          Сохранить новое время
+        </Button>
+      }
+    >
+      <div className={styles.note}>
+        <small>Сейчас</small>
+        <b>
+          {whenLabel(lesson.startsAt, timeZone)}, {lesson.durationMinutes} мин
+        </b>
+      </div>
+      <h3>
+        <CalendarDays size={18} aria-hidden="true" /> Новое время
+      </h3>
+      <div className={styles.moveFields}>
         <Field label={text.move.date}>
           <input
             type="date"
@@ -500,14 +607,18 @@ function MovePanel({
           />
         </Field>
       </div>
-      <Button
-        variant="primary"
-        disabled={busy || !date || !time || !validDuration}
-        onClick={() => void send()}
-      >
-        Сохранить новое время
-      </Button>
-    </div>
+      <p className={styles.hint}>
+        {timezoneLabel(timeZone)}
+        {lesson.seriesId && " Изменится только этот урок серии."}
+      </p>{" "}
+      {selfBookingEnabled && !lesson.group && (lesson.participants?.length ?? 0) === 1 && (
+        <div className="px-4">
+          <CabinetDetails title="Подробнее: предложить время на выбор">
+            <LessonTimeOptions lesson={lesson} timezone={timeZone} onConflict={onConflict} />
+          </CabinetDetails>
+        </div>
+      )}
+    </LessonDialog>
   );
 }
 

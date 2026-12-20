@@ -24,7 +24,7 @@ export default function PreviewTools() {
   }, []);
   return (
     <details className="cabinet-preview-tools">
-      <summary>Просмотр · тестовые данные</summary>
+      <summary>Просмотр тестовых данных</summary>
       <p>
         Рабочие экраны с имитацией API. Изменения хранятся в памяти Vite. Реальные данные не
         используются.

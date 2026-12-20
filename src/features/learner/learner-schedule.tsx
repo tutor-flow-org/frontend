@@ -1,3 +1,4 @@
+import { selfBookingEnabled } from "@/config/env";
 import { timezoneLabel } from "../../shared/dates/instant";
 import { Pill } from "../../shared/cabinet/ui/pill";
 import { useZonedNow } from "../../shared/dates/use-zoned-now";
@@ -91,7 +92,7 @@ function LessonEntry({
         </span>
       </div>
       <LessonActions
-        role={role}
+        cabinetRole={role}
         lesson={lesson}
         zone={timezone}
         accountId={account.data?.id ?? null}
@@ -245,28 +246,30 @@ export function LearnerSchedule({
             ))}
           </ol>
         ))}
-      {cards.map((card) => (
-        <div
-          key={`${role}:${card.id}:${week}`}
-          className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 [overflow-wrap:anywhere]"
-        >
-          <b>{card.name}</b>
-          {card.canManageSchedule ? (
-            <AvailabilityPanel
-              role={role}
-              cardId={card.id}
-              zone={timezone}
-              from={from}
-              to={to}
-              onChanged={onChanged}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {card.archived ? learner.cards.archived : "Расписание доступно для просмотра."}
-            </p>
-          )}
-        </div>
-      ))}
+      {cards
+        .filter((card) => selfBookingEnabled || !card.canManageSchedule)
+        .map((card) => (
+          <div
+            key={`${role}:${card.id}:${week}`}
+            className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 [overflow-wrap:anywhere]"
+          >
+            <b>{card.name}</b>
+            {selfBookingEnabled && card.canManageSchedule ? (
+              <AvailabilityPanel
+                cabinetRole={role}
+                cardId={card.id}
+                zone={timezone}
+                from={from}
+                to={to}
+                onChanged={onChanged}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {card.archived ? learner.cards.archived : "Расписание доступно для просмотра."}
+              </p>
+            )}
+          </div>
+        ))}
     </section>
   );
 }

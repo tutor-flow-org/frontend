@@ -68,7 +68,6 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
         <CabinetLink className={styles.logo} href={routes.home} aria-label={text.homeLabel}>
           <BrandMark compactAt={420} />
         </CabinetLink>
-        <span className={styles.divider} aria-hidden="true" />
         <CabinetSwitcher
           className={styles.apps}
           pathname={pathname}
@@ -132,6 +131,22 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
               >
                 Настройки профиля
               </DropdownMenuItem>
+            )}
+            {!session.demo && role === "student" && !parent && (
+              <>
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => navigate(`${studentRoutes.home}?view=profile`)}
+                >
+                  Профиль и вход
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => navigate(`${studentRoutes.home}?view=connections`)}
+                >
+                  Подключения к преподавателям
+                </DropdownMenuItem>
+              </>
             )}
             <DropdownMenuItem className={itemClass} onSelect={session.logout}>
               <SignOut size={18} aria-hidden="true" />

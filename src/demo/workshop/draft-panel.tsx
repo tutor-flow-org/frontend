@@ -84,7 +84,7 @@ export function DraftPanel({ onSave, onPdf }: Props) {
             text.points(summary.points),
             text.minutes(summary.minutes),
           )}
-          {summary.count > 0 && ` · ${text.draft.auto(summary.auto, summary.count)}`}
+          {summary.count > 0 && `, ${text.draft.auto(summary.auto, summary.count)}`}
         </p>
       </header>
 

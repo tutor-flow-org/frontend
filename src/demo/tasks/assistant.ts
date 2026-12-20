@@ -128,7 +128,7 @@ export function replacementFor(
 const scopeLabel = (params: AssistantParams) =>
   [subjectOf(params.subject).label, examOf(params.exam ?? undefined)?.label]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
 const plural = (count: number, forms: [string, string, string]) => {
   const lastTwo = count % 100;
@@ -318,7 +318,7 @@ export function respond(request: string, context: AssistantContext): AssistantRe
   const fromAi = picked.filter((task) => task.source === "ai").length;
   return {
     kind: "draft",
-    text: `Добавила ${tasksWord(picked.length)}${number !== null ? ` №${number}` : ""} · ${scopeLabel(params)}${fromAi > 0 ? `, из них ${fromAi} — аналоги с проверенным ответом` : " из банка"}.`,
+    text: `Добавила ${tasksWord(picked.length)}${number !== null ? ` №${number}` : ""}, ${scopeLabel(params)}${fromAi > 0 ? `, из них ${fromAi} — аналоги с проверенным ответом` : " из банка"}.`,
     items: [...draft, ...picked],
   };
 }

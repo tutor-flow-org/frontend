@@ -93,7 +93,7 @@ export function StudentActivity({
                       <LessonState lesson={lesson} cardId={cardId} />
                       <strong>{lesson.title || "Урок"}</strong>
                       <span>
-                        {formatDate(lesson.startsAt)} · {lesson.durationMinutes} мин
+                        {formatDate(lesson.startsAt)}, {lesson.durationMinutes} мин
                       </span>
                     </button>
                   </li>
@@ -147,7 +147,7 @@ function LessonState({ lesson, cardId }: { lesson: LiveLesson; cardId: string })
     : moved
       ? "Перенесён"
       : check && history.isError
-        ? "Планируется · история недоступна"
+        ? "Планируется, история недоступна"
         : check && history.isPending
           ? "Уточняем время…"
           : {
@@ -158,12 +158,14 @@ function LessonState({ lesson, cardId }: { lesson: LiveLesson; cardId: string })
             }[lesson.status];
   return (
     <span className="text-sm">
-      {state} · Посещение ·{" "}
-      {participant?.attendance === "present"
-        ? "Присутствовал"
-        : participant?.attendance === "absent"
-          ? "Отсутствовал"
-          : "Нет отметки"}
+      {state}
+      <span className="block">
+        {participant?.attendance === "present"
+          ? "Присутствовал"
+          : participant?.attendance === "absent"
+            ? "Отсутствовал"
+            : "Нет отметки"}
+      </span>
     </span>
   );
 }

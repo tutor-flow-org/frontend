@@ -49,7 +49,7 @@ export function NextLessonCard({
       )}
       {next && (
         <span className={styles.nextNote}>
-          {schedule.time === students.mixedTime ? `${text.mixedTime} · ` : ""}
+          {schedule.time === students.mixedTime ? `${text.mixedTime}, ` : ""}
           {text.duration(next.durationMin)}
         </span>
       )}

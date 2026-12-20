@@ -23,14 +23,14 @@ const bookingLabels: Record<Booking["state"], string> = {
   invalidated: "Недействительна",
 };
 export function AvailabilityPanel({
-  role,
+  cabinetRole: role,
   cardId,
   zone,
   from,
   to,
   onChanged,
 }: {
-  role: CabinetRole;
+  cabinetRole: CabinetRole;
   cardId: string;
   zone: string;
   from: string;

@@ -3,6 +3,7 @@ export const keys = {
   account: ["account"] as const,
   profile: ["account", "profile"] as const,
   accountIdentity: ["account", "identity"] as const,
+  examPage: (number: number, page: number) => ["teacher", "exam", "russian", number, page] as const,
   teacherCards: ["teacher", "students"] as const,
   cardProfiles: (id: string) => ["teacher", "students", id, "profiles"] as const,
   cardParents: (id: string) => ["teacher", "students", id, "parents"] as const,
@@ -26,6 +27,9 @@ export const keys = {
   lessonPayments: (id: string) => ["teacher", "payments", "lesson", id] as const,
   lessonBalances: (id: string) => ["teacher", "payments", "balance", id] as const,
   unpaidLessonCount: ["teacher", "payments", "count"] as const,
+  paymentMonths: ["teacher", "payments", "months"] as const,
+  receivables: ["teacher", "payments", "receivables"] as const,
+  allOutstanding: ["teacher", "payments", "outstanding", "all"] as const,
   outstandingPayments: (cursor: { starts_at: string; lesson_id: string; card_id: string } | null) =>
     ["teacher", "payments", "outstanding", cursor] as const,
   monthPayments: (from: string, to: string) => ["teacher", "payments", "month", from, to] as const,
@@ -54,12 +58,14 @@ export const keys = {
   questions: ["teacher", "questions"] as const,
   questionList: (query = "") => ["teacher", "questions", query.trim()] as const,
   works: ["teacher", "works"] as const,
-  workList: (filters: { card_id?: string; batch_id?: string } = {}) =>
+  workList: (filters: { card_id?: string; batch_id?: string; lesson_id?: string } = {}) =>
     ["teacher", "works", "list", filters] as const,
   workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
   work: (id: string) => ["teacher", "works", "detail", id] as const,
   paperPages: (workId: string, itemId: string) =>
     ["teacher", "works", "pages", workId, itemId] as const,
+  reviewLists: ["teacher", "works", "review"] as const,
+  allReviews: ["teacher", "works", "review", "all"] as const,
   workReviews: (pending: boolean, afterId: string | null) =>
     ["teacher", "works", "review", pending, afterId] as const,
   workGroups: ["teacher", "groups", "work-choices"] as const,
@@ -86,6 +92,7 @@ export const keys = {
     ["learner", role, "schedule", "hours", cardId] as const,
   learnerWorks: (role: "student" | "parent", ids: string[]) =>
     ["learner", role, "works", "all", [...ids].sort()] as const,
+  studentWorkLists: ["learner", "student", "works", "all"] as const,
   studentWorks: (cardId: string) => ["learner", "student", "works", cardId] as const,
   adultWorkResults: (cardId: string) => ["learner", "parent", "works", cardId] as const,
   studentWork: (cardId: string, workId: string) =>

@@ -1,3 +1,13 @@
+import { CalendarClock } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/shared/ui/kit/dialog";
+import styles from "./lesson-sheet.module.css";
 import { timezoneLabel } from "../../../../shared/dates/instant";
 import { useRef, useState, type FormEvent } from "react";
 import { calendarBlocksApi, type CalendarBlock } from "../../api/calendar-blocks";
@@ -6,7 +16,46 @@ import { keys } from "../../../../shared/api/query-keys";
 import { describeError } from "../../../../shared/api/client";
 import { Button } from "../../../../shared/cabinet/ui/button";
 import { zonedParts } from "../../../../shared/dates/zoned";
-export function CalendarBlocks({ timezone }: { timezone: string }) {
+
+export function PersonalBlocksDialog({ timezone }: { timezone: string }) {
+  const [pending, setPending] = useState(false);
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!pending) setOpen(value);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button icon={CalendarClock} className="my-5 rounded-full">
+          Личные блоки
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        className={styles.dialog}
+        overlayClassName={styles.overlay}
+        showCloseButton={!pending}
+      >
+        <DialogHeader className={styles.dialogHeading}>
+          <DialogTitle>Личные блоки</DialogTitle>
+          <DialogDescription>Это время будет отмечено в вашем календаре.</DialogDescription>
+        </DialogHeader>
+        <div className={styles.dialogBody}>
+          <CalendarBlocks timezone={timezone} onPending={setPending} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CalendarBlocks({
+  timezone,
+  onPending,
+}: {
+  timezone: string;
+  onPending?: (pending: boolean) => void;
+}) {
   const cache = useSessionCache();
   const query = useSessionQuery(keys.calendarBlocks, calendarBlocksApi.list);
   const blocks = query.data ?? null;
@@ -20,6 +69,7 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
   const load = () => cache.invalidate(keys.schedule, keys.learner);
   async function run(action: () => Promise<void>) {
     setPending(true);
+    onPending?.(true);
     setError("");
     setStatus("");
     try {
@@ -28,6 +78,7 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
       setError(describeError(reason));
     } finally {
       setPending(false);
+      onPending?.(false);
     }
   }
   function save(event: FormEvent<HTMLFormElement>) {
@@ -43,11 +94,11 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
         if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
         await calendarBlocksApi.create(local, duration, attempt.current.id);
       }
-      setStatus(editing ? "Личный блок сохранён." : "Личный блок добавлен.");
       setEditing(null);
       attempt.current = null;
       form.reset();
       await load();
+      setStatus(editing ? "Личный блок сохранён." : "Личный блок добавлен.");
     });
   }
   const start = editing ? zonedParts(editing.starts_at, timezone) : null;
@@ -55,10 +106,10 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
   const input = "rounded-xl border bg-card px-3 py-2 text-sm";
   return (
     <section
-      className="m-4 grid gap-4 rounded-3xl border bg-card p-5"
+      className={onPending ? styles.blocks : "m-4 grid gap-4 rounded-3xl border bg-card p-5"}
       aria-label="Личные блоки календаря"
     >
-      <h2 className="text-xl font-black">Личные блоки календаря</h2>
+      {!onPending && <h2 className="text-xl font-black">Личные блоки календаря</h2>}
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
       {blocks === null && !pending && (
@@ -80,7 +131,7 @@ export function CalendarBlocks({ timezone }: { timezone: string }) {
                 }).format(new Date(block.starts_at))}
               </time>
               <span>
-                {timezoneLabel(block.timezone)} · {block.duration_minutes} мин
+                {timezoneLabel(block.timezone)}, {block.duration_minutes} мин
               </span>
               <Button size="sm" disabled={pending} onClick={() => setEditing(block)}>
                 Изменить блок

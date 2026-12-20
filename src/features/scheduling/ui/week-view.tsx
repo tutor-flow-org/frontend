@@ -1,3 +1,4 @@
+import { Clock3 } from "lucide-react";
 import type { MouseEvent } from "react";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import type { ScheduleData, ScheduleLesson } from "../../../shared/cabinet/model/types";
@@ -54,7 +55,9 @@ export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: P
         className={styles.week}
         style={{ "--days": dates.length, "--hours": hours.length } as React.CSSProperties}
       >
-        <div className={styles.corner} />
+        <div className={styles.corner}>
+          <Clock3 size={18} aria-hidden="true" />
+        </div>
         {dates.map((day) => (
           <div key={day} className={cx(styles.dayHead, day === today && styles.todayHead)}>
             <span>{cabinet.weekdays[weekdayIndex(day)]}</span>
@@ -93,7 +96,7 @@ export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: P
                     className={styles.busyPeriod}
                     role="note"
                     aria-label={`Личная занятость: ${day}, ${period.start}–${period.end}, ${period.durationMin} мин`}
-                    title={`Личная занятость · ${period.start}–${period.end}`}
+                    title={`Личная занятость ${period.start}–${period.end}`}
                     style={{
                       top: `calc(var(--schedule-hour-height) * ${position.topHours} + 1px)`,
                       height: `max(12px, calc(var(--schedule-hour-height) * ${position.heightHours} - 2px))`,
@@ -145,10 +148,10 @@ export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: P
                   past={isPast(lesson, today, now)}
                   onOpen={onOpen}
                   position={{
-                    top: `calc(var(--schedule-hour-height) * ${position.topHours} + 1px)`,
-                    height: `calc(var(--schedule-hour-height) * ${position.heightHours} - 2px)`,
-                    left: `calc(${(100 / columns) * column}% + 2px)`,
-                    width: `calc(${100 / columns}% - 4px)`,
+                    top: `calc(var(--schedule-hour-height) * ${position.topHours} + 3px)`,
+                    height: `max(4px, calc(var(--schedule-hour-height) * ${position.heightHours} - 6px))`,
+                    left: `calc(${(100 / columns) * column}% + 4px)`,
+                    width: `calc(${100 / columns}% - 8px)`,
                   }}
                 />
               );
@@ -157,6 +160,7 @@ export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: P
               <div
                 className={styles.now}
                 style={{ top: `calc(var(--schedule-hour-height) * ${nowOffset})` }}
+                data-time={now}
                 role="img"
                 aria-label={`${text.now} ${now}`}
               />

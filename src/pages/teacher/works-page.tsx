@@ -25,6 +25,7 @@ import { useZonedNow } from "../../shared/dates/use-zoned-now";
 export function WorksPage() {
   const search = new URLSearchParams(useSearch());
   const context = {
+    materialId: search.get("material") || undefined,
     lessonId: search.get("lesson") || undefined,
     cardId: search.get("card") || undefined,
     groupId: search.get("group") || undefined,
@@ -33,7 +34,7 @@ export function WorksPage() {
   };
   return (
     <ContextWorksPage
-      key={`${context.lessonId}:${context.cardId}:${context.groupId}:${context.testId}:${context.testVersion}`}
+      key={`${context.materialId}:${context.lessonId}:${context.cardId}:${context.groupId}:${context.testId}:${context.testVersion}`}
       context={context}
     />
   );
@@ -42,7 +43,8 @@ export function WorksPage() {
 function ContextWorksPage({ context }: { context: WorkContext }) {
   const { timezone: zone } = useSession();
   const { instant: now } = useZonedNow(zone);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const workId = new URLSearchParams(useSearch()).get("work");
+  const [selectedId, setSelectedId] = useState<string | null>(workId);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [commandError, setError] = useState("");
@@ -120,7 +122,11 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
   const create = (input: WorkInput) =>
     run(async () => {
       const result = await worksApi.create(input);
-      setMessage(`Назначено: ${result.works.length}`);
+      setMessage(
+        input.library_only
+          ? `Материалы отправлены. Получателей — ${result.works.length}`
+          : `Назначено: ${result.works.length}`,
+      );
       await cache.invalidate(keys.works, keys.learner);
     });
   const change = async (
@@ -141,6 +147,19 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
       setRevision((n) => n + 1);
     });
   };
+  const focused = workId !== null && selectedId === workId;
+  const panel = choices && detail && batch && (
+    <WorkDetailPanel
+      key={detail.id + ":" + revision}
+      detail={detail}
+      batch={batch}
+      choices={choices}
+      zone={zone}
+      busy={busy}
+      onClose={() => setSelectedId(null)}
+      onChange={change}
+    />
+  );
   const visibleRows = rows?.filter((item) => !filter || item.card_id === filter);
   return (
     <section className="grid min-w-0 gap-4 pb-16 [overflow-wrap:anywhere]">
@@ -166,6 +185,7 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
       {(!rows || !choices) && !error && <p role="status">Загружаем работы…</p>}
       {choices && rows && (
         <>
+          {focused && panel}
           {!context.lessonId || recipients.data ? (
             <WorkForm
               choices={choices}
@@ -205,8 +225,11 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
               {visibleRows?.map((item) => (
                 <li key={item.id} className="grid gap-1 rounded-xl border p-3">
                   <b>{item.title}</b>
+                  {item.library_only && (
+                    <span>Материалы без сдачи{item.subject ? ` — ${item.subject}` : ""}</span>
+                  )}
                   <span>
-                    {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"} ·{" "}
+                    {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"},{" "}
                     {workStatus(item, now)}
                   </span>
                   <span className="text-sm text-muted-foreground">
@@ -228,18 +251,7 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
             </ul>
           </section>
           {detailsPending && <p role="status">Загружаем работу…</p>}
-          {detail && batch && (
-            <WorkDetailPanel
-              key={`${detail.id}:${revision}`}
-              detail={detail}
-              batch={batch}
-              choices={choices}
-              zone={zone}
-              busy={busy}
-              onClose={() => setSelectedId(null)}
-              onChange={change}
-            />
-          )}
+          {!focused && panel}
         </>
       )}
     </section>

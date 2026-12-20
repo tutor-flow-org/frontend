@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { ScheduleLesson } from "../../../shared/cabinet/model/types";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import { cx } from "../../../shared/cabinet/ui/cx";
@@ -33,6 +34,9 @@ export function LessonBlock({ lesson, past, position, onOpen }: Props) {
               : student.name.split(" ")[0]}
           </span>
           <span className={styles.blockTime}>{lessonTime(lesson)}</span>
+          {lesson.status === "completed" && (
+            <Check size={14} className={styles.complete} aria-hidden="true" />
+          )}
           {student.payment === "debt" && (
             <span className={styles.blockDebt}>{cabinet.teacher.schedule.pay.debt}</span>
           )}

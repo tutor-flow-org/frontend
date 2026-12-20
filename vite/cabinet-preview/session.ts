@@ -47,7 +47,7 @@ export class PreviewSession {
   readonly accountId = randomUUID();
   readonly csrf = randomUUID();
   authenticated = true;
-  private profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
+  private profile = { display_name: "Анна (тестовый профиль)", timezone: "Asia/Novosibirsk" };
   private settings: Body = { default_price: price, duration_minutes: 60 };
   private cards: Card[] = [];
   private readonly groupId = randomUUID();
@@ -66,7 +66,7 @@ export class PreviewSession {
   configure(options: PreviewOptions) {
     this.options = structuredClone(options);
     this.authenticated = true;
-    this.profile = { display_name: "Анна · тестовый профиль", timezone: "Asia/Novosibirsk" };
+    this.profile = { display_name: "Анна (тестовый профиль)", timezone: "Asia/Novosibirsk" };
     this.settings = { default_price: price, duration_minutes: 60 };
     this.seed();
   }
@@ -226,7 +226,7 @@ export class PreviewSession {
       const group: Schema<"GroupView"> = {
         id: this.groupId,
         teacher_id: this.accountId,
-        name: "Пример · Математика",
+        name: "Пример группы по математике",
         archived: false,
         notes: null,
         total_price: {
@@ -379,6 +379,7 @@ export class PreviewSession {
       this.blocks = this.blocks.filter((block) => block.id !== blockId);
       return ok({}, 204);
     }
+    if (method === "GET" && route === "/lesson-payment-months") return ok([]);
     if (method === "GET" && route === "/lesson-receivables/count") return ok({ count: 0 });
     // Эти существующие экраны можно осмотреть в пустом состоянии. Запись здесь не имитируется.
     if (
@@ -422,7 +423,7 @@ export class PreviewSession {
             ? [
                 {
                   account_id: "preview-other-adult",
-                  display_name: "Второй взрослый · тестовый профиль",
+                  display_name: "Второй взрослый (тестовый профиль)",
                 },
               ]
             : [],
@@ -477,7 +478,7 @@ export class PreviewSession {
       return page(
         linked.map((card) => ({
           card_id: card.id,
-          teacher_name: "Анна · тестовый преподаватель",
+          teacher_name: "Анна (тестовый преподаватель)",
           ...(kind === "students" ? { student_name: card.name } : {}),
           archived: card.archived,
           can_manage_schedule:

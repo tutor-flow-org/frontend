@@ -2,21 +2,18 @@ import { ArrowRight, Check, CircleMinus } from "lucide-react";
 import { useState } from "react";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import type { Person } from "../../../shared/cabinet/model/types";
-import type { FreeWindowLink, LessonRow } from "../../../shared/cabinet/model/types";
+import type { LessonRow } from "../../../shared/cabinet/model/types";
 import { formatCountdown } from "../../../shared/cabinet/model/format";
 import { lessonMark, type LessonMark } from "../model/overview";
 import { Avatar } from "../../../shared/cabinet/ui/avatar";
 import { Button } from "../../../shared/cabinet/ui/button";
-import { CabinetLink } from "../../../shared/cabinet/ui/cabinet-link";
 import { OverviewSection } from "./overview-section";
 import { addDays, formatDayMonth } from "../../../shared/dates/dates";
 import { cx } from "../../../shared/cabinet/ui/cx";
 import { useNotifier } from "../../../shared/cabinet/ui/notifications";
 import styles from "./overview.module.css";
-import { scheduleHref } from "../../scheduling/ui/use-schedule-url";
 
 const text = cabinet.teacher.overview.today;
-const MAX_FREE_WINDOWS = 3;
 
 type PersonOf = (lesson: LessonRow) => Pick<Person, "name" | "initials" | "color">;
 
@@ -43,9 +40,9 @@ function LessonLine({ lesson, mark, onOpen, onMark, personOf }: LineProps) {
         <span className={styles.person}>
           <b>{student.name}</b>
           <small>
-            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </small>
         </span>
       </button>
@@ -94,14 +91,16 @@ function NextLesson({
         <span className={styles.person}>
           <b>{student.name}</b>
           <small>
-            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </small>
         </span>
       </button>
       <div className={styles.nextActions}>
-        <span className={styles.countdown}>{formatCountdown(lesson.minutes)}</span>
+        <span className={styles.countdown}>
+          {lesson.minutes <= 0 ? "Сейчас" : formatCountdown(lesson.minutes)}
+        </span>
         <Button variant="lime" className={styles.detailsButton} onClick={onJoin}>
           {joinLabel ?? text.join}
           <ArrowRight size={16} aria-hidden="true" />
@@ -111,34 +110,8 @@ function NextLesson({
   );
 }
 
-function EmptyToday({ windows, today }: { windows: FreeWindowLink[]; today: string }) {
-  return (
-    <div className="py-4">
-      <p className="m-0 text-base font-extrabold">{text.empty}</p>
-      {windows.length > 0 && (
-        <>
-          <p className="m-0 mt-3 text-sm font-semibold text-muted-foreground">{text.freeTitle}</p>
-          <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-            {windows.slice(0, MAX_FREE_WINDOWS).map((window) => (
-              <li key={window.label}>
-                <CabinetLink
-                  href={scheduleHref("day", window.date, today)}
-                  className="inline-flex rounded-full border border-border px-3 py-1.5 text-sm font-bold text-foreground no-underline tabular-nums transition-colors hover:bg-secondary"
-                >
-                  {window.label}
-                </CabinetLink>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
-  );
-}
-
 type Props = {
   lessons: { today: LessonRow[]; tomorrow: LessonRow[] };
-  freeWindows: FreeWindowLink[];
   today: string;
   onOpen: (id: string) => void;
   personOf: PersonOf;
@@ -151,7 +124,6 @@ type Props = {
 
 export function TodayCard({
   lessons,
-  freeWindows,
   today,
   onOpen,
   personOf,
@@ -191,7 +163,7 @@ export function TodayCard({
     <OverviewSection title={text.title} icon={showIcon ? "upcoming-lessons" : undefined}>
       <h3 className={styles.day}>{cabinet.teacher.overview.mainDate(formatDayMonth(today))}</h3>
       {lessons.today.length === 0 ? (
-        <EmptyToday windows={freeWindows} today={today} />
+        <p className="m-0 py-4 text-base font-extrabold">{text.empty}</p>
       ) : (
         <ul className={styles.timeline}>
           {lessons.today.map((lesson, index) =>

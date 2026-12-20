@@ -32,7 +32,7 @@ export function formatTimesPerWeek(count: number): string {
 }
 
 export function formatPackage(lessons: number, priceKopecks: number, left: number): string {
-  return `${lessons} × ${formatRubles(priceKopecks)} · осталось ${left}`;
+  return `${lessons} × ${formatRubles(priceKopecks)}, осталось ${left}`;
 }
 
 export function formatCountdown(minutes: number): string {

@@ -92,9 +92,12 @@ function ChildPasswordSettings() {
     </form>
   );
 }
-export function LearnerProfileDetails() {
+export function LearnerProfileDetails({ expanded = false }: { expanded?: boolean } = {}) {
   return (
-    <CabinetDetails title="Подробнее: профиль и вход">
+    <CabinetDetails
+      initiallyOpen={expanded}
+      title={expanded ? "Профиль и вход" : "Подробнее: профиль и вход"}
+    >
       <ProfileSettings>
         <ChildPasswordSettings />
       </ProfileSettings>

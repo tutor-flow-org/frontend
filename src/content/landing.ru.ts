@@ -93,7 +93,7 @@ const showcase: ShowcaseItem[] = [
     points: ["Банк ЕГЭ и ОГЭ", "Ответы и разбор"],
     image: "/demo/features/ai.webp",
     imageAlt: "Экран «Задания»: ИИ-помощник собрал восемь задач по уравнениям с ответами",
-    href: teacherRoutes.tasksCreate,
+    href: teacherRoutes.tests,
   },
   {
     id: "review",
@@ -107,8 +107,8 @@ const showcase: ShowcaseItem[] = [
   {
     id: "schedule",
     title: "Расписание",
-    text: "День, неделя, месяц или список. Регулярные уроки, долги и свободное время видны сразу.",
-    points: ["Повтор уроков", "Свободные окна"],
+    text: "День, неделя, месяц или список. Регулярные уроки, переносы и отмены видны сразу.",
+    points: ["Повтор уроков", "Переносы"],
     image: "/demo/features/schedule.webp",
     imageAlt: "Экран «Расписание»: неделя с уроками учеников и пометками о долге",
     href: teacherRoutes.schedule,
@@ -485,7 +485,7 @@ export const landing = {
             title: `До ${freeStudentsLimit} учеников`,
             text: "Ученики и родители подключаются по ссылке",
           },
-          { title: "Расписание", text: "Регулярные уроки, переносы и свободные окна" },
+          { title: "Расписание", text: "Регулярные уроки, переносы и отмены" },
           { title: "Баланс и оплаты", text: "Долг и предоплата считаются сами" },
           { title: "Напоминания об уроках", text: "Ученику в Telegram или на почту" },
         ],

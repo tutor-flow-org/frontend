@@ -1,3 +1,5 @@
+import { Download } from "lucide-react";
+import { MaterialPdf } from "./material-pdf";
 import { RichText } from "../rich-text";
 import { useState, type ReactNode } from "react";
 import { worksApi, type QuestionPreview, type WorkItem } from "../../api/works";
@@ -8,6 +10,23 @@ import { useSessionCache } from "../../../../shared/api/query";
 import { keys } from "../../../../shared/api/query-keys";
 import { WorkImage } from "../work-image";
 import { testImageTypes } from "../../api/attachment-blob";
+
+function LearnerPrompt({ question }: { question: QuestionPreview }) {
+  const { exam_number: number, text } = question;
+  const split = text.indexOf("\n");
+  if ((number === 4 || number === 5 || number === 17) && split > 0)
+    return (
+      <div data-learner-question data-exam={number}>
+        <RichText value={text.slice(0, split)} />
+        <RichText value={text.slice(split + 1)} />
+      </div>
+    );
+  return (
+    <div data-learner-question>
+      <RichText value={text} />
+    </div>
+  );
+}
 
 function SafeLinks({ links }: { links: string[] }) {
   return (
@@ -39,6 +58,8 @@ export function WorkContent({
   renderAnswer,
   renderFeedback,
   showCopy = true,
+  activeIndex,
+  learnerView = false,
 }: {
   item: WorkItem;
   files: MaterialFile[];
@@ -48,6 +69,8 @@ export function WorkContent({
   renderAnswer?: (question: QuestionPreview, index: number) => ReactNode;
   renderFeedback?: (question: QuestionPreview, index: number) => ReactNode;
   showCopy?: boolean;
+  activeIndex?: number;
+  learnerView?: boolean;
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -99,7 +122,9 @@ export function WorkContent({
     : questions;
   return (
     <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
-      <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
+      {!learnerView && activeIndex === undefined && (
+        <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
+      )}
       {!cardId && showCopy && (
         <div>
           <Button type="button" disabled={saving || saved} onClick={() => void save()}>
@@ -112,19 +137,34 @@ export function WorkContent({
           {item.material.description && <p>{item.material.description}</p>}
           <RichText value={item.material.text} />
           <SafeLinks links={item.material.links} />
+          {learnerView &&
+            item.material.file_ids
+              .filter((id) => imageIds.has(id))
+              .map((id) => (
+                <WorkImage key={id} workId={workId} itemId={item.id} fileId={id} cardId={cardId} />
+              ))}
         </>
       )}
       {item.test && (
         <>
-          {submission && <p className="text-sm font-bold">Тест сдан</p>}
+          {submission && activeIndex === undefined && (
+            <p className="text-sm font-bold">Тест сдан</p>
+          )}
           <ol className="m-0 grid list-none gap-3 p-0">
             {ordered.map((question, index) => {
+              if (activeIndex !== undefined && index !== activeIndex) return null;
               const answer = submission?.answers[question.id];
               const score = submission?.automatic_points[question.id];
               return (
                 <li key={question.id} className="grid gap-1">
-                  <p className="text-sm font-bold">Вопрос {index + 1}</p>
-                  <RichText value={question.text} />
+                  {activeIndex === undefined && (
+                    <p className="text-sm font-bold">Вопрос {index + 1}</p>
+                  )}
+                  {learnerView ? (
+                    <LearnerPrompt question={question} />
+                  ) : (
+                    <RichText value={question.text} />
+                  )}
                   <SafeLinks links={question.links} />
                   {question.file_ids
                     .filter((id) => imageIds.has(id))
@@ -157,8 +197,8 @@ export function WorkContent({
                             : answer?.map((option) => question.options[option]).join(", ") ||
                               "Пропущен"}
                       </p>
-                      {score !== undefined && !renderFeedback && (
-                        <p>Баллы за выбор варианта: {score}</p>
+                      {score !== undefined && !renderFeedback && activeIndex === undefined && (
+                        <p>Автопроверка {score}</p>
                       )}
                     </div>
                   )}
@@ -170,12 +210,20 @@ export function WorkContent({
         </>
       )}
       {files
-        .filter((file) => fileIds.has(file.id))
+        .filter(
+          (file) =>
+            fileIds.has(file.id) &&
+            (activeIndex === undefined || ordered[activeIndex]?.file_ids.includes(file.id)),
+        )
         .map((file) => (
           <div key={file.id}>
-            <Button type="button" onClick={() => void download(file)}>
+            <Button type="button" onClick={() => void download(file)} icon={Download}>
+              {learnerView && item.material ? "Скачать " : ""}
               {file.filename}
             </Button>
+            {learnerView && item.material && cardId && file.media_type === "application/pdf" && (
+              <MaterialPdf workId={workId} itemId={item.id} cardId={cardId} file={file} />
+            )}
           </div>
         ))}
       {error && (

@@ -15,7 +15,7 @@ export function DraftDock() {
       <div className="flex items-center gap-3 rounded-full border bg-[var(--color-ink)] py-1.5 pr-1.5 pl-4 text-sm font-bold text-white shadow-lg">
         <ClipboardList size={16} aria-hidden="true" />
         <span className="tabular-nums">
-          {text.dock.label} · {text.count(summary.count)} · {text.minutes(summary.minutes)}
+          {text.dock.label}, {text.count(summary.count)}, {text.minutes(summary.minutes)}
         </span>
         <Button
           size="sm"

@@ -58,7 +58,7 @@ const baseDetails: Record<string, Omit<StudentDetails, "materials">> = {
         ],
       },
     ],
-    trainer: { solvedWeek: 34, accuracy: 74, weak: "№15 · Н и НН" },
+    trainer: { solvedWeek: 34, accuracy: 74, weak: "№15 Н и НН" },
     notes: [
       {
         date: "2026-11-14",
@@ -107,7 +107,7 @@ const baseDetails: Record<string, Omit<StudentDetails, "materials">> = {
         ],
       },
     ],
-    trainer: { solvedWeek: 52, accuracy: 91, weak: "№5 · орфография" },
+    trainer: { solvedWeek: 52, accuracy: 91, weak: "№5 орфография" },
     notes: [{ date: "2026-11-13", text: "Остался один урок, предложить новый абонемент." }],
   },
   petrov: {
@@ -183,7 +183,7 @@ const baseDetails: Record<string, Omit<StudentDetails, "materials">> = {
         mistakes: [],
       },
     ],
-    trainer: { solvedWeek: 21, accuracy: 69, weak: "№3 · пунктуация" },
+    trainer: { solvedWeek: 21, accuracy: 69, weak: "№3 пунктуация" },
     notes: [],
   },
   volkova: {
@@ -206,7 +206,7 @@ const baseDetails: Record<string, Omit<StudentDetails, "materials">> = {
         ],
       },
     ],
-    trainer: { solvedWeek: 9, accuracy: 80, weak: "№16 · запятые в ССП" },
+    trainer: { solvedWeek: 9, accuracy: 80, weak: "№16 запятые в ССП" },
     notes: [{ date: "2026-11-11", text: "Занимается реже обычного." }],
   },
   sokolov: { payments: [], tasks: [], trainer: null, notes: [] },

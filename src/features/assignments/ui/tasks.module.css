@@ -1,3 +1,38 @@
+.workspaceHeading,
+.workspaceNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.workspaceHeading h1 {
+  font: 900 var(--fs-3xl)/1.2 var(--font-display);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.workspaceNav .tabs {
+  margin: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 550px) {
+  .workspaceNav .tabs {
+    width: 100%;
+  }
+  .workspaceNav {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .workspaceHeading h1 {
+    font-size: var(--fs-2xl);
+  }
+  .workspaceNav .tabs [data-slot="tabs-trigger"] {
+    font-size: var(--fs-xs);
+    padding-inline: 9px;
+  }
+}
 .page {
   color: var(--color-ink);
 }
@@ -31,19 +66,22 @@
 }
 .tabs [data-slot="tabs-list"] {
   height: auto;
-  padding: 4px;
+  box-shadow: none;
+  padding: 3px;
   gap: 4px;
   border: 1px solid var(--main-line);
   border-radius: var(--radius-input);
   background: var(--color-paper);
 }
 .tabs [data-slot="tabs-trigger"] {
-  min-height: 36px;
-  padding-inline: 20px;
+  min-height: 32px;
+  height: auto;
+  padding-inline: 13px;
   border-radius: var(--radius-sm);
   font-size: var(--fs-sm);
 }
 .tabs [data-slot="tabs-trigger"][data-state="active"] {
+  border-color: transparent;
   background: var(--main-highlight);
   color: var(--color-blue);
   box-shadow: none;
@@ -443,9 +481,14 @@
   width: 42px;
   height: 42px;
   border-radius: var(--radius-input);
-  background: var(--color-lime);
+  background: var(--main-highlight);
+  color: var(--color-blue);
   display: grid;
   place-items: center;
+}
+.assistant .panelTitle > span {
+  background: #efeaff;
+  color: #6138b0;
 }
 .panelTitle > div {
   flex: 1 1 190px;
@@ -527,5 +570,11 @@
   .compose button {
     min-height: 40px;
     white-space: normal;
+  }
+}
+
+@media (pointer: coarse) {
+  .workspaceNav .tabs [data-slot="tabs-trigger"] {
+    min-height: 44px;
   }
 }

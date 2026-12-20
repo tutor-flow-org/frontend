@@ -17,6 +17,15 @@ export type LessonState = Pick<
   | "participation_cancelled"
 >;
 export type OwnLesson = LessonState &
+  Partial<
+    Pick<
+      Schema<"OwnLessonView">,
+      | "delivery_format"
+      | "profile_subject"
+      | "cancellation_reason"
+      | "participation_cancellation_reason"
+    >
+  > &
   Pick<
     Schema<"OwnLessonView">,
     "version" | "can_reply" | "confirmation" | "group" | "series_id" | "meeting_url"

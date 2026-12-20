@@ -40,7 +40,7 @@ const example2 = "Найдите 20% от 150.\nОбъясните, как вы�
 function sample(title: string, text: string): Assignment {
   return {
     id: randomUUID(),
-    title: "Пример · " + title,
+    title: "Пример: " + title,
     text,
     description: null,
     files: [],
@@ -59,7 +59,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
   ): QuestionView => ({
     id: randomUUID(),
     text,
-    source: "Демо-агент · " + source,
+    source: "Демо-агент " + source,
     topic,
     answer_key,
     criteria,
@@ -86,7 +86,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
           : repeat
             ? "Решите 4x = 16."
             : "Найдите x, если 2x = 14.",
-        old?.source?.replace(/^Демо-агент · /, "") || "Замена",
+        old?.source?.replace(/^Демо-агент /, "") || "Замена",
         old?.topic || "Уравнения",
         percent ? (repeat ? "8" : "20") : repeat ? "4" : "7",
         "1 балл за точный ответ.",
@@ -99,7 +99,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
       const percent = m.text === example2;
       const topic = percent ? "Проценты" : m.text === example1 ? "Уравнения" : m.title;
       const source =
-        m.title + (m.files.length ? " · " + m.files.map((f) => f.filename).join(", ") : "");
+        m.title + (m.files.length ? ", " + m.files.map((f) => f.filename).join(", ") : "");
       if (input.mode === "extract" && m.text.trim()) {
         return m.text
           .split(/\n+/)
@@ -153,6 +153,12 @@ function preview(test: InteractiveTest) {
     })),
   };
 }
+function normalizedAnswer(input: string) {
+  const text = input.trim().replace(/\s+/gu, " ").toLowerCase();
+  return /^[+−-]?[0-9]+(?:[.,][0-9]+)?$/.test(text)
+    ? text.replace(",", ".").replace("−", "-")
+    : text;
+}
 function automatic(item: Item) {
   const scores: Record<string, number> = {};
   if (!item.paper)
@@ -168,7 +174,10 @@ function automatic(item: Item) {
       if (q.answer_type === "short" && q.answer_key)
         scores[q.id] =
           typeof answer === "string" &&
-          answer.trim().toLowerCase() === q.answer_key.trim().toLowerCase()
+          !!answer.trim() &&
+          q.answer_key
+            .split(/\r?\n/)
+            .some((line) => normalizedAnswer(answer) === normalizedAnswer(line))
             ? q.points
             : 0;
     }
@@ -251,6 +260,9 @@ function summary(work: Work, includeQuestions = false): TeacherWork {
             {
               title: item.test.title,
               item_id: item.id,
+              paper: item.paper,
+              started: !!item.attempt,
+              has_unpublished_changes: item.review?.has_unpublished_changes ?? false,
               submitted_at: item.attempt?.submitted_at ?? null,
               published_at: item.result?.published_at ?? null,
               questions:
@@ -285,6 +297,26 @@ function student(work: Work, detail = false) {
     archived,
   } = work;
   const visible = Date.parse(opens_at) <= Date.now();
+  const items = visible ? work.items : [];
+  const next = items
+    .filter((item) => item.test && !item.attempt?.submitted_at)
+    .sort((a, b) => Number(!!b.attempt) - Number(!!a.attempt))[0];
+  const latest = items
+    .flatMap(({ id, result }) =>
+      result
+        ? [
+            {
+              item_id: id,
+              title: result.title,
+              points: result.points,
+              maximum_points: result.maximum_points,
+              comment: result.comment,
+              published_at: result.published_at,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))[0];
   return {
     id,
     card_id,
@@ -297,8 +329,17 @@ function student(work: Work, detail = false) {
     cancelled_at,
     archived,
     content_visible: visible,
-    tests_submitted: work.items.filter((i) => i.attempt?.submitted_at).length,
-    tests_published: work.items.filter((i) => i.result).length,
+    tests_submitted: items.filter((i) => i.attempt?.submitted_at).length,
+    tests_published: items.filter((i) => i.result).length,
+    next_test: next?.test
+      ? {
+          item_id: next.id,
+          started: !!next.attempt,
+          total: next.test.items.length,
+          answered: Object.keys(next.attempt?.answers ?? {}).length,
+        }
+      : null,
+    latest_result: latest ?? null,
     ...(detail && visible
       ? {
           files: work.files,
@@ -310,7 +351,7 @@ function student(work: Work, detail = false) {
             material: i.material,
             attempt: i.attempt,
             attempt_available: true,
-            result: i.result,
+            result: i.result ?? null,
           })),
         }
       : { items: null, files: [] }),
@@ -515,7 +556,7 @@ export class StudyPreview {
         const copy = {
           ...structuredClone(current),
           id: randomUUID(),
-          title: current.title + " · копия",
+          title: current.title + " (копия)",
         };
         this.tests.unshift(copy);
         return ok(copy);
@@ -562,7 +603,34 @@ export class StudyPreview {
                   i.review.has_unpublished_changes),
             ),
           )
-          .map((w) => summary(w)),
+          .map((w): Schema<"ReviewQueueWork"> => ({
+            ...summary(w),
+            teacher_id: "preview-teacher",
+            reviews: w.items.flatMap((item) => {
+              if (!item.test || !item.attempt?.submitted_at) return [];
+              const published = !!item.review?.published && !item.review.has_unpublished_changes;
+              if (published && url.searchParams.get("pending") !== "false") return [];
+              const points = automatic(item);
+              for (const q of item.test.items)
+                if (!item.paper && item.attempt.answers[q.id] === undefined) points[q.id] = 0;
+              const manual = item.review?.manual_points ?? {};
+              const scores = { ...points, ...manual };
+              return [
+                {
+                  item_id: item.id,
+                  title: item.test.title,
+                  paper: item.paper,
+                  submitted_at: item.attempt.submitted_at,
+                  published,
+                  graded: Object.keys(scores).length,
+                  total: item.test.items.length,
+                  points: Object.values(scores).reduce((a, b) => a + b, 0),
+                  maximum: item.test.items.reduce((a, b) => a + b.points, 0),
+                  automatic: Object.keys(points).filter((id) => manual[id] === undefined).length,
+                },
+              ];
+            }),
+          })),
       );
     if (base === "works") {
       if (!id && method === "POST") return this.assign(body as Schema<"WorkInput">);
@@ -605,8 +673,8 @@ export class StudyPreview {
               topic: q.topic || "Обоснование решения",
               uncertain: item.paper || i === 0,
               comment: item.paper
-                ? "Демо · Сверьте ход решения с оригиналом. Последнюю строку нужно проверить вручную."
-                : "Демо · Недостаточно обоснования. Покажите промежуточный шаг и проверку ответа.",
+                ? "Демо: Сверьте ход решения с оригиналом. Последнюю строку нужно проверить вручную."
+                : "Демо: Недостаточно обоснования. Покажите промежуточный шаг и проверку ответа.",
             })),
         );
     }

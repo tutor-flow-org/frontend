@@ -82,9 +82,16 @@ export function WorkForm({
   fixedTest?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>(() => {
+    if (context.materialId && choices.materials.some((m) => m.id === context.materialId))
+      return ["material:" + context.materialId];
     if (!context.testId || !context.testVersion) return [];
     return [testSourceValue({ id: context.testId, content_version: context.testVersion })];
   });
+  const [subject, setSubject] = useState("");
+  const [share, setShare] = useState(Boolean(context.materialId));
+  const hasMaterials = selected.some((v) => v.startsWith("material:"));
+  const onlyMaterials = hasMaterials && selected.every((v) => v.startsWith("material:"));
+  const libraryOnly = onlyMaterials && share;
   const [paper, setPaper] = useState(false);
   const [source, setSource] = useState("");
   const [cards, setCards] = useState<string[]>(() => {
@@ -144,10 +151,14 @@ export function WorkForm({
         group_ids: groups,
         title:
           title.trim() ||
-          (selected.length === 1 && selected[0]?.startsWith("test:")
-            ? (choices.tests.find((t) => t.id === selected[0]?.split(":")[1])?.title ?? null)
-            : null),
-        ...dates(opens, due, zone),
+          (selected.length === 1 && selected[0]
+            ? label(selected[0]).slice(0, 120)
+            : libraryOnly
+              ? "Материалы"
+              : null),
+        ...dates(opens, libraryOnly ? "" : due, zone),
+        ...(hasMaterials && subject.trim() ? { subject: subject.trim() } : {}),
+        ...(libraryOnly ? { library_only: true } : {}),
         allow_late: allowLate,
         ...(context.lessonId && linkLesson
           ? {
@@ -161,6 +172,8 @@ export function WorkForm({
       });
       if (saved) {
         setSelected([]);
+        setShare(false);
+        setSubject("");
         setPaper(false);
         setSource("");
         setCards([]);
@@ -180,7 +193,11 @@ export function WorkForm({
       onSubmit={(event) => void submit(event)}
       aria-label="Назначить работу"
     >
-      {!fixedTest && <h2 className="text-xl font-bold">Назначить работу</h2>}
+      {!fixedTest && (
+        <h2 className="text-xl font-bold">
+          {libraryOnly ? "Отправить материалы" : "Назначить работу"}
+        </h2>
+      )}
       <fieldset
         disabled={busy}
         className="m-0 grid min-w-0 gap-4 border-0 p-0 [overflow-wrap:anywhere]"
@@ -255,6 +272,40 @@ export function WorkForm({
               </ol>
             </div>
           </>
+        )}
+        {hasMaterials && (
+          <div className="grid gap-3 rounded-xl bg-secondary/40 p-3">
+            <label className={labelClass}>
+              Предмет для папки
+              <input
+                className={field}
+                maxLength={120}
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+                placeholder={
+                  context.lessonId && linkLesson ? "Из занятия" : "Например, Русский язык"
+                }
+              />
+            </label>
+            {onlyMaterials && (
+              <label className="flex items-center gap-2 font-bold">
+                <input
+                  type="checkbox"
+                  checked={share}
+                  onChange={(event) => setShare(event.target.checked)}
+                />
+                Только в «Материалы», без задания и сдачи
+              </label>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {libraryOnly
+                ? "Ученик увидит материалы в своей библиотеке."
+                : "Материалы появятся и в задании, и в библиотеке ученика."}
+              {!subject.trim() &&
+                (!context.lessonId || !linkLesson) &&
+                " Без предмета они попадут в папку «Общее»."}
+            </p>
+          </div>
         )}
         {selected.some((value) => value.startsWith("test:")) && (
           <label className="grid gap-2 text-sm font-bold">
@@ -332,9 +383,9 @@ export function WorkForm({
           ) : (
             <p className="m-0 text-sm">
               {selectedCards.length
-                ? "Получат работу (" +
+                ? (libraryOnly ? "Получат материалы (" : "Получат работу (") +
                   selectedCards.length +
-                  ") · " +
+                  "), " +
                   selectedCards.map((c) => c.name).join(", ")
                 : "В выбранных группах нет активных учеников."}
             </p>
@@ -351,24 +402,28 @@ export function WorkForm({
             />
           </label>
         )}
-        <label className={labelClass}>
-          Срок сдачи (необязательно)
-          <input
-            type="datetime-local"
-            className={field}
-            value={due}
-            onChange={(event) => setDue(event.target.value)}
-          />
-        </label>
-        {(!fixedTest || due) && (
-          <label className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={allowLate}
-              onChange={(event) => setAllowLate(event.target.checked)}
-            />
-            Разрешить позднюю сдачу
-          </label>
+        {!libraryOnly && (
+          <>
+            <label className={labelClass}>
+              Срок сдачи (необязательно)
+              <input
+                type="datetime-local"
+                className={field}
+                value={due}
+                onChange={(event) => setDue(event.target.value)}
+              />
+            </label>
+            {(!fixedTest || due) && (
+              <label className="flex gap-2">
+                <input
+                  type="checkbox"
+                  checked={allowLate}
+                  onChange={(event) => setAllowLate(event.target.checked)}
+                />
+                Разрешить позднюю сдачу
+              </label>
+            )}
+          </>
         )}
         {error && (
           <p role="alert" className="text-destructive">
@@ -389,7 +444,7 @@ export function WorkForm({
             loading={busy}
             disabled={!selected.length || !selectedCards.length || waiting || failed}
           >
-            Назначить
+            {libraryOnly ? "Отправить материалы" : "Назначить"}
           </Button>
         </div>
       </fieldset>

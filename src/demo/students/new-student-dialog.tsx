@@ -49,7 +49,7 @@ function Field({
     <label className="grid gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">
         {label}
-        {hint && <span className="font-semibold"> · {hint}</span>}
+        {hint && <span className="font-semibold"> ({hint})</span>}
       </span>
       {children}
       {error && <span className="text-sm font-semibold text-[var(--color-error)]">{error}</span>}

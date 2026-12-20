@@ -24,11 +24,11 @@ const text = tasksText.assign;
 const DEFAULT_DUE_DAYS = 7;
 
 export function workInfo(work: Work): string {
-  const meta = `${tasksText.count(work.items.length)} · ${tasksText.points(work.items.reduce((sum, task) => sum + task.points, 0))}`;
+  const meta = `${tasksText.count(work.items.length)}, ${tasksText.points(work.items.reduce((sum, task) => sum + task.points, 0))}`;
   if (work.kind !== "test" || !work.test)
-    return `${meta} · ${tasksText.save.formats[work.format ?? "online"]}`;
+    return `${meta}, ${tasksText.save.formats[work.format ?? "online"]}`;
   const save = tasksText.save;
-  return `${meta} · ${text.testInfo(save.modes[work.test.mode], work.test.timeLimitMin === null ? save.noTime : save.minutes(work.test.timeLimitMin), work.test.attempts === null ? "∞" : String(work.test.attempts))}`;
+  return `${meta}, ${text.testInfo(save.modes[work.test.mode], work.test.timeLimitMin === null ? save.noTime : save.minutes(work.test.timeLimitMin), work.test.attempts === null ? "∞" : String(work.test.attempts))}`;
 }
 
 function WorkPicker({ onPick }: { onPick: (work: Work) => void }) {
@@ -65,7 +65,7 @@ function WorkPicker({ onPick }: { onPick: (work: Work) => void }) {
             <span className="grid min-w-0 flex-1">
               <b className="truncate text-sm font-extrabold">{work.title}</b>
               <span className="truncate text-xs font-semibold text-muted-foreground">
-                {tasksText.kinds[work.kind]} · {workInfo(work)}
+                {tasksText.kinds[work.kind]}, {workInfo(work)}
               </span>
             </span>
           </button>
@@ -124,7 +124,7 @@ function AssignForm({
           {text.title}: {work.title}
         </DialogTitle>
         <DialogDescription>
-          {tasksText.kinds[work.kind]} · {workInfo(work)}
+          {tasksText.kinds[work.kind]}, {workInfo(work)}
         </DialogDescription>
       </DialogHeader>
       {onBack && (
@@ -235,7 +235,7 @@ function AssignForm({
         </Button>
         <Button type="submit" variant="primary">
           {text.submit}
-          {selected.length > 0 ? ` · ${selected.length}` : ""}
+          {selected.length > 0 ? `, ${selected.length}` : ""}
         </Button>
       </DialogFooter>
     </form>

@@ -39,8 +39,7 @@ export const tasksText = {
     title: "Черновик задания",
     titlePlaceholder: "Название, например «Н и НН: повторение»",
     titleLabel: "Название черновика",
-    summary: (count: string, points: string, minutes: string) =>
-      `${count} · ${points} · ${minutes}`,
+    summary: (count: string, points: string, minutes: string) => `${count}, ${points}, ${minutes}`,
     auto: (auto: number, total: number) => `автопроверка ${auto} из ${total}`,
     empty: "Черновик пуст. Добавьте задачи из банка или попросите ИИ-помощника.",
     toBank: "Открыть банк",
@@ -125,7 +124,7 @@ export const tasksText = {
     examLabel: "Экзамен",
     numbersLabel: "Номера заданий",
     note: "Источники: открытый банк ФИПИ, демоверсии и открытые варианты. Под номером — сколько задач в банке.",
-    numberTitle: (number: number, topic: string) => `№${number} · ${topic}`,
+    numberTitle: (number: number, topic: string) => `№${number} ${topic}`,
     numberSub: (count: string) => `${count} в банке`,
     difficultyLabel: "Сложность",
     all: "Все",
@@ -181,7 +180,7 @@ export const tasksText = {
     reveal: "Когда показать ответы",
     reveals: { now: "Сразу", afterDue: "После срока", afterCheck: "После проверки" },
     testInfo: (mode: string, time: string, attempts: string) =>
-      `${mode} · ${time} · попыток: ${attempts}`,
+      `${mode}, ${time}, попыток: ${attempts}`,
     submit: "Выдать",
     cancel: "Отмена",
     back: "← Выбрать другое",
@@ -193,8 +192,7 @@ export const tasksText = {
     empty: "Сохранённых заданий и тестов пока нет. Соберите черновик на вкладке «Собрать».",
     filters: { all: "Все", homework: "Задания", test: "Тесты" },
     filterLabel: "Показать",
-    meta: (count: string, points: string, date: string) =>
-      `${count} · ${points} · сохранено ${date}`,
+    meta: (count: string, points: string, date: string) => `${count}, ${points}, сохранено ${date}`,
     assigned: (count: number) =>
       count === 0 ? "Ещё не выдано" : `Выдано ${count} ${plural(count, studentForms)}`,
     average: (percent: number) => `Средний результат ${percent}%`,
@@ -340,7 +338,7 @@ export const tasksText = {
       date: "Дата",
       variant: "Вариант",
       due: (date: string) => `Сдать до ${date}`,
-      meta: (count: string, points: string, minutes: string) => `${count} · ${points} · ${minutes}`,
+      meta: (count: string, points: string, minutes: string) => `${count}, ${points}, ${minutes}`,
       instruction:
         "Ответы к заданиям с кратким ответом запишите в клетки — по одному символу в клетку, дробь через запятую. Решения заданий с развёрнутым ответом запишите полностью.",
       answer: "Ответ",

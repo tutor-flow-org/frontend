@@ -1,3 +1,4 @@
+import { useSearch } from "../router";
 import { useSessionNavigation } from "../../shared/cabinet/session/use-session-navigation";
 import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
 import { CabinetShell } from "../../shared/cabinet/layout/cabinet-shell";
@@ -35,6 +36,15 @@ const NotificationInbox = lazy(() =>
 );
 
 export function LearnerApp({ pathname, page }: { pathname: string; page: LearnerPage }) {
+  const params = new URLSearchParams(useSearch());
+  const studying =
+    page === "student" &&
+    ((pathname === studentRoutes.tasks &&
+      ["4", "5", "17"].includes(params.get("practice") ?? "")) ||
+      (pathname === studentRoutes.home &&
+        params.get("view") === "work" &&
+        !!params.get("card") &&
+        !!params.get("work")));
   const { state, reload } = useAccount();
   const cabinetPage = page === "student" || page === "parent";
 
@@ -113,6 +123,7 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
           </CabinetSurface>
         </NotificationsProvider>
       );
+    const screen = <Suspense fallback={<RouteLoading />}>{content()}</Suspense>;
     return (
       <SessionContext.Provider
         value={{
@@ -124,9 +135,13 @@ export function LearnerApp({ pathname, page }: { pathname: string; page: Learner
         }}
       >
         <CabinetSurface>
-          <CabinetShell pathname={pathname}>
-            <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
-          </CabinetShell>
+          {studying && account.cabinets.studentAvailable ? (
+            <NotificationsProvider>
+              <main>{screen}</main>
+            </NotificationsProvider>
+          ) : (
+            <CabinetShell pathname={pathname}>{screen}</CabinetShell>
+          )}
         </CabinetSurface>
       </SessionContext.Provider>
     );

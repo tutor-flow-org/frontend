@@ -564,125 +564,273 @@
   }
 }
 
-/* Редизайн только рабочей главной; общие компоненты сохраняют прежний вид в демо. */
+/* Главная репетитора. Тема не затрагивает навигацию и диалоги. */
 .dashboard {
-  --home-details: #edffbe;
-  --home-line: var(--main-line);
-  position: relative;
-  isolation: isolate;
-}
-.dashboard .heading {
-  gap: 24px;
-  margin-bottom: 28px;
+  --color-blue: var(--brand-blue);
+  --color-ink: var(--brand-ink);
+  --color-muted: var(--brand-muted);
+  --heading: "Nunito", var(--font-body);
+  --font-display: var(--font-body);
+  padding-top: 6px;
 }
 .dashboard .heading h1::after {
   content: none;
 }
+.dashboard .heading {
+  margin-bottom: 20px;
+  gap: 21px;
+}
+.dashboard .heading h1,
+.dashboard .sectionHead h2,
+.dashboard .metricValue b,
+.dashboard .weekTotal strong,
+.dashboard .attentionCount {
+  font-family: var(--heading);
+  font-weight: 900;
+  letter-spacing: -0.036em;
+}
+.dashboard .heading h1 {
+  font-size: 37px;
+  line-height: 1.22;
+}
+.dashboard .sectionHead h2 {
+  font-size: 24px;
+  gap: 10px;
+  line-height: 1.3;
+}
 .dashboard .date {
-  box-shadow: 0 3px 8px rgb(52 83 145 / 5%);
+  padding: 9px 14px;
+  font-size: 14px;
+  box-shadow: none;
+  background: #fff;
+  border-color: #dbe4fa;
 }
 .dashboard .metrics {
-  gap: 16px;
-  margin-bottom: 26px;
+  gap: 15px;
+  margin-bottom: 30px;
   border: 0;
-  border-radius: 0;
-  background: transparent;
   padding: 0;
   box-shadow: none;
-}
-.dashboard .withPayments {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: transparent;
 }
 .dashboard .metric,
 .dashboard .metric:first-child {
-  min-width: 0;
-  min-height: 108px;
-  gap: 8px;
-  border: 1px solid rgb(255 255 255 / 90%);
-  border-radius: 25px;
-  background: linear-gradient(125deg, #fafcff, #e1edfc);
-  padding: 12px 16px;
-  box-shadow: 0 5px 16px rgb(44 76 127 / 5%);
+  --tone: var(--color-blue);
+  --tint: #e7f2ff;
+  --edge: #d7e9ff;
+  background: var(--tint);
+  box-shadow: none;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  gap: 14px;
+  padding: 17px 18px;
+  min-height: 110px;
 }
 .dashboard .metric:nth-child(2) {
-  background: linear-gradient(125deg, #fdfbff, #ece5fa);
+  --tone: #773ec6;
+  --tint: #f0ebff;
+  --edge: #e6defb;
 }
 .dashboard .metric:nth-child(3) {
-  background: linear-gradient(125deg, #fbfff9, #e2f5e5);
+  --tone: #a6640a;
+  --tint: #fff4e3;
+  --edge: #f9e9cf;
 }
-.dashboard .withPayments .metric:last-child {
-  background: linear-gradient(125deg, #fffdfa, #fff0d9);
+.dashboard .metric .metricIcon {
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  background: #ffffffd9;
+  color: var(--tone);
+}
+.dashboard .metricLabel {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 800;
+  margin: 0 0 3px;
+}
+.dashboard .metricValue {
+  gap: 0 10px;
+  align-items: center;
+}
+.dashboard .metricValue b {
+  font-size: 32px;
+  line-height: 1.12;
+}
+.dashboard .metricValue small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  flex: 1;
+  min-width: 80px;
+  color: #425376;
+}
+.dashboard .sectionHead {
+  margin-bottom: 15px;
+}
+.dashboard .sectionHead h2 svg {
+  color: var(--color-blue);
+}
+.dashboard .right section:first-child .sectionHead h2 svg {
+  color: #773ec6;
+}
+.dashboard .attentionCount {
+  font-size: 16px;
+  border-radius: 20px;
+  width: 28px;
+  height: 28px;
+  background: #ede7ff;
+  color: #6332b5;
+  letter-spacing: 0;
+}
+.dashboard .day {
+  padding: 5px 13px;
+  background: #e6f0ff;
+  color: #114ebf;
+}
+.dashboard .lessonTime {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  width: 58px;
+}
+.dashboard .line > button:not(.lessonButton),
+.dashboard .attentionRow > button:not(.dismiss) {
+  color: #134fc1;
+  background: #fff;
+  border: 1px solid #c5d8ff;
+  box-shadow: none;
+  border-radius: 999px;
+  font-size: 13px;
+  padding: 6px 14px;
+  min-height: 34px;
+}
+.dashboard .detailsButton {
+  background: var(--color-blue);
+  color: white;
+}
+.dashboard .attentionRow {
+  grid-template-columns: 34px minmax(0, 1fr) auto 24px;
+  column-gap: 11px;
+  padding: 10px 0;
+}
+.dashboard .attentionRow > span:first-child {
+  width: 34px;
+  height: 34px;
+  background: #e8f2ff;
+  color: var(--color-blue);
+}
+.dashboard .attentionRow b,
+.dashboard .person b {
+  font-size: 16px;
+  font-weight: 800;
+}
+.dashboard .person small,
+.dashboard .attentionRow small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.dashboard .attentionRow small {
+  display: block;
+  margin-top: 3px;
+}
+.dashboard .attentionRow > button {
+  grid-row: 1;
+  margin: 0;
+}
+.dashboard .attentionRow > button:not(.dismiss) {
+  grid-column: 3;
+}
+.dashboard .attentionRow .dismiss {
+  grid-column: 4;
+  color: #6b7b9b;
+}
+.dashboard .weekTotal {
+  font-size: 14px;
+  gap: 5px;
+  font-weight: 700;
+}
+.dashboard .weekTotal strong {
+  font-size: 22px;
+  color: var(--color-ink);
+}
+.dashboard .chart {
+  height: 128px;
+  margin-top: 10px;
+}
+.dashboard .bar {
+  background: #c2dfff;
+  max-width: 45px;
+  border-radius: 9px 9px 4px 4px;
+}
+.dashboard .barToday {
+  background: var(--color-blue);
+}
+.dashboard .barLink {
+  gap: 6px;
+}
+
+.dashboard .timeline > li::before {
+  background: white;
+}
+.dashboard .timeline > .next::before {
+  border-color: var(--color-blue);
+}
+.dashboard .right {
+  gap: 22px;
+}
+.dashboard .right > :last-child {
+  padding-top: 20px;
+}
+.dashboard details {
+  margin-top: 24px;
+  margin-bottom: 0;
+  border: 1px solid var(--main-line);
+  box-shadow: none;
+  background: #fff;
+  color: #34446f;
+}
+.dashboard summary {
+  font-size: 15px;
+}
+.dashboard .metricIcon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.9;
 }
 .dashboard .metric:hover {
-  border-color: #b7d1f6;
+  border-color: var(--tone);
 }
 .dashboard .metric > span:last-child {
   min-width: 0;
 }
-.metricArt {
-  width: 84px;
-  height: 84px;
-  flex: none;
-  object-fit: contain;
-  pointer-events: none;
-}
-.dashboard .metricLabel {
-  margin-bottom: 5px;
-  font-size: var(--fs-base);
-}
-.dashboard .metricValue {
-  column-gap: 6px;
-  row-gap: 0;
-}
-.dashboard .metricValue small {
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-}
-.dashboard .columns {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  border: 0;
-  padding-bottom: 0;
-}
-.dashboard .columns > :first-child {
-  padding-right: 26px;
-}
-.dashboard .right {
-  gap: 24px;
-  padding-left: 26px;
-}
-.dashboard .right > :last-child {
-  padding-top: 18px;
-}
-.dashboard .section {
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.dashboard .sectionHead {
-  margin-bottom: 12px;
-}
 .dashboard .sectionHead h2 {
   display: flex;
-  min-width: 0;
   align-items: center;
-  gap: 8px;
-  font-size: clamp(18px, 1.5vw, 24px);
-  font-weight: 800;
-  line-height: 1.3;
+  min-width: 0;
 }
-.sectionArt {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  object-fit: contain;
-  pointer-events: none;
+.dashboard .sectionHead {
+  justify-content: flex-start;
+}
+.dashboard .weekTotal {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.dashboard .columns {
+  border: 0;
+  padding: 0;
 }
 .dashboard .lessonButton {
-  flex-wrap: nowrap;
   gap: 12px;
 }
 .dashboard .person {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 .dashboard .lessonButton [data-slot="avatar"] {
@@ -692,162 +840,223 @@
   border-radius: 13px;
 }
 .dashboard .next {
-  flex-wrap: nowrap;
-  background: #e4effd;
-  box-shadow: none;
-}
-.dashboard .timeline > .next::before {
-  border-color: #c3ec87;
-  box-shadow: none;
+  flex-wrap: wrap;
 }
 .dashboard .nextActions {
-  flex-wrap: nowrap;
+  margin-left: auto;
   flex-shrink: 0;
-  margin: 0;
-  padding: 0;
 }
 .dashboard .detailsButton {
+  border-radius: 999px;
   min-height: 40px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--home-details);
-  background-image: none;
   padding: 8px 16px;
-  color: var(--color-ink);
-  box-shadow: none;
 }
-.dashboard .detailsButton:hover:not(:disabled) {
-  background: #e1f3a9;
+.dashboard .detailsButton:hover {
+  background: #034ed4;
 }
-.dashboard .detailsButton:disabled {
-  opacity: 0.55;
-}
-.dashboard .attentionRow {
-  grid-template-columns: 36px minmax(0, 1fr) auto 28px;
-  column-gap: 10px;
-}
-.dashboard .attentionRow > button:not(.dismiss) {
-  grid-column: auto;
-  justify-self: auto;
-  margin: 0;
-  border-radius: 999px;
-}
-.dashboard .attentionRow b {
-  font-size: var(--fs-base);
-}
-.dashboard .attentionRow small {
-  line-height: 1.5;
-}
-.dashboard .bar {
-  min-height: 0;
-  background: #bddcff;
-}
-.dashboard .barToday {
-  background: var(--color-blue);
+.dashboard .attentionRow > button:not(.dismiss):hover,
+.dashboard .line > button:not(.lessonButton):hover {
+  background: var(--main-highlight);
 }
 .dashboard .bar[data-zero="true"] {
   min-height: 3px;
   border-radius: 999px;
 }
-.dashboard .chart {
-  margin-top: 16px;
-}
-
-@media (min-width: 1024px) and (max-width: 1499px) {
-  .dashboard .next {
-    flex-wrap: wrap;
+@media (min-width: 1024px) {
+  .dashboard .columns {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
+  .dashboard .columns > :first-child {
+    padding-right: clamp(16px, 1.8vw, 26px);
+  }
+  .dashboard .right {
+    padding-left: clamp(16px, 1.8vw, 26px);
+  }
+}
+@media (max-width: 1279px) {
+  .dashboard .metric,
+  .dashboard .metric:first-child {
+    padding: 14px;
+    gap: 10px;
+  }
+  .dashboard .metricLabel {
+    font-size: 15px;
+  }
+  .dashboard .sectionHead h2 {
+    font-size: 21px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1499px) {
   .dashboard .next .lessonButton {
     flex-basis: 100%;
   }
   .dashboard .nextActions {
-    margin-left: auto;
     padding-bottom: 8px;
-  }
-}
-@media (max-width: 1250px) {
-  .dashboard .withPayments {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dashboard .metric,
-  .dashboard .metric:first-child {
-    gap: 4px;
-    padding-inline: 10px;
-  }
-  .dashboard .metricArt {
-    width: 68px;
-    height: 68px;
-  }
-  .dashboard .next {
-    flex-wrap: wrap;
-  }
-  .dashboard .nextActions {
-    margin-left: auto;
-    padding-bottom: 8px;
-  }
-  .dashboard .attentionRow {
-    grid-template-columns: 32px minmax(0, 1fr) 28px;
-  }
-  .dashboard .attentionRow > button:not(.dismiss) {
-    grid-column: 2;
-    justify-self: start;
-    margin-top: 5px;
-  }
-  .dashboard .dismiss {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-@media (max-width: 1023px) {
-  .dashboard .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dashboard .columns > :first-child {
-    padding-right: 0;
-  }
-  .dashboard .right {
-    padding: 24px 0 0;
-    border-left: 0;
-  }
-  .dashboard .next {
-    flex-wrap: nowrap;
-  }
-  .dashboard .nextActions {
-    padding: 0;
   }
 }
 @media (max-width: 700px) {
+  .dashboard {
+    padding-top: 0;
+  }
+  .dashboard .heading h1 {
+    font-size: 28px;
+  }
+  .dashboard .heading {
+    gap: 9px;
+    margin-bottom: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dashboard .date {
+    font-size: 13px;
+    padding: 0;
+    gap: 6px;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+  }
+  .dashboard .date svg {
+    width: 16px;
+  }
   .dashboard .metrics {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 22px;
   }
   .dashboard .metric,
   .dashboard .metric:first-child {
-    min-height: 96px;
-    gap: 10px;
-    padding: 10px 16px;
+    padding: 11px 9px;
+    min-height: 0;
+    display: block;
+    position: relative;
+    border-radius: 16px;
   }
-  .dashboard .metricArt {
-    width: 76px;
-    height: 76px;
+  .dashboard .metricLabel {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+    margin: 0;
   }
-  .dashboard .heading {
-    gap: 14px;
+  .dashboard .metric .metricIcon {
+    position: absolute;
+    right: 9px;
+    top: 11px;
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
   }
-  .dashboard .sectionArt {
-    width: 48px;
-    height: 48px;
+  .dashboard .metricIcon svg {
+    width: 16px;
   }
-  .dashboard .next {
+  .dashboard .metric > span:last-child {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+  .dashboard .metricValue b {
+    font-size: 24px;
+  }
+  .dashboard .metricValue small {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .dashboard .sectionHead {
+    margin-bottom: 10px;
+  }
+  .dashboard .sectionHead h2 {
+    font-size: 20px;
+    gap: 7px;
+  }
+  .dashboard .line {
+    gap: 2px;
+    flex-wrap: nowrap;
+    padding-bottom: 0;
+  }
+  .dashboard .line .lessonButton {
+    gap: 8px;
+    display: grid;
+    grid-template-columns: 45px minmax(0, 1fr);
+    flex-basis: auto;
+  }
+  .dashboard .line .lessonButton [data-slot="avatar"] {
+    display: none;
+  }
+  .dashboard .lessonTime {
+    font-size: 14px;
+    width: auto;
+  }
+  .dashboard .person b,
+  .dashboard .attentionRow b {
+    font-size: 14px;
+  }
+  .dashboard .person small,
+  .dashboard .attentionRow small {
+    font-size: 12px;
+  }
+  .dashboard .line > button:not(.lessonButton),
+  .dashboard .attentionRow > button:not(.dismiss) {
+    font-size: 12px;
+    padding: 6px 10px;
+    min-height: 38px;
+  }
+  .dashboard .timeline {
+    padding-left: 12px;
+    margin-left: 4px;
+  }
+  .dashboard .line:before {
+    left: -17px;
+  }
+  .dashboard .timeline > .next:before {
+    left: -9px;
+  }
+  .dashboard .attentionRow {
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    gap: 5px;
+  }
+  .dashboard .attentionRow > span:first-child {
+    display: none;
+  }
+  .dashboard .attentionRow > button:not(.dismiss) {
+    grid-column: 2;
+  }
+  .dashboard .attentionRow .dismiss {
+    grid-column: 3;
+  }
+  .dashboard .weekTotal strong {
+    font-size: 19px;
+  }
+  .dashboard .weekTotal {
+    font-size: 12px;
+  }
+  .dashboard summary {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .dashboard .metricLabel {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .dashboard .metric,
+  .dashboard .metric:first-child {
+    padding-inline: 6px;
+  }
+  .dashboard .metric .metricIcon {
+    display: none;
+  }
+  .dashboard .line {
     flex-wrap: wrap;
   }
-  .dashboard .next .lessonButton,
   .dashboard .line .lessonButton {
     flex-basis: 100%;
   }
-  .dashboard .nextActions {
-    width: 100%;
-    margin-left: 0;
-    padding-bottom: 6px;
+  .dashboard .line > button:not(.lessonButton) {
+    margin-left: auto;
+  }
+  .dashboard .sectionHead {
+    flex-wrap: wrap;
   }
 }

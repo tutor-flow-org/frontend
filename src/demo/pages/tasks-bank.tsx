@@ -128,7 +128,13 @@ export function TasksBank() {
 
         <Card
           title={current ? text.numberTitle(current.number, current.topic) : text.title}
-          subtitle={`${subjectOf(subject).label} · ${exam?.label ?? ""} · ${text.numberSub(tasksText.count(all.length))}`}
+          subtitle={[
+            subjectOf(subject).label,
+            exam?.label,
+            text.numberSub(tasksText.count(all.length)),
+          ]
+            .filter(Boolean)
+            .join(", ")}
         >
           <div className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

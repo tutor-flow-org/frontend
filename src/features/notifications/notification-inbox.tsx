@@ -56,7 +56,13 @@ export function NotificationInbox({ cabinetRole: role }: { cabinetRole: Role }) 
     readResponse(api.GET("/api/v1/me/notifications", { signal, params: { query: { role } } })),
   );
   return (
-    <section className="mx-auto grid w-full max-w-3xl gap-4 p-4 sm:p-7">
+    <section
+      className={
+        role === "teacher"
+          ? "grid w-full max-w-4xl gap-4"
+          : "mx-auto grid w-full max-w-3xl gap-4 p-4 sm:p-7"
+      }
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-3xl font-black">Уведомления</h1>
         <Button disabled={items.isFetching} onClick={() => void items.refetch()}>
@@ -88,9 +94,9 @@ export function NotificationInbox({ cabinetRole: role }: { cabinetRole: Role }) 
                 <p className="m-0 break-words">{item.title}</p>
                 {start && item.starts_at && (
                   <p className="m-0 text-sm text-muted-foreground">
-                    {item.kind === "lesson_rescheduled" ? "Новое время · " : ""}
+                    {item.kind === "lesson_rescheduled" ? "Новое время " : ""}
                     <time dateTime={item.starts_at}>
-                      {formatLongDay(start.date)} · {start.time}
+                      {formatLongDay(start.date)} в {start.time}
                     </time>
                   </p>
                 )}

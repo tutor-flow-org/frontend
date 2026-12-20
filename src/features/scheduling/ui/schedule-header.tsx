@@ -1,3 +1,4 @@
+import "@fontsource/nunito/900.css";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { ru } from "react-day-picker/locale";
@@ -93,7 +94,12 @@ export function ScheduleHeader({ view, date, today, onChange, onAdd }: Props) {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <Button variant="primary" icon={Plus} onClick={onAdd} className="max-[520px]:hidden">
+        <Button
+          variant="primary"
+          icon={Plus}
+          onClick={onAdd}
+          className={`${styles.addLesson} max-[520px]:hidden`}
+        >
           {text.addLesson}
         </Button>
       </div>
