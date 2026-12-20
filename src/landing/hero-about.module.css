@@ -402,12 +402,67 @@
 }
 
 .about > p {
+  min-inline-size: 0;
+  max-inline-size: 28.5em;
   margin: 0;
-  font-size: var(--landing-lead-font);
-  font-weight: 600;
-  line-height: 1.24;
+  margin-inline-start: -0.85cqw;
+  font-size: clamp(1.0625rem, 1.8cqw, 2rem);
+  font-weight: 400 !important;
+  line-height: 1.41;
+  letter-spacing: 0.024em;
+  word-spacing: 0.055em;
+  text-align: start;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.about > p > strong {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+  margin-inline: 0.22em;
+  font-size: 1.055em;
+  font-weight: 800 !important;
+  line-height: 1.32;
   letter-spacing: 0;
-  text-wrap: balance;
+}
+
+.about > p > strong::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-inline: -0.24em;
+  bottom: 0.1em;
+  height: 0.49em;
+  border-radius: 35% 12% 24% 18% / 78% 51% 58% 36%;
+  background: linear-gradient(175deg, var(--ink) 15%, var(--wash));
+  transform: rotate(var(--angle)) skewX(-8deg);
+}
+
+.about > p > strong:nth-of-type(1) {
+  --ink: #cceeff;
+  --wash: #9cddff;
+  --angle: -0.9deg;
+}
+
+.about > p > strong:nth-of-type(2) {
+  --ink: #d3fff2;
+  --wash: #a4f6da;
+  --angle: 0.6deg;
+}
+
+.about > p > strong:nth-of-type(3) {
+  --ink: #f3e5ff;
+  --wash: #dfc1ff;
+  --angle: -0.8deg;
+}
+
+.about > p > strong:nth-of-type(4) {
+  --ink: #eeffbf;
+  --wash: #d4fa73;
+  --angle: -0.55deg;
 }
 
 @media (max-width: 1100px) {
@@ -478,11 +533,11 @@
   }
 
   .about > p {
-    max-width: 620px;
     margin: 14px auto 0;
-    font-size: clamp(16px, 2.2cqw, 17px);
-    text-wrap: pretty;
-    line-height: 1.45;
+    font-size: clamp(1rem, 3.8vw, 1.1875rem);
+    line-height: 1.55;
+    letter-spacing: normal;
+    word-spacing: normal;
   }
 }
 
@@ -583,6 +638,10 @@
 }
 
 @media (forced-colors: active) {
+  .about > p > strong::before {
+    content: none;
+  }
+
   .gradient {
     background: none;
     color: CanvasText;

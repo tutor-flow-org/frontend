@@ -2,8 +2,9 @@ import { LandingBackground } from "./landing-background";
 import backgroundStyles from "./landing-background.module.css";
 import "@fontsource/nunito/900.css";
 import "@fontsource/nunito/400.css";
+import "@fontsource/nunito/cyrillic-800.css";
 import { Menu, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogTrigger } from "@/shared/ui/kit/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/kit/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/kit/tabs";
@@ -208,7 +209,14 @@ function Hero({ onSignup }: SignupAction) {
             </span>
           ))}
         </h2>
-        <p>{text.about.description}</p>
+        <p>
+          {text.about.description.map(([verb, rest], index) => (
+            <Fragment key={verb}>
+              {index > 0 && " "}
+              <strong>{verb}</strong> {rest}
+            </Fragment>
+          ))}
+        </p>
       </section>
     </div>
   );
