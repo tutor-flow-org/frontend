@@ -142,12 +142,15 @@ export const cabinet = {
         today: "Уроков сегодня",
         todayNote: (left: number) => `осталось ${left}`,
         review: "Ждут проверки",
-        reviewNote: "работы учеников",
+        reviewNote: (count: number | string | null) =>
+          typeof count === "number"
+            ? plural(count, ["работа ученика", "работы учеников", "работ учеников"])
+            : "работ учеников",
+        unpaidNote: (count: number) =>
+          plural(count, ["урок с остатком", "урока с остатком", "уроков с остатком"]),
         debt: "Должны",
         debtNote: (count: number) =>
           count === 0 ? "долгов нет" : `${count} ${plural(count, studentForms)}`,
-        windows: "Свободных окон",
-        windowsNote: "на этой неделе",
       },
       // Рабочая сборка: обзор из уроков API (OVERVIEW-9).
       live: {
@@ -179,7 +182,6 @@ export const cabinet = {
         tomorrow: "Завтра",
         join: "Войти",
         empty: "Сегодня уроков нет",
-        freeTitle: "Свободные окна на неделе",
         debt: "Долг",
         doneLabel: "Проведён",
         mark: "Отметить",

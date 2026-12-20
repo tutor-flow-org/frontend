@@ -54,7 +54,7 @@ it("наполняет прежнюю главную реальными заня
     },
   ]);
   expect(view.week.capacity).toBe(0);
-  expect(view.week.freeWindows).toEqual([]);
+  expect(view.week).not.toHaveProperty("freeWindows");
   expect(view.exams).toEqual([]);
   expect(view.week.days.reduce((sum, day) => sum + day.lessons, 0)).toBe(1);
 });

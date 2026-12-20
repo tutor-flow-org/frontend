@@ -1,3 +1,6 @@
+// Запись на опубликованные часы включается только вместе с серверной функцией.
+export const selfBookingEnabled = import.meta.env.VITE_SELF_BOOKING === "1";
+
 const apiPreview = import.meta.env.DEV && import.meta.env.VITE_API_PREVIEW === "1";
 
 export const env = {

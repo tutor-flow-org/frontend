@@ -1,6 +1,5 @@
 import { cabinet } from "../../shared/cabinet/content/cabinet.ru";
-import { addDays, formatLongDay, weekDates, weekdayIndex } from "../../shared/dates/dates";
-import { upcomingFreeWindows } from "../../features/scheduling/model/free-slots";
+import { addDays, formatLongDay } from "../../shared/dates/dates";
 import { expandTemplates, isPast, lessonsOn } from "../../features/scheduling/model/lessons";
 import { toLessonRow, weekDays } from "../../features/overview/model/overview";
 import { students } from "../fixtures/people";
@@ -296,12 +295,11 @@ function examPreps(): ExamPrep[] {
 }
 
 export function getTeacherOverview(): TeacherOverview {
-  const { today, now, work, lessons } = schedule;
+  const { today, now, lessons } = schedule;
   const rowsOn = (date: string) =>
     lessonsOn(lessons, date).map((lesson) =>
       toLessonRow(lesson, getStudent(lesson.studentId), today, now),
     );
-  const windows = upcomingFreeWindows(lessons, weekDates(today), work, today, now);
 
   return {
     teacherName: overviewBase.teacherName,
@@ -312,10 +310,6 @@ export function getTeacherOverview(): TeacherOverview {
     week: {
       days: weekDays(lessons, today, cabinet.weekdays),
       capacity: overviewBase.weekCapacity,
-      freeWindows: windows.map(({ date, window }) => ({
-        date,
-        label: `${cabinet.weekdays[weekdayIndex(date)]} ${window.start}–${window.end}`,
-      })),
     },
     exams: examPreps(),
   };

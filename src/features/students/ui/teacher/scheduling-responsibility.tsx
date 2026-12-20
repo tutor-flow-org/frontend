@@ -70,8 +70,7 @@ export function SchedulingResponsibility({ card }: { card: TeacherCard }) {
       {!loaded && !queryError && <p role="status">Загружаем полномочия…</p>}
       {query.data && <p>Сейчас: {current}</p>}
       <p className="text-sm text-muted-foreground">
-        Выбранный ученик или взрослый сможет отвечать на предложения и управлять записью в пределах
-        своих прав.
+        Выбранный ученик или взрослый сможет согласовывать изменения в расписании.
       </p>
       {(queryError || error) && (
         <div role="alert">

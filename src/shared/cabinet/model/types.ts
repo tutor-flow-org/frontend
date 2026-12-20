@@ -112,8 +112,7 @@ export type AttentionItem = {
 };
 
 export type WeekDay = { label: string; date: string; lessons: number; today?: boolean };
-export type FreeWindowLink = { date: string; label: string };
-export type WeekPlan = { days: WeekDay[]; capacity: number; freeWindows: FreeWindowLink[] };
+export type WeekPlan = { days: WeekDay[]; capacity: number };
 
 export type ExamTrend = { studentId: string; delta: number; inactiveDays?: number };
 

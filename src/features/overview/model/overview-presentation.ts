@@ -50,7 +50,6 @@ export function overviewPresentation(
     week: {
       days: weekDays(active, today, ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]),
       capacity: 0,
-      freeWindows: [],
     },
   };
 }

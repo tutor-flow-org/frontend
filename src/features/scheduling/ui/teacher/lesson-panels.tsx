@@ -1,3 +1,4 @@
+import { selfBookingEnabled } from "@/config/env";
 import { LessonTimeOptions } from "./lesson-time-options";
 import { CabinetDetails } from "../../../../shared/cabinet/cabinet-details";
 import { useState, type ReactNode } from "react";
@@ -333,13 +334,16 @@ export function LessonPanels({
           ))}
       </div>
 
-      {panel === "move" && !lesson.group && (lesson.participants?.length ?? 0) === 1 && (
-        <div className="px-4">
-          <CabinetDetails title="Подробнее: предложить время на выбор">
-            <LessonTimeOptions lesson={lesson} timezone={timeZone} onConflict={onReload} />
-          </CabinetDetails>
-        </div>
-      )}
+      {selfBookingEnabled &&
+        panel === "move" &&
+        !lesson.group &&
+        (lesson.participants?.length ?? 0) === 1 && (
+          <div className="px-4">
+            <CabinetDetails title="Подробнее: предложить время на выбор">
+              <LessonTimeOptions lesson={lesson} timezone={timeZone} onConflict={onReload} />
+            </CabinetDetails>
+          </div>
+        )}
       {panel === "move" && (
         <MovePanel
           key={lesson.version}

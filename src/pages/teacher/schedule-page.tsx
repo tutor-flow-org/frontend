@@ -1,3 +1,4 @@
+import { selfBookingEnabled } from "@/config/env";
 import { useZonedNow } from "../../shared/dates/use-zoned-now";
 import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CloudSlash as PhCloudSlash } from "@phosphor-icons/react";
@@ -235,14 +236,16 @@ export function SchedulePage() {
         </div>
       )}
       <CabinetDetails
-        key={hash}
-        title="Подробнее: личные блоки и запись"
-        initiallyOpen={hash === "#teacher-availability"}
+        title={selfBookingEnabled ? "Подробнее: личные блоки и запись" : "Подробнее: личные блоки"}
+        key={selfBookingEnabled ? hash : undefined}
+        initiallyOpen={selfBookingEnabled && hash === "#teacher-availability"}
       >
         <CalendarBlocks timezone={timezone} />
-        <div className="m-4">
-          <TeacherAvailability timezone={timezone} />
-        </div>
+        {selfBookingEnabled && (
+          <div className="m-4">
+            <TeacherAvailability timezone={timezone} />
+          </div>
+        )}
       </CabinetDetails>
       <Button
         variant="primary"

@@ -1,6 +1,12 @@
 import { useLibrary } from "../tasks/library";
 import { useState } from "react";
-import { getSchedule, getTeacherOverview, getStudent } from "../data";
+import {
+  getCurrentMonth,
+  getFinanceOverview,
+  getSchedule,
+  getTeacherOverview,
+  getStudent,
+} from "../data";
 import type { ScheduleLesson } from "../../shared/cabinet/model/types";
 import { LessonSheet } from "../schedule/lesson-sheet";
 import { AttentionCard } from "../../features/overview/ui/attention-card";
@@ -23,12 +29,15 @@ export function OverviewPage() {
     <>
       <div className={styles.page}>
         <MainHeading today={schedule.today} />
-        <OverviewHighlights data={data} waiting={waiting} />
+        <OverviewHighlights
+          data={data}
+          waiting={waiting}
+          debtorCount={getFinanceOverview(getCurrentMonth()).debtors.length}
+        />
         <div className={styles.columns}>
           <TodayCard
             personOf={(lesson) => getStudent(lesson.studentId)}
             lessons={{ today: data.today, tomorrow: data.tomorrow }}
-            freeWindows={data.week.freeWindows}
             today={schedule.today}
             onOpen={openLesson}
           />

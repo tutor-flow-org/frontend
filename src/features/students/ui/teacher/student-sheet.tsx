@@ -1,3 +1,4 @@
+import { selfBookingEnabled } from "@/config/env";
 import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
 import { teacherRoutes } from "../../../../config/routes";
 import { StudentAvailability } from "./student-availability";
@@ -243,13 +244,15 @@ function LiveProfile({
               </div>
             </TabsContent>
             <TabsContent value="lessons">
-              <CabinetDetails title="Подробнее: удобное время ученика">
-                <StudentAvailability
-                  cardId={card.id}
-                  timezone={timezone}
-                  onCreate={(date, start) => setNewLesson({ date, start, cardId: card.id })}
-                />
-              </CabinetDetails>
+              {selfBookingEnabled && (
+                <CabinetDetails title="Подробнее: удобное время ученика">
+                  <StudentAvailability
+                    cardId={card.id}
+                    timezone={timezone}
+                    onCreate={(date, start) => setNewLesson({ date, start, cardId: card.id })}
+                  />
+                </CabinetDetails>
+              )}
               <StudentActivity
                 cardId={card.id}
                 kind="lessons"
