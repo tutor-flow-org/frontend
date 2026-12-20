@@ -6,7 +6,13 @@ import { keys } from "../../../../shared/api/query-keys";
 import { Button } from "../../../../shared/cabinet/ui/button";
 const field = "grid gap-2 text-sm font-bold";
 const input = "w-full rounded-xl border bg-card px-3 py-2 text-sm";
-export function ProfileSettings({ children }: { children?: ReactNode }) {
+export function ProfileSettings({
+  children,
+  teacher = false,
+}: {
+  children?: ReactNode;
+  teacher?: boolean;
+}) {
   const cache = useSessionCache();
   const profileQuery = useSessionQuery(keys.profile, authApi.profile);
   const profile = profileQuery.data;
@@ -44,8 +50,10 @@ export function ProfileSettings({ children }: { children?: ReactNode }) {
     ...new Set(["UTC", profile?.timezone ?? "UTC", ...Intl.supportedValuesOf("timeZone")]),
   ];
   return (
-    <section className="mx-auto grid max-w-2xl gap-5 p-5">
-      <h1 className="text-2xl font-black">Настройки профиля</h1>
+    <section
+      className={teacher ? "grid min-w-0 max-w-3xl gap-5" : "mx-auto grid max-w-2xl gap-5 p-5"}
+    >
+      <h1 className={teacher ? "text-3xl font-black" : "text-2xl font-black"}>Настройки профиля</h1>
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
       {!profile ? (

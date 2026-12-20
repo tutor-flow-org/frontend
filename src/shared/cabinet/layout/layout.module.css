@@ -326,51 +326,51 @@
   }
 }
 
-/* MAIN-1: оболочка главной, без влияния на остальные разделы. */
-.home {
+/* Общее полотно кабинета репетитора. */
+.teacher {
   --cab-tone-lilac: var(--main-highlight);
   --cab-tone-sky: var(--main-highlight);
-  /* Те же пятна, что в расписании, с мягкой вуалью под рабочим текстом. */
   --color-muted: var(--main-muted);
-  background:
-    linear-gradient(var(--main-backdrop), var(--main-backdrop)), var(--cab-page-background);
-  background-attachment: fixed;
+  background: radial-gradient(ellipse at 98% 0, #e4ecff66, transparent 48%), #f8f9fd;
   font-size: var(--fs-base);
 }
-.home .top {
+.teacher .top {
   padding-right: 32px;
 }
-.home .apps svg,
+.teacher .apps svg,
 .studentNav .apps svg {
   width: 19px;
   height: 19px;
 }
-.home .main {
+.teacher .main {
+  --font-display: "Nunito", var(--font-body);
+  position: relative;
+  isolation: isolate;
   padding: 16px 32px 40px;
 }
-.home .avatarRing {
+.teacher .avatarRing {
   background: var(--main-highlight);
 }
-.home .help {
+.teacher .help {
   font-weight: 600;
 }
 @media (max-width: 1279px) {
-  .home .main {
+  .teacher .main {
     padding-inline: 24px;
   }
 }
 @media (max-width: 820px) {
-  .home .top {
+  .teacher .top {
     padding: 0 12px;
   }
-  .home .main {
+  .teacher .main {
     padding: 24px 18px;
   }
-  .home .topLeft,
+  .teacher .topLeft,
   .studentNav .topLeft {
     gap: 4px;
   }
-  .home .me {
+  .teacher .me {
     gap: 8px;
   }
 }
@@ -382,10 +382,10 @@
   .topLeft {
     gap: 4px;
   }
-  .home .help {
+  .teacher .help {
     display: none;
   }
-  .home .main {
+  .teacher .main {
     padding-inline: 14px;
   }
 }
@@ -397,7 +397,7 @@
   .side {
     padding-inline: 12px;
   }
-  .home .main {
+  .teacher .main {
     padding-inline: 20px;
   }
   .topLeft {
@@ -444,10 +444,6 @@
 /* STUDENTS-UI-1: спокойное полотно учеников, общий сайдбар не переопределяется. */
 .students {
   --cab-tone-lilac: var(--vibe-lavender);
-  background:
-    radial-gradient(ellipse 540px 340px at 100% 10%, var(--students-glow-blue), transparent 80%),
-    radial-gradient(ellipse 520px 330px at 78% 96%, var(--students-glow-green), transparent 80%),
-    var(--students-page-bg);
 }
 .students .main {
   padding: 22px 28px 40px;
@@ -559,21 +555,11 @@
   outline-offset: 3px;
 }
 
-/* Только фон главной преподавателя; оформление навигации не меняется. */
-.app.students,
-.app.schedule,
-.app.home.teacherDashboard {
-  background: radial-gradient(ellipse at 98% 0, #e4ecff66, transparent 48%), #f8f9fd;
+.teacher .main h1 {
+  font-family: var(--font-display);
+  font-weight: 900;
 }
-.students .main,
-.schedule .main,
-.teacherDashboard .main {
-  position: relative;
-  isolation: isolate;
-}
-.students .main::before,
-.schedule .main::before,
-.teacherDashboard .main::before {
+.teacher .main::before {
   position: absolute;
   z-index: -1;
   top: -50px;

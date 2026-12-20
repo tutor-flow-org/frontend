@@ -402,7 +402,7 @@ export function GroupsPage() {
       group.name.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")),
   );
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-5 p-4 pb-24 sm:p-7" aria-label="Группы">
+    <section className="grid w-full gap-5 pb-24" aria-label="Группы">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-black">Группы</h1>

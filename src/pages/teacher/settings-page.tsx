@@ -3,5 +3,5 @@ import { ProfileSettings } from "../../features/identity/settings/ui/profile-set
 import { TeachingSettingsSection } from "../../features/identity/settings/ui/teaching-settings-section";
 
 export function SettingsPage() {
-  return <ProfileSettings>{!env.demo && <TeachingSettingsSection />}</ProfileSettings>;
+  return <ProfileSettings teacher>{!env.demo && <TeachingSettingsSection />}</ProfileSettings>;
 }
