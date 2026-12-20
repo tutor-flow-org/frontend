@@ -92,6 +92,7 @@ export const keys = {
     ["learner", role, "schedule", "hours", cardId] as const,
   learnerWorks: (role: "student" | "parent", ids: string[]) =>
     ["learner", role, "works", "all", [...ids].sort()] as const,
+  studentWorkLists: ["learner", "student", "works", "all"] as const,
   studentWorks: (cardId: string) => ["learner", "student", "works", cardId] as const,
   adultWorkResults: (cardId: string) => ["learner", "parent", "works", cardId] as const,
   studentWork: (cardId: string, workId: string) =>

@@ -297,6 +297,26 @@ function student(work: Work, detail = false) {
     archived,
   } = work;
   const visible = Date.parse(opens_at) <= Date.now();
+  const items = visible ? work.items : [];
+  const next = items
+    .filter((item) => item.test && !item.attempt?.submitted_at)
+    .sort((a, b) => Number(!!b.attempt) - Number(!!a.attempt))[0];
+  const latest = items
+    .flatMap(({ id, result }) =>
+      result
+        ? [
+            {
+              item_id: id,
+              title: result.title,
+              points: result.points,
+              maximum_points: result.maximum_points,
+              comment: result.comment,
+              published_at: result.published_at,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))[0];
   return {
     id,
     card_id,
@@ -309,8 +329,17 @@ function student(work: Work, detail = false) {
     cancelled_at,
     archived,
     content_visible: visible,
-    tests_submitted: work.items.filter((i) => i.attempt?.submitted_at).length,
-    tests_published: work.items.filter((i) => i.result).length,
+    tests_submitted: items.filter((i) => i.attempt?.submitted_at).length,
+    tests_published: items.filter((i) => i.result).length,
+    next_test: next?.test
+      ? {
+          item_id: next.id,
+          started: !!next.attempt,
+          total: next.test.items.length,
+          answered: Object.keys(next.attempt?.answers ?? {}).length,
+        }
+      : null,
+    latest_result: latest ?? null,
     ...(detail && visible
       ? {
           files: work.files,

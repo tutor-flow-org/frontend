@@ -11,6 +11,9 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { useStudentWorkspace } from "@/features/learning/model/use-student-workspace";
+import { canContinueWork } from "@/features/learning/model/next-step";
+import { useZonedNow } from "@/shared/dates/use-zoned-now";
 import { env } from "../../../config/env";
 import { cabinet, type Role, type IconName, type NavItem } from "../content/cabinet.ru";
 import { CabinetLink } from "../ui/cabinet-link";
@@ -29,6 +32,18 @@ type Props = {
 
 function isActive(pathname: string, path: string, prefix?: string) {
   return prefix ? pathname.startsWith(prefix) : pathname === path;
+}
+
+function StudentTaskCount() {
+  const { worksQuery, cardsQuery } = useStudentWorkspace(false);
+  const { instant } = useZonedNow("UTC");
+  if (!worksQuery.data || worksQuery.isError || cardsQuery.isError) return null;
+  const count = worksQuery.data.filter((work) => canContinueWork(work, instant)).length;
+  return count > 0 ? (
+    <span className={styles.taskCount} aria-hidden="true">
+      {count}
+    </span>
+  ) : null;
 }
 
 export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
@@ -75,6 +90,11 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
                 return <Icon size={20} aria-hidden="true" />;
               })()}
               {item.label}
+              {!env.demo &&
+                item.path === studentRoutes.tasks &&
+                (pathname === studentRoutes.home || pathname === studentRoutes.tasks) && (
+                  <StudentTaskCount />
+                )}
               {env.demo && (item.path === teacherRoutes.review ? waiting > 0 : item.badge) && (
                 <span className={styles.count}>
                   {item.path === teacherRoutes.review ? waiting : item.badge}

@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@8b3599d5d84e42ca64c7cfbff02b438eaa5092df:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@d157e8f0e43d7ebccbf6c932760cc2ac0388bea4:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -5361,6 +5361,41 @@ export interface components {
       started_at: string | null;
       test?: components["schemas"]["TestPreview"] | null;
     };
+    /** StudentNextTest */
+    StudentNextTest: {
+      /** Answered */
+      answered: number;
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Started */
+      started: boolean;
+      /** Total */
+      total: number;
+    };
+    /** StudentScore */
+    StudentScore: {
+      /** Comment */
+      comment: string | null;
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Maximum Points */
+      maximum_points: number;
+      /** Points */
+      points: number;
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string;
+      /** Title */
+      title: string;
+    };
     /** StudentSessionView */
     StudentSessionView: {
       /**
@@ -5408,8 +5443,10 @@ export interface components {
       id: string;
       /** Items */
       items: components["schemas"]["StudentItemView"][] | null;
+      latest_result?: components["schemas"]["StudentScore"] | null;
       /** Lesson Id */
       lesson_id: string | null;
+      next_test?: components["schemas"]["StudentNextTest"] | null;
       /**
        * Opens At
        * Format: date-time
@@ -5455,8 +5492,10 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      latest_result?: components["schemas"]["StudentScore"] | null;
       /** Lesson Id */
       lesson_id: string | null;
+      next_test?: components["schemas"]["StudentNextTest"] | null;
       /**
        * Opens At
        * Format: date-time

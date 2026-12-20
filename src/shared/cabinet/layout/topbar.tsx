@@ -132,6 +132,22 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
                 Настройки профиля
               </DropdownMenuItem>
             )}
+            {!session.demo && role === "student" && !parent && (
+              <>
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => navigate(`${studentRoutes.home}?view=profile`)}
+                >
+                  Профиль и вход
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => navigate(`${studentRoutes.home}?view=connections`)}
+                >
+                  Подключения к преподавателям
+                </DropdownMenuItem>
+              </>
+            )}
             <DropdownMenuItem className={itemClass} onSelect={session.logout}>
               <SignOut size={18} aria-hidden="true" />
               {text.logout}

@@ -1,56 +1,58 @@
-import { BookOpen, Calculator, CalendarDays, ArrowRight } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
-import { addDays, formatDayMonth } from "../../../../shared/dates/dates";
+import { ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { dayLabel } from "../../model/next-step";
 import type { StudentHomeLesson } from "../../model/student-home";
-import { LessonJoinLink } from "../../../scheduling/ui/lesson-join-link";
-import { CabinetLink } from "../../../../shared/cabinet/ui/cabinet-link";
+import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/shared/ui/kit/dialog";
 import { learnText } from "../learn/learn.ru";
 import styles from "./student-main.module.css";
 
 const text = learnText.studentMain;
-
-function Lesson({ lesson, today }: { lesson: StudentHomeLesson; today: string }) {
-  const day =
-    lesson.date === today
-      ? text.today
-      : lesson.date === addDays(today, 1)
-        ? text.tomorrow
-        : formatDayMonth(lesson.date);
-  const Icon = lesson.kind === "math" ? Calculator : BookOpen;
-  return (
-    <li className={styles.lesson}>
-      <time className={styles.lessonTime} dateTime={`${lesson.date}T${lesson.start}`}>
-        <span>{day}</span>
-        <b>{lesson.start}</b>
+function Lesson({
+  lesson: l,
+  today,
+  index,
+}: {
+  lesson: StudentHomeLesson;
+  today: string;
+  index: number;
+}) {
+  const content = (
+    <>
+      <time
+        className={`${styles.when} ${l.kind === "math" || index === 1 ? styles.math : ""}`}
+        dateTime={`${l.date}T${l.start}`}
+      >
+        {dayLabel(l.date, today).replace(/(\d+) (\p{L}{3})\p{L}+/u, "$1 $2")}
+        <b>{l.start}</b>
       </time>
-      <span className={styles.subjectIcon}>
-        <Icon aria-hidden="true" />
+      <span>
+        <b>{l.subject}</b>
+        <small>{l.teacher}</small>
       </span>
-      <span className={styles.lessonPerson}>
-        {lesson.href ? (
-          <CabinetLink
-            href={lesson.href}
-            className="font-bold text-primary underline-offset-2 hover:underline"
-          >
-            {lesson.subject}
-          </CabinetLink>
-        ) : (
-          <b>{lesson.subject}</b>
-        )}
-        <span>{lesson.teacher}</span>
-        <LessonJoinLink
-          url={lesson.meetingUrl}
-          className="w-fit max-w-full whitespace-normal text-left"
-        />
-      </span>
-    </li>
+    </>
+  );
+  if (l.meetingUrl)
+    return (
+      <a href={l.meetingUrl} target="_blank" rel="noopener noreferrer" className={styles.row}>
+        {content}
+        <span className={styles.join}>Войти</span>
+      </a>
+    );
+  return l.href ? (
+    <CabinetLink href={l.href} className={styles.row}>
+      {content}
+      <ChevronRight size={17} aria-hidden />
+    </CabinetLink>
+  ) : (
+    <div className={styles.row}>{content}</div>
   );
 }
 
@@ -66,67 +68,41 @@ export function StudentLessons({
   status?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const all = (
+    <>
+      Все <ChevronRight size={16} aria-hidden />
+    </>
+  );
+  const rows = lessons.map((lesson, index) => (
+    <Lesson key={lesson.id} lesson={lesson} index={index} today={today} />
+  ));
+  const empty = <p className={styles.empty}>{text.noLessons}</p>;
   return (
-    <section
-      className={`${styles.card} ${styles.lessons}`}
-      aria-labelledby="student-lessons-heading"
-    >
-      <header className={styles.sectionHeader}>
-        <span className={styles.sectionIcon}>
-          <CalendarDays aria-hidden="true" />
-        </span>
-        <h2 id="student-lessons-heading">{text.lessons}</h2>
+    <section aria-labelledby="student-lessons-heading">
+      <header className={styles.blockTitle}>
+        <h2 id="student-lessons-heading">Ближайшие уроки</h2>
         {scheduleHref ? (
-          <CabinetLink href={scheduleHref} className={styles.textLink}>
-            {text.allLessons}
-            <ArrowRight aria-hidden="true" />
+          <CabinetLink href={scheduleHref} aria-label={text.allLessons}>
+            {all}
           </CabinetLink>
         ) : (
-          <button
-            ref={trigger}
-            type="button"
-            className={styles.textLink}
-            onClick={() => setOpen(true)}
-          >
-            {text.allLessons}
-            <ArrowRight aria-hidden="true" />
-          </button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <button type="button" aria-label={text.allLessons}>
+                {all}
+              </button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{text.allLessons}</DialogTitle>
+                <DialogDescription>{text.lessonsDescription}</DialogDescription>
+              </DialogHeader>
+              <div>{rows.length ? rows : empty}</div>
+            </DialogContent>
+          </Dialog>
         )}
       </header>
-      {status ??
-        (lessons.length === 0 ? (
-          <p className={styles.empty}>{text.noLessons}</p>
-        ) : (
-          <ul className={styles.lessonList}>
-            {lessons.slice(0, 2).map((lesson) => (
-              <Lesson key={lesson.id} lesson={lesson} today={today} />
-            ))}
-          </ul>
-        ))}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className={styles.lessonsDialog}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            trigger.current?.focus();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{text.allLessons}</DialogTitle>
-            <DialogDescription>{text.lessonsDescription}</DialogDescription>
-          </DialogHeader>
-          {lessons.length === 0 ? (
-            <p className={styles.empty}>{text.noLessons}</p>
-          ) : (
-            <ul className={styles.dialogList}>
-              {lessons.map((lesson) => (
-                <Lesson key={lesson.id} lesson={lesson} today={today} />
-              ))}
-            </ul>
-          )}
-        </DialogContent>
-      </Dialog>
+      <div className={styles.box}>{status ?? (rows.length ? rows.slice(0, 2) : empty)}</div>
     </section>
   );
 }

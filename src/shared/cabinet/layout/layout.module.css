@@ -94,6 +94,7 @@
   stroke-width: 1.7;
 }
 
+.taskCount,
 .count {
   margin-left: auto;
   padding: 1px 7px;
@@ -104,6 +105,10 @@
   font-size: var(--fs-2xs);
 }
 
+.taskCount {
+  background: var(--main-highlight);
+  color: var(--color-blue);
+}
 .promo {
   margin-top: auto;
   padding: 20px 16px;
@@ -327,7 +332,8 @@
 }
 
 /* Общее полотно кабинета репетитора. */
-.teacher {
+.teacher,
+.studentMain {
   --cab-tone-lilac: var(--main-highlight);
   --cab-tone-sky: var(--main-highlight);
   --color-muted: var(--main-muted);
@@ -490,14 +496,10 @@
   }
 }
 
-/* STUDENT-MAIN-UI-1: спокойная оболочка только главной ученика. */
-.studentMain {
-  background:
-    radial-gradient(ellipse 700px 450px at 85% 18%, var(--vibe-lavender), transparent 78%),
-    linear-gradient(130deg, var(--color-paper), var(--main-bg));
-}
 .studentMain .main {
-  padding: 12px 26px 30px;
+  position: relative;
+  isolation: isolate;
+  padding: 24px 32px 36px;
 }
 @media (max-width: 820px) {
   .studentMain .main {
@@ -559,7 +561,8 @@
   font-family: var(--font-display);
   font-weight: 900;
 }
-.teacher .main::before {
+.teacher .main::before,
+.studentMain .main::before {
   position: absolute;
   z-index: -1;
   top: -50px;

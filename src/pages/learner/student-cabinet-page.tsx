@@ -4,17 +4,19 @@ import { useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
 import { useSearch } from "../../app/router";
 import { studentRoutes } from "../../config/routes";
-import { studentsApi, type CabinetCard } from "../../features/students/api/students";
-import { worksApi } from "../../features/assignments/api/works";
+import { useStudentWorkspace } from "@/features/learning/model/use-student-workspace";
+import { type CabinetCard } from "../../features/students/api/students";
+import { type StudentWork } from "../../features/assignments/api/works";
 import { addDays } from "../../shared/dates/dates";
-import { zonedParts, zonedDayStart } from "../../shared/dates/zoned";
+import { zonedDayStart } from "../../shared/dates/zoned";
 import { StudentHomeView } from "../../features/learning/ui/student-home-view";
 import { StudentAssignmentsPage } from "./student-assignments-page";
 import { Button } from "../../shared/cabinet/ui/button";
 import { StatusPanel } from "../../shared/cabinet/ui/status-panel";
-import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
+import { StudentWorksPage } from "@/features/assignments/ui/works/student-works-page";
 import { listOwnLessons } from "../../features/learner/learner-schedule";
-import { lessonJoinUrl } from "../../features/scheduling/model/meeting-url";
+import { homeLessons, homeWorks } from "@/features/learning/model/next-step";
 import { MyCardsPage } from "./my-cards-page";
 import { LearnerSectionPage } from "./learner-section-page";
 
@@ -30,8 +32,43 @@ export function StudentCabinetPage({
   const search = useSearch();
   if (pathname === studentRoutes.schedule)
     return <MyCardsPage cabinetRole="student" timezone={timezone} scheduleOnly />;
-  if (new URLSearchParams(search).has("card"))
-    return <MyCardsPage cabinetRole="student" timezone={timezone} />;
+  const params = new URLSearchParams(search);
+  const card = params.get("card"),
+    work = params.get("work"),
+    view = params.get("view");
+  const back = (
+    <CabinetLink className="text-sm font-bold text-primary" href={studentRoutes.home}>
+      На главную
+    </CabinetLink>
+  );
+  if (pathname === studentRoutes.home) {
+    if (view === "profile")
+      return (
+        <>
+          {back}
+          <LearnerProfileDetails expanded />
+        </>
+      );
+    if (view === "connections")
+      return (
+        <>
+          {back}
+          <MyCardsPage cabinetRole="student" timezone={timezone} />
+        </>
+      );
+    if (view === "work" && card && work)
+      return (
+        <>
+          {back}
+          <StudentWorksPage
+            cardId={card}
+            initialWorkId={work}
+            focusedItem={params.get("item") ?? ""}
+          />
+        </>
+      );
+  }
+  if (card) return <MyCardsPage cabinetRole="student" timezone={timezone} />;
   if (pathname !== studentRoutes.home && pathname !== studentRoutes.tasks)
     return <LearnerSectionPage pathname={pathname} />;
   return (
@@ -58,18 +95,7 @@ function StudentWorkspace({
   displayName: string;
   timezone: string;
 }) {
-  const cardsQuery = useSessionQuery(keys.learnerCards("student"), (signal) =>
-    studentsApi.myCards("student", signal),
-  );
-  const cardIds = (cardsQuery.data ?? []).map((card) => card.id);
-  const worksQuery = useSessionQuery(
-    keys.learnerWorks("student", cardIds),
-    (signal) =>
-      Promise.all(cardIds.map((id) => worksApi.studentList(id, signal))).then((pages) =>
-        pages.flat(),
-      ),
-    !!cardsQuery.data,
-  );
+  const { cardsQuery, worksQuery } = useStudentWorkspace();
   if (cardsQuery.isError)
     return (
       <LoadFailure
@@ -89,31 +115,13 @@ function StudentWorkspace({
         <StudentAssignmentsPage cards={cardsQuery.data} works={worksQuery.data ?? []} />
       )
     );
-  const nextWork = (worksQuery.data ?? [])
-    .filter(
-      (work) =>
-        work.content_visible &&
-        !work.cancelled_at &&
-        (work.tests_submitted ?? 0) <= (work.tests_published ?? 0) &&
-        !work.tests_published,
-    )
-    .sort((a, b) => (a.due_at ?? "9999").localeCompare(b.due_at ?? "9999"))[0];
   return (
     <StudentHome
       cards={cardsQuery.data}
       displayName={displayName}
       timezone={timezone}
       worksStatus={worksStatus}
-      current={
-        nextWork
-          ? {
-              title: nextWork.title,
-              due: nextWork.due_at ? zonedParts(nextWork.due_at, timezone).date : null,
-              onReview: false,
-              href: `${studentRoutes.home}?${new URLSearchParams({ card: nextWork.card_id, work: nextWork.id })}`,
-            }
-          : null
-      }
+      works={worksQuery.isError ? [] : (worksQuery.data ?? [])}
     />
   );
 }
@@ -123,54 +131,35 @@ function StudentHome({
   displayName,
   timezone,
   worksStatus,
-  current,
+  works,
 }: {
   cards: CabinetCard[];
   displayName: string;
   timezone: string;
   worksStatus: import("react").ReactNode;
-  current: import("../../features/learning/ui/student-home-view").StudentHomeViewProps["current"];
+  works: StudentWork[];
 }) {
   const { today, instant: nowMs } = useZonedNow(timezone);
   const cardIds = cards.filter((card) => !card.archived).map((card) => card.id);
-  const from = zonedDayStart(today, timezone);
+  const from = zonedDayStart(addDays(today, -1), timezone);
   const to = zonedDayStart(addDays(today, 8), timezone);
   const lessonsQuery = useSessionQuery(keys.ownLessons("student", cardIds, from, to), (signal) =>
     listOwnLessons("student", cardIds, from, to, signal),
   );
-  const upcoming = (lessonsQuery.data ?? [])
-    .filter(
-      (lesson) =>
-        !lesson.cancelled &&
-        !lesson.participation_cancelled &&
-        (Date.parse(lesson.starts_at) >= nowMs || lessonJoinUrl(lesson, nowMs)),
-    )
-    .map((lesson) => {
-      const start = zonedParts(lesson.starts_at, timezone);
-      return {
-        id: `${lesson.card_id}:${lesson.id}`,
-        studentId: lesson.card_id,
-        date: start.date,
-        start: start.time,
-        subject: lesson.subject || lesson.title || "Занятие",
-        meetingUrl: lessonJoinUrl(lesson, nowMs),
-        href: `${studentRoutes.schedule}?${new URLSearchParams({ card: lesson.card_id, lesson: lesson.id })}`,
-        teacher: cards.find((card) => card.id === lesson.card_id)?.teacherName ?? "Преподаватель",
-        kind: lesson.subject?.toLowerCase().includes("матем")
-          ? ("math" as const)
-          : ("russian" as const),
-      };
-    });
+  const upcoming = homeLessons(
+    lessonsQuery.isError ? [] : (lessonsQuery.data ?? []),
+    cards,
+    timezone,
+    nowMs,
+  );
+  const { tasks, review } = homeWorks(works, cards, timezone, nowMs, lessonsQuery.data);
   return (
     <StudentHomeView
-      firstName={displayName.split(" ")[0] || "ученик"}
-      progress={null}
-      goalText="Цель уточняется с преподавателем"
-      progressUnavailable
-      trainable={new Set()}
+      firstName={displayName.trim().split(" ")[0] || "ученик"}
       today={today}
       lessons={upcoming}
-      current={current}
+      tasks={tasks}
+      review={review}
       scheduleHref={studentRoutes.schedule}
       assignmentsStatus={worksStatus}
       lessonsStatus={
@@ -190,10 +179,6 @@ function StudentHome({
           text="Примите приглашение преподавателя, чтобы здесь появились занятия и задания."
         />
       )}
-      <LearnerProfileDetails />
-      <CabinetDetails title="Подключения к преподавателям">
-        <MyCardsPage cabinetRole="student" timezone={timezone} />
-      </CabinetDetails>
     </StudentHomeView>
   );
 }

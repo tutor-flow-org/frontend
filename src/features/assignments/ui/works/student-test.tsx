@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
+import { StudentFennec } from "@/shared/cabinet/ui/student-fennec";
 import { PaperSubmission } from "./paper";
 import { ApiError } from "../../../../shared/api/client";
 import { useSessionCache } from "../../../../shared/api/query";
@@ -111,6 +113,20 @@ export function StudentTest({
       : null;
   const expired = timeLeft === 0;
   const submitted = Boolean(attempt?.submitted_at);
+  // Не поздравляем при повторном открытии уже сданной работы.
+  const wasSubmitted = useRef(submitted);
+  useEffect(() => {
+    if (submitted && !wasSubmitted.current) {
+      toast(
+        <span className="flex items-center gap-3">
+          <StudentFennec celebration />
+          Тест сдан!
+        </span>,
+        { duration: 3200 },
+      );
+    }
+    wasSubmitted.current = submitted;
+  }, [submitted]);
   const deadlinePassed = !work.allow_late && Boolean(work.due_at && Date.parse(work.due_at) <= now);
   const trackingTime = !expired && !submitted && Boolean(attempt?.expires_at || work.due_at);
   const canEdit = !work.archived && !work.cancelled_at && !deadlinePassed && !expired && !submitted;
@@ -127,7 +143,8 @@ export function StudentTest({
               null,
           },
       );
-      if (next.submitted_at) await cache.invalidate(keys.studentWorks(card_id), keys.works);
+      if (next.submitted_at)
+        await cache.invalidate(keys.studentWorkLists, keys.studentWorks(card_id), keys.works);
     },
     [cache, card_id, itemId, workId],
   );
@@ -302,7 +319,7 @@ export function StudentTest({
                       </p>
                     )}
                     {key?.answer_key && (
-                      <p className="whitespace-pre-line">Ответ · {key.answer_key}</p>
+                      <p className="whitespace-pre-line">Ответ {key.answer_key}</p>
                     )}
                     {key?.comment && <p className="whitespace-pre-wrap">{key.comment}</p>}
                     {key?.explanation && <RichText value={key.explanation} />}

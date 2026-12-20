@@ -1,0 +1,52 @@
+.fennec {
+  background: none;
+  border: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border-radius: 20px;
+}
+.scene {
+  display: block;
+  width: min(100cqw, 133.333cqh);
+  aspect-ratio: 4/3;
+  position: relative;
+  pointer-events: none;
+}
+.scene:before {
+  content: "";
+  position: absolute;
+  bottom: -2%;
+  left: 27%;
+  width: 65%;
+  height: 9%;
+  background: radial-gradient(ellipse, rgba(49, 48, 140, 0.22), transparent 70%);
+}
+.scene img {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 3px rgba(48, 38, 124, 0.09));
+}
+.scene canvas {
+  position: absolute;
+  left: -5%;
+  top: -10%;
+  width: 50%;
+  height: 66.6667%;
+  display: block;
+}
+.fennec:hover canvas {
+  filter: drop-shadow(0 0 4px rgba(255, 192, 33, 0.52));
+}
+.celebration,
+.celebration .scene {
+  display: block;
+  width: 94px;
+  flex-shrink: 0;
+}
