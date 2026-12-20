@@ -348,6 +348,7 @@ export const lessonsApi = {
     status: "completed" | "no_show",
     reason?: string,
     attendance?: { card_id: string; attendance: Attendance }[],
+    payments?: Schema<"CompletionPayment">[],
   ) =>
     toLesson(
       await readResponse(
@@ -356,6 +357,7 @@ export const lessonsApi = {
           body: {
             expected_version: lesson.version,
             outcome: status === "completed" ? "held" : "not_held",
+            ...(payments?.length ? { payments } : {}),
             attendance:
               attendance ??
               (lesson.cardId

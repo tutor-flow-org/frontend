@@ -8,6 +8,8 @@ export type ReceivableCursor = Schema<"ReceivableCursor">;
 type PaymentPath = { lesson_id: string; card_id: string; payment_id: string };
 
 export const lessonPayments = {
+  months: (signal: AbortSignal) =>
+    readResponse(api.GET("/api/v1/lesson-payment-months", { signal })),
   outstanding: (after: ReceivableCursor | null, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/lesson-receivables", {
@@ -69,18 +71,21 @@ export const lessonPayments = {
 };
 
 // Суммы по карточкам считаем только после чтения всех страниц задолженности.
-export async function outstandingByCard(signal: AbortSignal) {
-  const result = new Map<string, number>();
+export async function receivables(signal: AbortSignal) {
+  const rows: LessonReceivable[] = [];
   let cursor: ReceivableCursor | null = null;
   do {
     signal.throwIfAborted();
     const page = await lessonPayments.outstanding(cursor, signal);
-    for (const row of page.items)
-      result.set(
-        row.card_id,
-        (result.get(row.card_id) ?? 0) + Math.round(Number(row.balance) * 100),
-      );
+    rows.push(...page.items);
     cursor = page.next_after ?? null;
   } while (cursor);
+  return rows;
+}
+
+export async function outstandingByCard(signal: AbortSignal) {
+  const result = new Map<string, number>();
+  for (const row of await receivables(signal))
+    result.set(row.card_id, (result.get(row.card_id) ?? 0) + Math.round(Number(row.balance) * 100));
   return result;
 }

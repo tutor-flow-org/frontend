@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@fb8e95c86bdc0d330445986de83fb7616c2479bc:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@aa2a6f47c122d2d632271ec142349b69f3e82d44:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -727,6 +727,23 @@ export interface paths {
     };
     /** History */
     get: operations["history_api_v1_lesson_payment_history_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lesson-payment-months": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Months */
+    get: operations["months_api_v1_lesson_payment_months_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3323,6 +3340,29 @@ export interface components {
        * @enum {string}
        */
       outcome: "held" | "not_held";
+      /** Payments */
+      payments?: components["schemas"]["CompletionPayment"][];
+    };
+    /** CompletionPayment */
+    CompletionPayment: {
+      /** Amount */
+      amount: number | string;
+      /**
+       * Card Id
+       * Format: uuid
+       */
+      card_id: string;
+      /**
+       * Currency
+       * @default RUB
+       * @constant
+       */
+      currency?: "RUB";
+      /**
+       * Received On
+       * Format: date
+       */
+      received_on: string;
     };
     /** ConfirmationView */
     ConfirmationView: {
@@ -4351,10 +4391,23 @@ export interface components {
        * @constant
        */
       currency?: "RUB";
+      /** Expected Balance */
+      expected_balance?: number | string | null;
       /** Expected Revision */
       expected_revision?: number | null;
       /** Received On */
       received_on: string | null;
+    };
+    /** PaymentMonthView */
+    PaymentMonthView: {
+      /** Lessons */
+      lessons: number;
+      /** Month */
+      month: string;
+      /** Payments */
+      payments: number;
+      /** Received */
+      received: string;
     };
     /** PreferencesInput */
     PreferencesInput: {
@@ -13867,6 +13920,134 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LessonPaymentPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  months_api_v1_lesson_payment_months_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentMonthView"][];
         };
       };
       /** @description Bad Request */

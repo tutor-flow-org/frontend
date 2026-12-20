@@ -1,3 +1,7 @@
+import { Check } from "lucide-react";
+import { initialsOf } from "../../students/model/new-student";
+import { cents, rub } from "../model/income";
+import styles from "./ledger.module.css";
 import { FormError } from "@/shared/cabinet/ui/form-error";
 import { useId, useRef, useState } from "react";
 import { ApiError, describeError } from "../../../shared/api/client";
@@ -23,10 +27,12 @@ export function PaymentEntry({
   entry,
   timezone,
   compact = false,
+  onRecorded,
 }: {
   entry: Entry;
   timezone: string;
   compact?: boolean;
+  onRecorded?: (payment: LessonPayment | null) => void;
 }) {
   const { payment, balance } = entry;
   const row = payment ?? balance;
@@ -46,7 +52,9 @@ export function PaymentEntry({
   const dateRequired = !payment || payment.received_on !== null;
   const validDate = receivedOn ? receivedOn <= today : !dateRequired;
   const validAmount = value && value.amount !== "0.00";
-  const valid = validAmount && validDate;
+  const over = balance && value && cents(value.amount) > cents(balance.balance);
+  const valid = validAmount && validDate && !over;
+  const quickId = useRef<string | null>(null);
   const path = (id: string) => ({ lesson_id: row.lesson_id, card_id: row.card_id, payment_id: id });
 
   const edit = () => {
@@ -70,10 +78,11 @@ export function PaymentEntry({
     setBusy(true);
     setError("");
     try {
-      await operation();
+      const recorded = await operation();
       await cache.invalidate(keys.payments);
       setAction(null);
-      notify(message);
+      if (onRecorded) onRecorded(balance && recorded ? recorded : null);
+      if (!balance || !onRecorded) notify(message);
     } catch (reason) {
       const stale = reason instanceof ApiError && reason.code === "lesson_payment_conflict";
       setConflict(stale);
@@ -88,6 +97,90 @@ export function PaymentEntry({
     }
   };
 
+  const quick = () => {
+    if (!balance) return;
+    const id = (quickId.current ??= crypto.randomUUID());
+    void run(
+      () =>
+        lessonPayments.save(path(id), {
+          amount: balance.balance,
+          expected_balance: balance.balance,
+          received_on: today,
+        }),
+      "Оплата записана.",
+    );
+  };
+  if (!compact && !action)
+    return (
+      <li className={styles.row}>
+        <button type="button" className={styles.person} onClick={edit} disabled={busy}>
+          <span aria-hidden="true">{initialsOf(row.participant_name)}</span>
+          <span>
+            <b>{row.participant_name}</b>
+            <small>{row.lesson_title || "Занятие"}</small>
+          </span>
+        </button>
+        <div>
+          <b>
+            {payment
+              ? payment.received_on
+                ? receiptDate.format(new Date(payment.received_on))
+                : "Дата не указана"
+              : formatInstant(row.starts_at, timezone)}
+          </b>
+          <small>
+            {payment ? "Урок · " + formatInstant(row.starts_at, timezone) : "Дата урока"}
+          </small>
+        </div>
+        <div>
+          <strong>{rub(cents(payment?.received.amount ?? balance?.balance ?? "0"))}</strong>
+          <small>
+            {payment
+              ? "Получено"
+              : Number(balance?.received) > 0
+                ? "Из " + rub(cents(balance?.charged ?? "0"))
+                : "К оплате"}
+          </small>
+        </div>
+        <div className={styles.actions}>
+          {payment ? (
+            <>
+              <Button size="sm" onClick={edit}>
+                Изменить оплату
+              </Button>
+              <Button size="sm" onClick={() => setAction({ kind: "remove" })}>
+                Удалить
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" icon={Check} disabled={conflict} loading={busy} onClick={quick}>
+                Оплачено
+              </Button>
+              <button type="button" disabled={busy || conflict} onClick={edit}>
+                Другая сумма или дата
+              </button>
+            </>
+          )}
+        </div>
+        {error && (
+          <div className="col-span-full">
+            <FormError>{error}</FormError>
+            {conflict && (
+              <Button
+                onClick={async () => {
+                  await cache.invalidate(keys.payments);
+                  quickId.current = null;
+                  cancel();
+                }}
+              >
+                Обновить список
+              </Button>
+            )}
+          </div>
+        )}
+      </li>
+    );
   return (
     <li className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border bg-card p-3 [overflow-wrap:anywhere] sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -137,6 +230,7 @@ export function PaymentEntry({
                     amount: value.amount,
                     received_on: receivedOn || null,
                     expected_revision: action.revision,
+                    expected_balance: balance?.balance,
                   }),
                 payment ? "Оплата изменена." : "Оплата записана.",
               );
@@ -148,14 +242,19 @@ export function PaymentEntry({
               <Input
                 id={amountId}
                 className="min-h-11 border-muted-foreground"
-                aria-invalid={!validAmount}
-                aria-describedby={!validAmount ? amountId + "-error" : undefined}
+                aria-invalid={!validAmount || !!over}
+                aria-describedby={!validAmount || over ? amountId + "-error" : undefined}
                 value={input}
                 inputMode="decimal"
                 maxLength={13}
                 disabled={busy}
                 onChange={(event) => setInput(event.target.value)}
               />
+              {over && (
+                <span className="text-destructive" id={amountId + "-error"}>
+                  Сумма превышает остаток.
+                </span>
+              )}
               {!validAmount && (
                 <span className="text-destructive" id={amountId + "-error"}>
                   Введите сумму больше нуля с точностью до копеек.

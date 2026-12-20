@@ -379,6 +379,7 @@ export class PreviewSession {
       this.blocks = this.blocks.filter((block) => block.id !== blockId);
       return ok({}, 204);
     }
+    if (method === "GET" && route === "/lesson-payment-months") return ok([]);
     if (method === "GET" && route === "/lesson-receivables/count") return ok({ count: 0 });
     // Эти существующие экраны можно осмотреть в пустом состоянии. Запись здесь не имитируется.
     if (

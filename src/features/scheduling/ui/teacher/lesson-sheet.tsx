@@ -1,3 +1,9 @@
+import {
+  CompletionPaymentFields,
+  completionAmount,
+  type Draft,
+} from "../../../finance/ui/completion-payments";
+import type { Schema } from "@/shared/api/schema";
 import { LessonMaterials } from "./lesson-materials";
 import "@fontsource/nunito/900.css";
 import {
@@ -77,6 +83,7 @@ const replyLabels: Record<string, string> = {
 };
 
 function CompletionForm({
+  today,
   id,
   lesson,
   busy,
@@ -85,10 +92,12 @@ function CompletionForm({
   lesson: LiveLesson;
   busy: boolean;
   id: string;
+  today: string;
   onSave: (
     status: "completed" | "no_show",
     notes: string,
     marks: { card_id: string; attendance: Attendance }[],
+    payments: Schema<"CompletionPayment">[],
   ) => void;
 }) {
   const [status, setStatus] = useState<"completed" | "no_show">(
@@ -98,6 +107,16 @@ function CompletionForm({
   const [marks, setMarks] = useState<Record<string, Attendance>>(() =>
     Object.fromEntries(participants.map((part) => [part.card_id, part.attendance])),
   );
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const billable =
+    lesson.status === "scheduled" && status === "completed"
+      ? participants.filter(
+          (person) =>
+            !person.cancelled &&
+            marks[person.card_id] !== "absent" &&
+            Number(person.price.amount) > 0,
+        )
+      : [];
   const [notes, setNotes] = useState(lesson.completionNotes ?? "");
   const field = "w-full rounded-md border border-input bg-card p-2 text-sm";
   return (
@@ -107,6 +126,14 @@ function CompletionForm({
       aria-label="Результат занятия"
       onSubmit={(event) => {
         event.preventDefault();
+        const payments: Schema<"CompletionPayment">[] = [];
+        for (const person of billable) {
+          const draft = drafts[person.card_id];
+          if (!draft || draft.mode === "later") continue;
+          const amount = completionAmount(person, draft);
+          if (!amount || !draft.date || draft.date > today) return;
+          payments.push({ card_id: person.card_id, amount, received_on: draft.date });
+        }
         onSave(
           status,
           notes,
@@ -117,6 +144,7 @@ function CompletionForm({
                 ? "unmarked"
                 : (marks[part.card_id] ?? "unmarked"),
           })),
+          payments,
         );
       }}
     >
@@ -167,6 +195,21 @@ function CompletionForm({
           </select>
         </label>
       ))}
+      {billable.length > 0 && (
+        <fieldset disabled={busy} className="m-0 grid min-w-0 gap-3 border-0 p-0">
+          {billable.map((person) => (
+            <CompletionPaymentFields
+              key={person.card_id}
+              person={person}
+              today={today}
+              draft={drafts[person.card_id] ?? { mode: "later", amount: "", date: today }}
+              onChange={(draft) =>
+                setDrafts((current) => ({ ...current, [person.card_id]: draft }))
+              }
+            />
+          ))}
+        </fieldset>
+      )}
       <label className="grid gap-1 text-sm font-bold">
         Комментарий к результату
         <textarea
@@ -300,13 +343,20 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
               )}
               {showResult && (
                 <CompletionForm
+                  today={today}
                   id={resultId}
                   key={`${lesson.id}-${lesson.version}`}
                   lesson={lesson}
                   busy={busy}
-                  onSave={(status, notes, marks) =>
+                  onSave={(status, notes, marks, payments) =>
                     void run(async () => {
-                      const changed = await lessonsApi.attendance(lesson, status, notes, marks);
+                      const changed = await lessonsApi.attendance(
+                        lesson,
+                        status,
+                        notes,
+                        marks,
+                        payments,
+                      );
                       void cache.invalidate(keys.payments);
                       return changed;
                     })
