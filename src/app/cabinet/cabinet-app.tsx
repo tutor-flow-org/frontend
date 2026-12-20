@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { teacherRoutes, studentRoutes } from "../../config/routes";
+import { teacherRoutes } from "../../config/routes";
 import { CabinetShell } from "../../shared/cabinet/layout/cabinet-shell";
 import { CabinetSurface } from "../../shared/cabinet/cabinet-surface";
 import { RouteLoading } from "../route-loading";
 import { SessionGate } from "../../shared/cabinet/session/session-gate";
-import { SoonPage } from "../../shared/cabinet/session/soon-page";
 const GroupsPage = lazy(() =>
   import("../../pages/teacher/groups-page").then((m) => ({ default: m.GroupsPage })),
 );
@@ -52,12 +51,6 @@ const screens: Record<string, () => ReactNode> = {
   [teacherRoutes.review]: () => <ReviewPage />,
   [teacherRoutes.finance]: () => <FinancePage />,
   [teacherRoutes.notifications]: () => <NotificationInbox cabinetRole="teacher" />,
-  [studentRoutes.home]: () => <SoonPage section="student" />,
-  [studentRoutes.tasks]: () => <SoonPage section="student" />,
-  [studentRoutes.materials]: () => <SoonPage section="student" />,
-  [studentRoutes.trainer]: () => <SoonPage section="student" />,
-  [studentRoutes.exam]: () => <SoonPage section="student" />,
-  [studentRoutes.progress]: () => <SoonPage section="student" />,
 };
 
 export function CabinetApp({ pathname }: { pathname: string }) {
