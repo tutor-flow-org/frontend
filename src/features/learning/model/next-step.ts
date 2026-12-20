@@ -27,7 +27,7 @@ export function dayLabel(date: string, today: string) {
   return date === today ? "Сегодня" : date === addDays(today, 1) ? "Завтра" : formatDayMonth(date);
 }
 
-function workLink(work: StudentWork, item?: string) {
+export function workLink(work: StudentWork, item?: string) {
   const params = new URLSearchParams({ card: work.card_id, work: work.id, view: "work" });
   if (item) params.set("item", item);
   return `${studentRoutes.home}?${params}`;

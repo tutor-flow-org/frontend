@@ -92,9 +92,9 @@ export function Sidebar({ role, pathname, mobile, onClose, waiting }: Props) {
               {item.label}
               {!env.demo &&
                 item.path === studentRoutes.tasks &&
-                (pathname === studentRoutes.home || pathname === studentRoutes.tasks) && (
-                  <StudentTaskCount />
-                )}
+                (pathname === studentRoutes.home ||
+                  pathname === studentRoutes.tasks ||
+                  pathname === studentRoutes.schedule) && <StudentTaskCount />}
               {env.demo && (item.path === teacherRoutes.review ? waiting > 0 : item.badge) && (
                 <span className={styles.count}>
                   {item.path === teacherRoutes.review ? waiting : item.badge}

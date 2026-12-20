@@ -92,7 +92,7 @@ function LessonEntry({
         </span>
       </div>
       <LessonActions
-        role={role}
+        cabinetRole={role}
         lesson={lesson}
         zone={timezone}
         accountId={account.data?.id ?? null}
@@ -256,7 +256,7 @@ export function LearnerSchedule({
             <b>{card.name}</b>
             {selfBookingEnabled && card.canManageSchedule ? (
               <AvailabilityPanel
-                role={role}
+                cabinetRole={role}
                 cardId={card.id}
                 zone={timezone}
                 from={from}

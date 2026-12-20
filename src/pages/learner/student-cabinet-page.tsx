@@ -17,6 +17,7 @@ import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
 import { StudentWorksPage } from "@/features/assignments/ui/works/student-works-page";
 import { listOwnLessons } from "../../features/learner/learner-schedule";
 import { homeLessons, homeWorks } from "@/features/learning/model/next-step";
+import { StudentSchedule } from "@/features/learner/schedule/student-schedule";
 import { MyCardsPage } from "./my-cards-page";
 import { LearnerSectionPage } from "./learner-section-page";
 
@@ -31,7 +32,7 @@ export function StudentCabinetPage({
 }) {
   const search = useSearch();
   if (pathname === studentRoutes.schedule)
-    return <MyCardsPage cabinetRole="student" timezone={timezone} scheduleOnly />;
+    return <StudentWorkspace section="schedule" displayName={displayName} timezone={timezone} />;
   const params = new URLSearchParams(search);
   const card = params.get("card"),
     work = params.get("work"),
@@ -59,7 +60,20 @@ export function StudentCabinetPage({
     if (view === "work" && card && work)
       return (
         <>
-          {back}
+          {params.get("from") === "schedule" ? (
+            <CabinetLink
+              className="text-sm font-bold text-primary"
+              href={
+                studentRoutes.schedule +
+                "?" +
+                new URLSearchParams({ card, lesson: params.get("lesson") ?? "" })
+              }
+            >
+              К расписанию
+            </CabinetLink>
+          ) : (
+            back
+          )}
           <StudentWorksPage
             cardId={card}
             initialWorkId={work}
@@ -73,7 +87,7 @@ export function StudentCabinetPage({
     return <LearnerSectionPage pathname={pathname} />;
   return (
     <StudentWorkspace
-      assignments={pathname === studentRoutes.tasks}
+      section={pathname === studentRoutes.tasks ? "tasks" : "home"}
       displayName={displayName}
       timezone={timezone}
     />
@@ -87,11 +101,11 @@ function LoadFailure({ title, retry }: { title: string; retry: () => void }) {
 }
 
 function StudentWorkspace({
-  assignments,
+  section,
   displayName,
   timezone,
 }: {
-  assignments: boolean;
+  section: "schedule" | "tasks" | "home";
   displayName: string;
   timezone: string;
 }) {
@@ -109,7 +123,16 @@ function StudentWorkspace({
   ) : !worksQuery.data ? (
     <StatusPanel tone="loading" title="Загружаем задания…" />
   ) : null;
-  if (assignments)
+  if (section === "schedule")
+    return (
+      <StudentSchedule
+        cards={cardsQuery.data}
+        timezone={timezone}
+        works={worksQuery.isError ? [] : (worksQuery.data ?? [])}
+        worksStatus={worksStatus}
+      />
+    );
+  if (section === "tasks")
     return (
       worksStatus ?? (
         <StudentAssignmentsPage cards={cardsQuery.data} works={worksQuery.data ?? []} />
