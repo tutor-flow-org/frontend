@@ -68,7 +68,6 @@ export function Topbar({ role, pathname, menuOpen }: Props) {
         <CabinetLink className={styles.logo} href={routes.home} aria-label={text.homeLabel}>
           <BrandMark compactAt={420} />
         </CabinetLink>
-        <span className={styles.divider} aria-hidden="true" />
         <CabinetSwitcher
           className={styles.apps}
           pathname={pathname}
