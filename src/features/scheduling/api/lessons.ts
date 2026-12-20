@@ -23,7 +23,12 @@ type LessonView = Pick<
   | "version"
   | "group"
 > &
-  Partial<Pick<Schema<"LessonView">, "private_notes" | "total_price" | "completion_notes">> &
+  Partial<
+    Pick<
+      Schema<"LessonView">,
+      "private_notes" | "total_price" | "completion_notes" | "original_date"
+    >
+  > &
   Pick<Schema<"LessonView">, "meeting_url"> &
   Partial<Pick<Schema<"LessonOperationView">, "warnings" | "more_warnings">> & {
     series_id?: Schema<"LessonView">["series_id"];
@@ -48,6 +53,7 @@ export type LiveLesson = {
   outcomeReason: string | null;
   seriesId: string | null;
   seriesPosition: number | null;
+  originalDate?: string | null;
   group?: { id: string; name: string } | null;
   participants?: Participant[];
   totalPrice?: GroupPrice;
@@ -139,6 +145,7 @@ export function toLesson(view: LessonView): LiveLesson {
     outcomeReason: view.cancellation_reason,
     seriesId: view.series_id ?? null,
     seriesPosition: null,
+    originalDate: view.original_date,
     group: view.group,
     participants: view.participants,
     totalPrice: view.total_price,

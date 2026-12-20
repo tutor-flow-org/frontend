@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@1ce1294041bfc9d5735889f169c586b7d00bb628:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@4971d014ae042e68d3777fa9efb19c23c3af62dc:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -5555,6 +5555,10 @@ export interface components {
        * Format: uuid
        */
       item_id: string;
+      /** Maximum Points */
+      maximum_points?: number | null;
+      /** Points */
+      points?: number | null;
       /** Published At */
       published_at: string | null;
       /** Questions */

@@ -26,6 +26,7 @@ export const keys = {
   lessonPayments: (id: string) => ["teacher", "payments", "lesson", id] as const,
   lessonBalances: (id: string) => ["teacher", "payments", "balance", id] as const,
   unpaidLessonCount: ["teacher", "payments", "count"] as const,
+  allOutstanding: ["teacher", "payments", "outstanding", "all"] as const,
   outstandingPayments: (cursor: { starts_at: string; lesson_id: string; card_id: string } | null) =>
     ["teacher", "payments", "outstanding", cursor] as const,
   monthPayments: (from: string, to: string) => ["teacher", "payments", "month", from, to] as const,

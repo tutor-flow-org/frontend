@@ -67,3 +67,20 @@ export const lessonPayments = {
       }),
     ),
 };
+
+// Суммы по карточкам считаем только после чтения всех страниц задолженности.
+export async function outstandingByCard(signal: AbortSignal) {
+  const result = new Map<string, number>();
+  let cursor: ReceivableCursor | null = null;
+  do {
+    signal.throwIfAborted();
+    const page = await lessonPayments.outstanding(cursor, signal);
+    for (const row of page.items)
+      result.set(
+        row.card_id,
+        (result.get(row.card_id) ?? 0) + Math.round(Number(row.balance) * 100),
+      );
+    cursor = page.next_after ?? null;
+  } while (cursor);
+  return result;
+}

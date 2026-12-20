@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, Ban, Check } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +13,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/kit/toggle-group";
 import { attendance, homeworkAverage } from "../model/students";
 import { addDays } from "../../../shared/dates/dates";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
-import type { RecentLesson, Student } from "../../../shared/cabinet/model/types";
+import type { JournalEntry, JournalRecord } from "../model/live-journal";
+import type { Student } from "../../../shared/cabinet/model/types";
 import { Avatar } from "../../../shared/cabinet/ui/avatar";
 import { cx } from "../../../shared/cabinet/ui/cx";
 import { formatRubles } from "../../../shared/cabinet/model/format";
@@ -31,7 +32,7 @@ const weekdayOf = (iso: string) => weekday.format(new Date(`${iso}T00:00:00Z`)).
 /** Посещаемость — доля проведённых среди проведённых и отменённых; перенос не считается пропуском. */
 export { attendance, homeworkAverage } from "../model/students";
 
-function Mark({ lesson, compact }: { lesson: RecentLesson | undefined; compact?: boolean }) {
+export function Mark({ lesson, compact }: { lesson: JournalEntry | undefined; compact?: boolean }) {
   if (!lesson)
     return (
       <span className="text-muted-foreground/60" aria-hidden="true">
@@ -64,6 +65,34 @@ function Mark({ lesson, compact }: { lesson: RecentLesson | undefined; compact?:
         <ArrowLeftRight size={14} aria-label={text.moved} />
       </span>
     );
+  if (lesson.label === "Не сдано")
+    return (
+      <span
+        className={cx(
+          styles.resultMark,
+          "inline-flex bg-[var(--cab-bad-soft)] text-destructive rounded-lg px-2 py-1 text-xs font-extrabold",
+        )}
+        title={text.legend.missing}
+      >
+        {text.missing}
+      </span>
+    );
+  if (lesson.label) {
+    const negative = lesson.label === "Пропуск" || lesson.label === "Не состоялся";
+    return (
+      <span
+        className={cx(
+          styles.lessonLabel,
+          negative
+            ? "bg-[var(--cab-bad-soft)] text-destructive"
+            : "bg-secondary text-muted-foreground",
+        )}
+        title={lesson.topic}
+      >
+        {lesson.label}
+      </span>
+    );
+  }
   const homework = lesson.homework;
   if (!homework)
     return (
@@ -102,7 +131,7 @@ function Mark({ lesson, compact }: { lesson: RecentLesson | undefined; compact?:
 }
 
 /** Баланс в журнале — коротко со знаком; полный текст — в подсказке. */
-function shortBalance(balance: number): string {
+export function shortBalance(balance: number): string {
   if (balance === 0) return "0 ₽";
   return `${balance > 0 ? "+" : "−"}${formatRubles(Math.abs(balance))}`;
 }
@@ -124,7 +153,14 @@ function Percent({ value }: { value: number | null }) {
 export type JournalStudent = Pick<
   Student,
   "id" | "name" | "initials" | "color" | "goal" | "recentLessons"
-> & { balance: number | null; attendanceKnown?: boolean; homeworkKnown?: boolean };
+> & {
+  balance: number | null;
+  stats?: JournalRecord["stats"];
+};
+
+function journalStats(student: JournalStudent) {
+  return student.stats ?? { attendance: attendance(student), average: homeworkAverage(student) };
+}
 
 export type JournalSort = {
   key: "name" | "attendance" | "average" | "balance";
@@ -134,18 +170,10 @@ export type JournalPeriod = 14 | 31;
 
 /** Сортировка журнала: пустые значения (нет данных) — всегда в конце. */
 export function sortStudents<T extends JournalStudent>(students: T[], sort: JournalSort): T[] {
-  const value = (student: JournalStudent): number | string | null =>
-    sort.key === "name"
-      ? student.name
-      : sort.key === "attendance"
-        ? student.attendanceKnown === false
-          ? null
-          : attendance(student)
-        : sort.key === "average"
-          ? student.homeworkKnown === false
-            ? null
-            : homeworkAverage(student)
-          : student.balance;
+  const value = (student: JournalStudent): number | string | null => {
+    if (sort.key === "name" || sort.key === "balance") return student[sort.key];
+    return journalStats(student)[sort.key];
+  };
   const sign = sort.dir === "asc" ? 1 : -1;
   return [...students].sort((a, b) => {
     const left = value(a);
@@ -175,6 +203,11 @@ export function periodDates(
 
 type Props = {
   students: JournalStudent[];
+  selectedPeriod?: JournalPeriod;
+  onPeriod?: (value: JournalPeriod) => void;
+  compact?: boolean;
+  pending?: boolean;
+  failed?: boolean;
   today: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
@@ -224,7 +257,8 @@ function SortMenu({ sort, onSort }: { sort: JournalSort; onSort: (sort: JournalS
       <DropdownMenuTrigger asChild>
         <button type="button" className={styles.sort}>
           <ArrowUpDown size={15} aria-hidden="true" />
-          {text.sort.button}: <span className="text-primary">{text.sort.keys[sort.key]}</span>
+          <span className="sr-only">{text.sort.button}: </span>
+          <span className="text-primary">{text.sort.keys[sort.key]}</span>
           <span className="text-muted-foreground">{text.sort.dirs[sort.key][sort.dir]}</span>
         </button>
       </DropdownMenuTrigger>
@@ -272,18 +306,38 @@ function SortMenu({ sort, onSort }: { sort: JournalSort; onSort: (sort: JournalS
 }
 
 /**
- * Журнал учеников (STUDENTS-17): строки — ученики, колонки — даты уроков за период, от свежих к старым.
+ * Журнал учеников (STUDENTS-17): строки — ученики, колонки — даты уроков за период.
  * Слева закреплены имя и итоги (посещаемость, ДЗ, баланс), даты прокручиваются вбок; шапка закреплена,
  * длинный список прокручивается внутри. Сортировка — отдельной кнопкой с выбором признака и порядка.
  */
-export function StudentsJournal({ students, today, selectedId, onOpen }: Props) {
-  const [period, setPeriod] = useState<JournalPeriod>(14);
+export function StudentsJournal({
+  students,
+  today,
+  selectedId,
+  onOpen,
+  selectedPeriod,
+  onPeriod,
+  compact,
+  pending,
+  failed,
+}: Props) {
+  const [localPeriod, setLocalPeriod] = useState<JournalPeriod>(14);
+  const period = selectedPeriod ?? localPeriod;
+  const setPeriod = onPeriod ?? setLocalPeriod;
   const [sort, setSort] = useState<JournalSort>({ key: "name", dir: "asc" });
   const dates = periodDates(students, today, period);
   const rows = sortStudents(students, sort);
+  const scroller = useRef<HTMLDivElement>(null);
+  const live = selectedPeriod !== undefined;
+  if (live) dates.reverse();
+  const lastDate = dates.at(-1);
+  useLayoutEffect(() => {
+    const table = scroller.current;
+    if (table && live) table.scrollLeft = table.scrollWidth;
+  }, [live, compact, period, lastDate, dates.length]);
 
   return (
-    <div className="max-[520px]:hidden">
+    <div className={selectedPeriod ? undefined : "max-[520px]:hidden"}>
       <div className={styles.journalControls}>
         <ToggleGroup
           type="single"
@@ -304,148 +358,199 @@ export function StudentsJournal({ students, today, selectedId, onOpen }: Props) 
           ))}
         </ToggleGroup>
         <div className={styles.journalMeta}>
-          <span className="text-sm font-semibold text-muted-foreground">
-            {text.counts(rows.length, dates.length)}
-          </span>
+          {!compact && (
+            <span className="text-sm font-semibold text-muted-foreground">
+              {text.counts(rows.length, dates.length)}
+            </span>
+          )}
           <SortMenu sort={sort} onSort={setSort} />
         </div>
       </div>
-      {/* Область прокрутки доступна с клавиатуры: стрелки прокручивают даты без выбора ученика. */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div className={styles.journal} role="region" aria-label={text.label} tabIndex={0}>
-        <table className={styles.table} aria-label={text.label}>
-          <thead>
-            <tr>
-              <Head sort={sort} id="name" label={text.student} className={cx(stickyName, "z-30")} />
-              <Head
-                sort={sort}
-                id="attendance"
-                label={text.attendance}
-                className={stickyAttendance}
-              />
-              <Head sort={sort} id="average" label={text.average} className={stickyAverage} />
-              <Head sort={sort} id="balance" label={text.balance} className={stickyBalance} />
-              {dates.map((date) => (
-                <th
-                  key={date}
-                  scope="col"
-                  className={cx(headCell, styles.dateHead, date === today && styles.today)}
+      {compact ? (
+        <div className={styles.compactJournal}>
+          {rows.map((row) => {
+            const latest = row.recentLessons.at(-1);
+            return (
+              <button
+                type="button"
+                key={row.id}
+                data-student-button={row.id}
+                onClick={() => onOpen(row.id)}
+                aria-label={cabinet.teacher.students.openCard(row.name)}
+              >
+                <Avatar initials={row.initials} color={row.color} />
+                <strong>{row.name}</strong>
+                <span
+                  className={
+                    row.balance != null && row.balance < 0 ? "text-destructive" : undefined
+                  }
                 >
-                  <b>{day(date)}</b>
-                  <small>{weekdayOf(date)}</small>
-                </th>
-              ))}
-              {dates.length === 0 && (
-                <th scope="col" className={cx(headCell, "w-full border-l normal-case")}>
-                  {text.noDates}
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((student, index) => {
-              const byDate = new Map<string, RecentLesson[]>();
-              for (const lesson of student.recentLessons)
-                byDate.set(lesson.date, [...(byDate.get(lesson.date) ?? []), lesson]);
-              const selected = student.id === selectedId;
-              return (
-                <tr
-                  key={student.id}
-                  className={cx("group", styles.row, selected && styles.selected)}
-                  onClick={() => onOpen(student.id)}
-                >
-                  <th scope="row" className={cx(stickyName, styles.personCell)}>
-                    <span className={styles.person}>
-                      <span className={styles.rowIndex}>{index + 1}</span>
-                      <Avatar initials={student.initials} color={student.color} />
-                      <span className={styles.personText}>
-                        <button
-                          type="button"
-                          data-student-button={student.id}
-                          aria-label={cabinet.teacher.students.openCard(student.name)}
-                          className="focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                        >
-                          {student.name}
-                        </button>
-                        <small>{student.goal}</small>
-                      </span>
-                    </span>
-                  </th>
-                  <td className={cx(sumCell, stickyAttendance)}>
-                    <Percent
-                      value={student.attendanceKnown === false ? null : attendance(student)}
-                    />
-                  </td>
-                  <td className={cx(sumCell, stickyAverage)}>
-                    <Percent
-                      value={student.homeworkKnown === false ? null : homeworkAverage(student)}
-                    />
-                  </td>
-                  <td className={cx(sumCell, stickyBalance)}>
-                    <span
-                      title={
-                        student.balance === null
-                          ? "Финансовые данные пока не подключены"
-                          : formatBalance(student.balance)
-                      }
-                      className={cx(
-                        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap",
-                        student.balance === null
-                          ? "text-muted-foreground"
-                          : balanceBadge(student.balance),
-                      )}
-                    >
-                      {student.balance === null ? "—" : shortBalance(student.balance)}
-                    </span>
-                  </td>
+                  {row.balance === null ? "—" : shortBalance(row.balance)}
+                </span>
+                <small>
+                  Посещ. <Percent value={row.stats?.attendance ?? null} /> · ДЗ{" "}
+                  <Percent value={row.stats?.average ?? null} />
+                  {latest && <Mark lesson={latest} compact />}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          {/* Область прокрутки доступна с клавиатуры: стрелки прокручивают даты без выбора ученика. */}
+          <div
+            ref={scroller}
+            className={styles.journal}
+            role="region"
+            aria-label={text.label}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+          >
+            <table className={styles.table} aria-label={text.label}>
+              <thead>
+                <tr>
+                  <Head
+                    sort={sort}
+                    id="name"
+                    label={text.student}
+                    className={cx(stickyName, "z-30")}
+                  />
+                  <Head
+                    sort={sort}
+                    id="attendance"
+                    label={text.attendance}
+                    className={stickyAttendance}
+                  />
+                  <Head sort={sort} id="average" label={text.average} className={stickyAverage} />
+                  <Head sort={sort} id="balance" label={text.balance} className={stickyBalance} />
                   {dates.map((date) => (
-                    <td key={date} className={cx(styles.dateCell, date === today && styles.today)}>
-                      <span className="inline-grid gap-1">
-                        {(byDate.get(date) ?? [undefined]).map((lesson, lessonIndex, all) => (
-                          <Mark key={lessonIndex} lesson={lesson} compact={all.length > 1} />
-                        ))}
-                      </span>
-                    </td>
+                    <th
+                      key={date}
+                      scope="col"
+                      className={cx(headCell, styles.dateHead, date === today && styles.today)}
+                    >
+                      <small>{weekdayOf(date)}</small>
+                      <b>{day(date)}</b>
+                    </th>
                   ))}
-                  {dates.length === 0 && <td className="border-b border-l border-border/70" />}
+                  {dates.length === 0 && (
+                    <th scope="col" className={cx(headCell, "w-full border-l normal-case")}>
+                      {failed
+                        ? "Занятия недоступны"
+                        : pending
+                          ? "Загружаем занятия…"
+                          : text.noDates}
+                    </th>
+                  )}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <ul className={styles.legend} aria-label={text.legendLabel}>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[var(--cab-ok-soft)] px-1 text-[10px] font-extrabold text-success">
-            9/10
-          </span>
-          {text.legend.homework}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[var(--cab-bad-soft)] px-1 text-[10px] font-extrabold text-destructive">
-            {text.missing}
-          </span>
-          {text.legend.missing}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-flex size-5 items-center justify-center rounded-md bg-[var(--cab-ok-soft)] text-success">
-            <Check size={12} aria-hidden="true" />
-          </span>
-          {text.legend.done}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-flex size-5 items-center justify-center rounded-md bg-[var(--cab-warn-soft)] text-[var(--cab-warn)]">
-            <ArrowLeftRight size={12} aria-hidden="true" />
-          </span>
-          {text.moved}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-flex size-5 items-center justify-center rounded-md bg-secondary text-muted-foreground">
-            <Ban size={12} aria-hidden="true" />
-          </span>
-          {text.cancelled}
-        </li>
-      </ul>
+              </thead>
+              <tbody>
+                {rows.map((student, index) => {
+                  const byDate = new Map<string, JournalEntry[]>();
+                  for (const lesson of student.recentLessons)
+                    byDate.set(lesson.date, [...(byDate.get(lesson.date) ?? []), lesson]);
+                  const selected = student.id === selectedId;
+                  const stats = journalStats(student);
+                  return (
+                    <tr
+                      key={student.id}
+                      className={cx("group", styles.row, selected && styles.selected)}
+                      onClick={() => onOpen(student.id)}
+                    >
+                      <th scope="row" className={cx(stickyName, styles.personCell)}>
+                        <span className={styles.person}>
+                          {!selectedPeriod && <span className={styles.rowIndex}>{index + 1}</span>}
+                          <Avatar initials={student.initials} color={student.color} />
+                          <span className={styles.personText}>
+                            <button
+                              type="button"
+                              data-student-button={student.id}
+                              aria-label={cabinet.teacher.students.openCard(student.name)}
+                              className="focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                            >
+                              {student.name}
+                            </button>
+                            {student.goal && <small>{student.goal}</small>}
+                          </span>
+                        </span>
+                      </th>
+                      <td className={cx(sumCell, stickyAttendance)}>
+                        <Percent value={stats.attendance} />
+                      </td>
+                      <td className={cx(sumCell, stickyAverage)}>
+                        <Percent value={stats.average} />
+                      </td>
+                      <td className={cx(sumCell, stickyBalance)}>
+                        <span
+                          title={
+                            student.balance === null
+                              ? "Нет данных об оплатах"
+                              : formatBalance(student.balance)
+                          }
+                          className={cx(
+                            "inline-flex rounded-full px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap",
+                            student.balance === null
+                              ? "text-muted-foreground"
+                              : balanceBadge(student.balance),
+                          )}
+                        >
+                          {student.balance === null ? "—" : shortBalance(student.balance)}
+                        </span>
+                      </td>
+                      {dates.map((date) => (
+                        <td
+                          key={date}
+                          className={cx(styles.dateCell, date === today && styles.today)}
+                        >
+                          <span className="inline-grid gap-1">
+                            {(byDate.get(date) ?? [undefined]).map((lesson, lessonIndex, all) => (
+                              <Mark key={lessonIndex} lesson={lesson} compact={all.length > 1} />
+                            ))}
+                          </span>
+                        </td>
+                      ))}
+                      {dates.length === 0 && <td className="border-b border-l border-border/70" />}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <ul className={styles.legend} aria-label={text.legendLabel}>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[var(--cab-ok-soft)] px-1 text-[10px] font-extrabold text-success">
+                9/10
+              </span>
+              {selectedPeriod ? "Баллы за ДЗ" : text.legend.homework}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[var(--cab-bad-soft)] px-1 text-[10px] font-extrabold text-destructive">
+                {text.missing}
+              </span>
+              {text.legend.missing}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-flex size-5 items-center justify-center rounded-md bg-[var(--cab-ok-soft)] text-success">
+                <Check size={12} aria-hidden="true" />
+              </span>
+              {selectedPeriod ? "Проведён без ДЗ" : text.legend.done}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-flex size-5 items-center justify-center rounded-md bg-[var(--cab-warn-soft)] text-[var(--cab-warn)]">
+                <ArrowLeftRight size={12} aria-hidden="true" />
+              </span>
+              {text.moved}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="inline-flex size-5 items-center justify-center rounded-md bg-secondary text-muted-foreground">
+                <Ban size={12} aria-hidden="true" />
+              </span>
+              {text.cancelled}
+            </li>
+          </ul>
+        </>
+      )}
     </div>
   );
 }

@@ -45,6 +45,7 @@ export function StudentProfileContent(props: ComponentProps<typeof DialogContent
       showCloseButton={false}
       className={cx(
         styles.dialog,
+        props.className,
         "top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:top-4 sm:left-4 sm:h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-none sm:rounded-2xl sm:border",
       )}
     />

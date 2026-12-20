@@ -415,6 +415,7 @@
 }
 
 /* SCHEDULE-UI-1: общая с главной оболочка, нейтральный фон и цвета учеников. */
+.students,
 .schedule {
   --cab-tone-sky: var(--schedule-event-blue);
   --cab-tone-sky-strong: var(--schedule-edge-blue);
@@ -589,15 +590,18 @@
 }
 
 /* Только фон главной преподавателя; оформление навигации не меняется. */
+.app.students,
 .app.schedule,
 .app.home.teacherDashboard {
   background: radial-gradient(ellipse at 98% 0, #e4ecff66, transparent 48%), #f8f9fd;
 }
+.students .main,
 .schedule .main,
 .teacherDashboard .main {
   position: relative;
   isolation: isolate;
 }
+.students .main::before,
 .schedule .main::before,
 .teacherDashboard .main::before {
   position: absolute;

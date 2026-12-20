@@ -2,12 +2,13 @@ import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { navigate } from "../../app/router";
 import { teacherRoutes } from "../../config/routes";
-import { List, Table2 } from "lucide-react";
+import "@fontsource/nunito/900.css";
+import { List, Search, Table2, UserPlus, Users } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/kit/toggle-group";
-import { StudentsJournal } from "../../features/students/ui/students-journal";
-import { cardColor } from "../../shared/cabinet/model/card-color";
-import { initialsOf } from "../../features/students/model/new-student";
-import { nowIn } from "../../shared/dates/zoned";
+import { StudentsJournal, type JournalPeriod } from "../../features/students/ui/students-journal";
+import { useMobileCabinet } from "@/shared/cabinet/use-cabinet-menu";
+import layout from "../../features/students/ui/teacher/directory.module.css";
+import { useJournal } from "../../features/students/ui/teacher/use-journal";
 import { useSession } from "../../shared/cabinet/session/session-context";
 import {
   Archive as PhArchive,
@@ -15,7 +16,6 @@ import {
   MagnifyingGlass as PhMagnifyingGlass,
   UserPlus as PhUserPlus,
 } from "@phosphor-icons/react";
-import { Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   studentsApi,
@@ -32,10 +32,7 @@ import { Tabs } from "../../shared/cabinet/ui/tabs";
 import { Input } from "@/shared/ui/kit/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/shared/ui/kit/dialog";
 import { StudentSheet } from "../../features/students/ui/teacher/student-sheet";
-import {
-  LiveStudentCards,
-  TeacherStudentsTable,
-} from "../../features/students/ui/teacher/students-table";
+import { StudentRow } from "../../features/students/ui/teacher/students-table";
 import {
   createStudentHref,
   liveStudentsHref,
@@ -57,7 +54,12 @@ export function matchesQuery(card: TeacherCard, query: string): boolean {
 export function StudentsPage() {
   const { notify } = useNotifier();
   const { timezone } = useSession();
-  const [view, setView] = useState<"journal" | "list">("journal");
+  const mobile = useMobileCabinet();
+  const [chosenView, setView] = useState<"journal" | "list" | null>(null);
+  const view = chosenView ?? (mobile ? "list" : "journal");
+  const [period, setPeriod] = useState<JournalPeriod>(14);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const { state, retry, update } = useTeacherStudents();
   const { tab, studentId, creating, go } = useLiveStudentsUrl();
   const lastStudentId = useRef(studentId);
@@ -69,14 +71,50 @@ export function StudentsPage() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
 
+  const data = state.kind === "ready" ? state.data : null;
+  const journal = useJournal(data ? [...data.active, ...data.archived] : [], timezone, period);
+  const byId = new Map(journal.rows.map((row) => [row.id, row]));
+  function summary(card: TeacherCard) {
+    return {
+      row: byId.get(card.id)!,
+      today: journal.today,
+      timezone,
+      period,
+      scheduleLoaded: journal.scheduleLoaded,
+      worksLoaded: journal.worksLoaded,
+    };
+  }
+  function profile(card: TeacherCard | null, inline = false) {
+    return (
+      <StudentSheet
+        card={card}
+        summary={card ? summary(card) : undefined}
+        expand={inline && card ? () => go({ studentId: card.id }) : undefined}
+        onClose={() => go({ studentId: null })}
+        onCloseAutoFocus={restoreFocus}
+        onChanged={(changed) => void update((current) => placeCard(current, changed))}
+        onDeleted={(id) => {
+          void update((current) => ({
+            active: current.active.filter((item) => item.id !== id),
+            archived: current.archived.filter((item) => item.id !== id),
+          }));
+          go({ studentId: null });
+        }}
+      />
+    );
+  }
+
   const create = async () => {
     if (busy || !name.trim()) return;
     setBusy(true);
     setError("");
     try {
-      const card = await studentsApi.create(name);
+      const card = await studentsApi.create(name, note);
       await update((data) => placeCard(data, card));
       setName("");
+      setNote("");
+      setQuery("");
+      setPicked(card.id);
       navigate(liveStudentsHref("active", card.id), { replace: true, scroll: false });
       notify(text.sheet.saved);
     } catch (caught) {
@@ -89,6 +127,7 @@ export function StudentsPage() {
   const invite = (
     <Button
       variant="primary"
+      aria-label={text.createCard}
       icon={UserPlus}
       onClick={() => {
         setError("");
@@ -96,7 +135,7 @@ export function StudentsPage() {
       }}
       disabled={state.kind !== "ready"}
     >
-      {text.createCard}
+      {mobile ? "Добавить" : text.createCard}
     </Button>
   );
 
@@ -142,42 +181,46 @@ export function StudentsPage() {
         />
       );
     }
-    return (
-      <>
-        {view === "journal" ? (
-          <StudentsJournal
-            today={nowIn(timezone).today}
-            selectedId={studentId}
-            onOpen={(id) => go({ studentId: id })}
-            students={cards.map((card) => ({
-              id: card.id,
-              name: card.name,
-              initials: initialsOf(card.name),
-              color: cardColor(card.id),
-              goal: card.note ?? "",
-              balance: null,
-              recentLessons: [],
-              homeworkKnown: false,
-              attendanceKnown: false,
-            }))}
-          />
-        ) : (
-          <TeacherStudentsTable
-            cards={cards}
-            selectedId={studentId}
-            onOpen={(id) => go({ studentId: id })}
-          />
-        )}
-        <LiveStudentCards
-          cards={cards}
+    const sorted = cards.slice().sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    const current = sorted.find((card) => card.id === picked) ?? sorted[0]!;
+    if (view === "journal")
+      return (
+        <StudentsJournal
+          today={journal.today}
+          compact={mobile}
+          selectedPeriod={period}
+          onPeriod={setPeriod}
+          pending={!journal.scheduleLoaded}
+          failed={journal.scheduleFailed}
           selectedId={studentId}
-          onOpen={(id) => go({ studentId: id })}
+          onOpen={(id) => {
+            setPicked(id);
+            go({ studentId: id });
+          }}
+          students={sorted.map((card) => byId.get(card.id)!)}
         />
-      </>
+      );
+    return (
+      <div className={layout.split}>
+        <div className={layout.directory} role="group" aria-label={text.listLabel}>
+          {sorted.map((card) => (
+            <StudentRow
+              key={card.id}
+              card={card}
+              summary={summary(card)}
+              selected={!mobile && current.id === card.id}
+              onOpen={() => {
+                setPicked(card.id);
+                if (mobile) go({ studentId: card.id });
+              }}
+            />
+          ))}
+        </div>
+        {!mobile && profile(current, true)}
+      </div>
     );
   };
 
-  const data = state.kind === "ready" ? state.data : null;
   const selected = data
     ? (data.active.find((card) => card.id === studentId) ??
       data.archived.find((card) => card.id === studentId) ??
@@ -212,21 +255,17 @@ export function StudentsPage() {
             aria-label="Вид списка учеников"
             className={styles.viewSwitch}
           >
-            <ToggleGroupItem value="journal">
+            <ToggleGroupItem value="journal" aria-label="Журнал">
               <Table2 size={15} aria-hidden="true" />
-              Журнал
+              {!mobile && "Журнал"}
             </ToggleGroupItem>
-            <ToggleGroupItem value="list">
+            <ToggleGroupItem value="list" aria-label="Список">
               <List size={15} aria-hidden="true" />
-              Список
+              {!mobile && "Список"}
             </ToggleGroupItem>
           </ToggleGroup>
-          <div className="relative min-w-0 max-[520px]:w-full">
-            <Search
-              size={16}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
+          <div className={styles.search}>
+            <Search size={16} className="pointer-events-none" aria-hidden="true" />
             <Input
               type="search"
               value={query}
@@ -239,37 +278,44 @@ export function StudentsPage() {
         </div>
       </div>
 
+      {journal.failed ? (
+        <p role="alert" className={layout.notice}>
+          Не удалось загрузить {journal.failed}.{" "}
+          <Button size="sm" onClick={journal.retry}>
+            Повторить
+          </Button>
+        </p>
+      ) : journal.loading ? (
+        <p role="status" className={layout.notice}>
+          Загружаем данные журнала…
+        </p>
+      ) : null}
       {body()}
-      <CabinetDetails title="Подробнее: группы и подключения">
+      <CabinetDetails
+        title={
+          <span className={layout.groupTitle}>
+            <Users size={18} aria-hidden="true" /> Группы и подключения
+          </span>
+        }
+      >
         <CabinetLink href={teacherRoutes.groups}>Группы учеников</CabinetLink>
         <p>
-          Учебные профили и доступ родителей открываются из карточки ученика. Показатели
-          посещаемости, проверки и финансов подключаются отдельно.
+          Откройте полную карточку ученика, чтобы настроить учебные профили и пригласить ученика или
+          родителя.
         </p>
       </CabinetDetails>
-
-      <StudentSheet
-        card={selected}
-        onClose={() => go({ studentId: null })}
-        onCloseAutoFocus={restoreFocus}
-        onChanged={(card) => void update((current) => placeCard(current, card))}
-        onDeleted={(id) => {
-          void update((current) => ({
-            active: current.active.filter((card) => card.id !== id),
-            archived: current.archived.filter((card) => card.id !== id),
-          }));
-          go({ studentId: null });
-        }}
-      />
+      {profile(selected)}
       <Dialog
         open={creating && state.kind === "ready"}
         onOpenChange={(open) => {
           if (!busy && !open) {
+            setName("");
+            setNote("");
             navigate(liveStudentsHref("active"), { replace: true, scroll: false });
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className={layout.create}>
           <DialogTitle>{text.createCard}</DialogTitle>
           <DialogDescription>{text.createCardHint}</DialogDescription>
           <form
@@ -284,8 +330,20 @@ export function StudentsPage() {
               <Input
                 required
                 value={name}
+                disabled={busy}
                 maxLength={120}
                 onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1">
+              Личная заметка
+              <textarea
+                rows={3}
+                disabled={busy}
+                maxLength={4000}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Видна только вам"
               />
             </label>
             {error && (

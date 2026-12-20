@@ -12,9 +12,13 @@ function isMobile() {
   return window.matchMedia(MOBILE_MENU_QUERY).matches;
 }
 
+export function useMobileCabinet() {
+  return useSyncExternalStore(subscribe, isMobile, () => false);
+}
+
 /** Изменение ширины и переходы закрывают мобильный диалог, не оставляя скрытый фокус. */
 export function useCabinetMenu() {
-  const mobile = useSyncExternalStore(subscribe, isMobile, () => false);
+  const mobile = useMobileCabinet();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(MOBILE_MENU_QUERY);
