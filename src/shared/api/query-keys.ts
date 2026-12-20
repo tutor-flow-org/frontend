@@ -54,7 +54,7 @@ export const keys = {
   questions: ["teacher", "questions"] as const,
   questionList: (query = "") => ["teacher", "questions", query.trim()] as const,
   works: ["teacher", "works"] as const,
-  workList: (filters: { card_id?: string; batch_id?: string } = {}) =>
+  workList: (filters: { card_id?: string; batch_id?: string; lesson_id?: string } = {}) =>
     ["teacher", "works", "list", filters] as const,
   workBatch: (id: string) => ["teacher", "works", "batch", id] as const,
   work: (id: string) => ["teacher", "works", "detail", id] as const,

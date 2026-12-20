@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react";
 import { CabinetDetails } from "../../../shared/cabinet/cabinet-details";
 import { Button } from "../../../shared/cabinet/ui/button";
 import { describeError } from "../../../shared/api/client";
@@ -65,7 +66,12 @@ export function LessonPayments({ lesson, timezone }: { lesson: LiveLesson; timez
   return (
     <CabinetDetails
       key={lesson.status}
-      title="Оплаты за урок"
+      title={
+        <>
+          <Wallet size={18} aria-hidden="true" />
+          Оплаты за урок
+        </>
+      }
       initiallyOpen={lesson.status === "completed"}
     >
       <PaymentList lessonId={lesson.id} timezone={timezone} />

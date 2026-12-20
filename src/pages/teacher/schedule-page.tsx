@@ -41,7 +41,10 @@ import {
   type LiveLessonSeed,
 } from "../../features/scheduling/ui/teacher/new-lesson-sheet";
 import { livePeople } from "../../features/scheduling/ui/teacher/live-people";
-import { CalendarBlocks } from "../../features/scheduling/ui/teacher/calendar-blocks";
+import {
+  CalendarBlocks,
+  PersonalBlocksDialog,
+} from "../../features/scheduling/ui/teacher/calendar-blocks";
 import { TeacherAvailability } from "../../features/scheduling/ui/teacher/teacher-availability";
 import { calendarBlocksApi } from "../../features/scheduling/api/calendar-blocks";
 import { calendarBusy } from "../../features/scheduling/model/calendar-busy";
@@ -235,22 +238,24 @@ export function SchedulePage() {
           </div>
         </div>
       )}
-      <CabinetDetails
-        title={selfBookingEnabled ? "Подробнее: личные блоки и запись" : "Подробнее: личные блоки"}
-        key={selfBookingEnabled ? hash : undefined}
-        initiallyOpen={selfBookingEnabled && hash === "#teacher-availability"}
-      >
-        <CalendarBlocks timezone={timezone} />
-        {selfBookingEnabled && (
+      {selfBookingEnabled ? (
+        <CabinetDetails
+          title="Подробнее: личные блоки и запись"
+          key={hash}
+          initiallyOpen={hash === "#teacher-availability"}
+        >
+          <CalendarBlocks timezone={timezone} />
           <div className="m-4">
             <TeacherAvailability timezone={timezone} />
           </div>
-        )}
-      </CabinetDetails>
+        </CabinetDetails>
+      ) : (
+        <PersonalBlocksDialog timezone={timezone} />
+      )}
       <Button
         variant="primary"
         icon={Plus}
-        className="fixed right-4 bottom-4 z-40 h-12 rounded-full px-5 shadow-lg min-[521px]:hidden"
+        className="fixed right-4 bottom-4 z-40 h-12 rounded-full bg-[var(--brand-blue)] px-5 shadow-lg min-[521px]:hidden"
         onClick={() => openNew({ date })}
       >
         {text.addLesson}

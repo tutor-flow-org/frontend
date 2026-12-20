@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { cabinet } from "../../../shared/cabinet/content/cabinet.ru";
 import type { ScheduleData, ScheduleLesson } from "../../../shared/cabinet/model/types";
 import { isPast, lessonsOn, nextLesson } from "../model/lessons";
@@ -69,6 +70,9 @@ export function DayView({ data, lessons, date, onOpen }: Props) {
                   <b>{student.name}</b>
                   <span>{lessonLine(lesson, student.goal)}</span>
                 </span>
+                {lesson.status === "completed" && (
+                  <Check size={14} className={styles.complete} aria-hidden="true" />
+                )}
                 {student.payment && student.payment !== "paid" && (
                   <PaymentBadge payment={student.payment} />
                 )}

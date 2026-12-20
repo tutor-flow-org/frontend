@@ -6,7 +6,7 @@ export function CabinetDetails({
   initiallyOpen = false,
   children,
 }: {
-  title?: string;
+  title?: ReactNode;
   initiallyOpen?: boolean;
   children: ReactNode;
 }) {

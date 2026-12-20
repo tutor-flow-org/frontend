@@ -68,7 +68,10 @@ export const worksApi = {
         params: { path: { work_id: workId, item_id: itemId } },
       }),
     ),
-  list: (filters: { card_id?: string; batch_id?: string } = {}, signal?: AbortSignal) =>
+  list: (
+    filters: { card_id?: string; batch_id?: string; lesson_id?: string } = {},
+    signal?: AbortSignal,
+  ) =>
     allPages(
       (page) =>
         readResponse(

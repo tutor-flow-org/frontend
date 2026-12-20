@@ -1,7 +1,7 @@
 .scroller {
   overflow-x: auto;
   border: 1px solid var(--cab-line);
-  border-radius: var(--radius-card-sm);
+  border-radius: var(--radius-lg);
   background: var(--color-paper);
 }
 
@@ -25,7 +25,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-4) 0;
+  padding: 10px 0;
+  min-height: 60px;
   border-left: 1px solid var(--cab-line);
   color: var(--color-muted);
   font-weight: 700;
@@ -33,18 +34,20 @@
 }
 
 .todayHead {
+  background: color-mix(in srgb, var(--schedule-event-blue) 70%, white);
   color: var(--color-blue);
 }
 
 .dayNumber {
   display: grid;
   place-items: center;
-  min-width: 32px;
-  height: 32px;
+  min-width: 34px;
+  height: 34px;
+  font-family: var(--font-display);
   border-radius: var(--radius-pill);
   color: var(--color-ink);
-  font-weight: 800;
-  font-size: var(--fs-base);
+  font-weight: 900;
+  font-size: var(--fs-lg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -60,12 +63,12 @@
 
 .timeLabel {
   position: absolute;
-  right: var(--space-2);
+  right: 14px;
   margin-top: var(--space-2);
   transform: translateY(-50%);
   color: var(--color-muted);
-  font-weight: 600;
-  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -83,7 +86,7 @@
   margin-top: var(--space-2);
 }
 .todayColumn {
-  background-color: var(--schedule-today-bg);
+  background-color: color-mix(in srgb, var(--schedule-event-blue) 40%, white);
 }
 
 .block {
@@ -93,11 +96,11 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 8px 10px;
   overflow: hidden;
   border: 0;
   border-left: 4px solid var(--lesson-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: var(--lesson-soft);
   color: var(--color-ink);
   text-align: left;
@@ -113,7 +116,8 @@
   transform: translateY(1px);
 }
 .past {
-  opacity: 0.6;
+  background-color: color-mix(in srgb, var(--lesson-soft) 79%, white);
+  color: var(--brand-muted);
 }
 
 /* Отменённый урок остаётся на месте: его можно открыть и восстановить. */
@@ -132,6 +136,8 @@
 
 .blockName,
 .blockTime {
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -145,7 +151,7 @@
 .blockTime {
   color: var(--color-muted);
   font-weight: 600;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .blockDebt {
@@ -236,10 +242,12 @@
   gap: var(--space-3);
   width: 100%;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
-  border: 1px solid var(--cab-line);
-  border-left: 4px solid var(--lesson-strong);
+  border: 0;
+  min-height: 71px;
+  position: relative;
+  padding-left: 19px;
   border-radius: var(--radius-input);
-  background: var(--color-paper);
+  background: var(--lesson-soft);
   text-align: left;
   transition:
     border-color 0.15s,
@@ -247,6 +255,19 @@
     transform 0.15s;
 }
 
+.lessonRow::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 13px;
+  bottom: 13px;
+  width: 3px;
+  border-radius: 4px;
+  background: var(--lesson-strong);
+}
+.lessonRowPast {
+  background-color: color-mix(in srgb, var(--lesson-soft) 78%, white);
+}
 .lessonRow:hover {
   box-shadow: var(--shadow-card);
 }
@@ -326,7 +347,7 @@
   border-right: 1px solid var(--cab-line);
   border-bottom: 1px solid var(--cab-line);
   border-radius: 0;
-  background: var(--color-paper);
+  background: var(--lesson-soft);
   text-align: left;
   transition: background-color 0.15s;
 }
@@ -404,12 +425,10 @@
 }
 
 .listDate {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: var(--fs-md);
+  margin: 0 0 10px;
+  font: 900 20px/1.3 var(--font-display);
+  letter-spacing: -0.02em;
 }
-
 .listGroups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -449,191 +468,123 @@
   }
 }
 
-/* Расписание по референсу: существующая сетка и её минутные координаты. */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 24px 16px;
-  margin-bottom: 26px;
-}
+.header,
 .headerStart,
-.headerActions {
+.headerActions,
+.filters,
+.summary,
+.summary span,
+.datePicker {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.header,
+.headerStart,
+.headerActions,
+.filters,
+.summary {
+  flex-wrap: wrap;
   min-width: 0;
+}
+.header {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
 }
 .headerActions {
   margin-left: auto;
+  gap: 14px;
 }
 .title {
-  position: relative;
-  margin: 0 18px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-section);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.35;
+  margin: 0 12px 0 0;
+  font: 900 36px/1.26 var(--font-display);
+  letter-spacing: -0.03em;
 }
-.title::after {
-  content: "";
-  position: absolute;
-  bottom: -9px;
-  right: -6px;
-  height: 9px;
-  width: 54%;
-  border-top: 3px solid var(--color-lime);
-  border-radius: 50%;
-  transform: rotate(-4deg);
-  pointer-events: none;
+.headerStart button {
+  border-radius: var(--radius-pill);
+  min-height: 38px;
+  min-width: 38px;
 }
 .datePicker {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 8px 16px;
+  padding: 8px 15px;
   border: 1px solid var(--main-line);
-  border-radius: var(--radius-control);
   background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  font-size: var(--fs-md);
   white-space: nowrap;
 }
-.datePicker svg {
-  color: var(--color-blue);
+.datePicker svg,
+.summary svg {
+  color: var(--brand-blue);
 }
 .datePicker:hover {
   background: var(--main-highlight);
+}
+.headerActions .addLesson {
+  height: 43px;
+  padding-inline: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-blue);
+  font-size: var(--fs-md);
+}
+.headerActions .addLesson:hover {
+  background: var(--color-blue-deep);
 }
 .viewSwitch {
   padding: 4px;
   gap: 2px;
   border: 1px solid var(--main-line);
-  border-radius: var(--radius-control);
+  border-radius: 16px;
   background: var(--color-paper);
 }
 .viewSwitch button {
-  min-height: 32px;
+  min-height: 34px;
   padding-inline: 15px;
   font-size: var(--fs-sm);
   font-weight: 700;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
+  color: var(--brand-muted);
+}
+.viewSwitch button[data-state="on"] {
+  color: var(--brand-blue);
+  background: var(--schedule-event-blue);
+  font-weight: 800;
 }
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  margin-bottom: 24px;
-  min-height: 48px;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  min-height: 40px;
 }
 .filters [role="combobox"] {
-  min-height: 42px;
+  height: 42px;
+  width: 176px;
   border-color: var(--main-line);
-  border-radius: var(--radius-control);
+  border-radius: 13px;
   background: var(--color-paper);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: none;
+}
+.filters [role="combobox"]:last-child {
+  width: 148px;
 }
 .summary {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
-  padding: 10px 20px;
-  border: 1px solid var(--main-line);
-  border-radius: var(--radius-pill);
-  background: var(--main-panel);
-  font-size: var(--fs-md);
-  color: var(--color-muted);
-}
-.summary span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--brand-muted);
 }
 .summary span + span {
-  padding-left: 18px;
   border-left: 1px solid var(--main-line);
-}
-.summary b {
-  color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.summary svg {
-  flex: none;
-  color: var(--color-blue);
-}
-.summary span:last-child svg {
-  color: var(--color-positive);
+  padding-left: 10px;
 }
 .header button:focus-visible,
 .filters button:focus-visible,
 .scroller button:focus-visible {
-  outline: 3px solid var(--color-blue);
+  outline: 3px solid var(--brand-blue);
   outline-offset: 2px;
   z-index: 4;
-}
-.scroller {
-  border-color: var(--main-line);
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-}
-.dayHead {
-  min-height: 70px;
-  padding-block: 14px;
-  gap: 8px;
-}
-.dayNumber {
-  min-width: 36px;
-  height: 36px;
-  font-size: var(--fs-lg);
-}
-.dayColumn {
-  background-position: 0 var(--space-2);
-}
-.block {
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  gap: 4px;
-  font-family: var(--font-body);
-  box-shadow: inset 0 1px 0 var(--color-on-blue-border);
-}
-.blockName {
-  font-size: var(--fs-md);
-}
-.blockTime {
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-}
-.block:hover {
-  box-shadow:
-    0 0 0 2px var(--lesson-strong),
-    var(--shadow-message);
-}
-.past {
-  opacity: var(--schedule-past-opacity);
-}
-.free {
-  border-width: 1px;
-  font-weight: 500;
-}
-.timeLabel {
-  right: 16px;
-  font-size: var(--fs-sm);
-}
-.todayColumn {
-  background-color: color-mix(in srgb, var(--main-highlight) 22%, transparent);
 }
 @media (max-width: 1400px) {
   .title {
@@ -643,9 +594,6 @@
   .viewSwitch button {
     padding-inline: 10px;
   }
-  .header {
-    gap: 20px 12px;
-  }
 }
 @media (max-width: 1180px) {
   .headerActions {
@@ -654,56 +602,42 @@
 }
 @media (max-width: 520px) {
   .header {
-    margin-bottom: 18px;
-    gap: 22px;
-  }
-  .headerStart {
-    width: 100%;
-    gap: 8px;
+    gap: 14px;
+    margin-bottom: 12px;
   }
   .title {
     flex-basis: 100%;
-    width: fit-content;
-    flex-grow: 0;
-    margin-bottom: 10px;
+    margin: 0 0 2px;
+    font-size: 28px;
   }
-  .title::after {
-    width: 95px;
-    left: 100px;
-    right: auto;
-  }
-  .datePicker {
-    padding-inline: 10px;
-    min-height: 38px;
-    font-size: var(--fs-sm);
-  }
+  .headerStart,
   .headerActions,
   .viewSwitch {
     width: 100%;
   }
+  .datePicker {
+    margin-right: auto;
+    padding-inline: 10px;
+    min-height: 38px;
+    font-size: var(--fs-sm);
+  }
   .viewSwitch button {
     flex: 1;
-    min-height: 38px;
+    min-height: 36px;
+    padding-inline: 6px;
+    font-size: 13px;
   }
   .filters {
-    gap: 12px;
-    margin-bottom: 18px;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .filters [role="combobox"] {
+    min-width: 0;
+    flex: 1;
   }
   .summary {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    gap: 10px;
     font-size: var(--fs-xs);
-  }
-  .summary b {
-    font-size: var(--fs-base);
-  }
-  .summary span + span {
-    padding-left: 10px;
-  }
-  .summary span {
-    gap: 5px;
+    gap: 10px;
   }
   .summary svg {
     width: 16px;
@@ -716,30 +650,41 @@
   }
 }
 
-/* Метка оплаты не сжимает строки имени и времени. */
-.blockName {
+.complete {
+  color: var(--brand-muted);
   flex: none;
-  font-size: var(--fs-base);
-  font-weight: 700;
 }
-.blockTime {
-  flex: none;
-  font-size: var(--fs-md);
-  font-weight: 500;
+.block .complete {
+  position: absolute;
+  top: 10px;
+  right: 9px;
+}
+.block:has(.complete) .blockName {
+  max-width: calc(100% - 14px);
 }
 .blockDebt {
   position: absolute;
-  bottom: 5px;
+  bottom: 4px;
   right: 8px;
   margin: 0;
   font-size: var(--fs-2xs);
 }
-@media (min-width: 1181px) {
-  .filters [role="combobox"] {
-    min-width: 214px;
-  }
+.corner {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
 }
-
+.now::after {
+  content: attr(data-time);
+  position: absolute;
+  right: 6px;
+  top: -11px;
+  color: var(--color-error);
+  background: var(--color-paper);
+  padding: 1px 5px;
+  border-radius: 6px;
+  font: 800 12px/18px var(--font-body);
+}
 /* Поле поиска внутри списка учеников: без собственной рамки возле лупы. */
 .studentOptions [data-slot="command-input-wrapper"] {
   height: 44px;
