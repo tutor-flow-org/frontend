@@ -133,7 +133,14 @@ export function QuestionEditor({
               {i + 1}. {option} {spec.correct_indices.includes(i) && "✓"}
             </div>
           ))}
-          {spec.answer_key && <span className="font-bold">Ответ · {spec.answer_key}</span>}
+          {spec.answer_key && (
+            <span className="font-bold">
+              Ответ ·{" "}
+              {spec.answer_type === "short"
+                ? spec.answer_key.split(/\r?\n/).filter(Boolean).join(" или ")
+                : spec.answer_key}
+            </span>
+          )}
         </div>
       ) : (
         <>
@@ -295,12 +302,19 @@ export function QuestionEditor({
             {!isChoice(spec.answer_type) && (
               <label className={labelClass}>
                 {spec.answer_type === "short" ? "Ключ для автопроверки" : "Образец ответа"}
-                <input
+                <textarea
                   className={inputClass}
+                  rows={2}
                   maxLength={DESCRIPTION_LIMIT}
                   value={spec.answer_key ?? ""}
-                  onChange={(e) => patch({ answer_key: e.target.value })}
+                  onChange={(e) => patch({ answer_key: e.target.value || null })}
                 />
+                {spec.answer_type === "short" && (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Каждый допустимый ответ с новой строки. Регистр и лишние пробелы не важны. В
+                    десятичных числах 1,5 и 1.5 равнозначны.
+                  </span>
+                )}
               </label>
             )}
             <label className={labelClass + " sm:col-span-2"}>

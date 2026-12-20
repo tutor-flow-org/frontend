@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@b322e9d9bfc1aaf849e4e283f79fe54a184f79e7:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@fb8e95c86bdc0d330445986de83fb7616c2479bc:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -4192,6 +4192,13 @@ export interface components {
       /** Next After */
       next_after: string | null;
     };
+    /** Page[ReviewQueueWork] */
+    Page_ReviewQueueWork_: {
+      /** Items */
+      items: components["schemas"]["ReviewQueueWork"][];
+      /** Next After */
+      next_after: string | null;
+    };
     /** Page[StudentWorkSummary] */
     Page_StudentWorkSummary_: {
       /** Items */
@@ -4900,6 +4907,85 @@ export interface components {
      * @enum {string}
      */
     ReplyState: "not_required" | "pending" | "accepted" | "declined" | "expired";
+    /** ReviewQueueWork */
+    ReviewQueueWork: {
+      /** Allow Late */
+      allow_late: boolean;
+      /**
+       * Batch Id
+       * Format: uuid
+       */
+      batch_id: string;
+      /** Cancelled At */
+      cancelled_at: string | null;
+      /**
+       * Card Id
+       * Format: uuid
+       */
+      card_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Due At */
+      due_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Lesson Id */
+      lesson_id: string | null;
+      /**
+       * Opens At
+       * Format: date-time
+       */
+      opens_at: string;
+      /**
+       * Progress
+       * @default []
+       */
+      progress?: components["schemas"]["TestProgress"][];
+      /** Reviews */
+      reviews: components["schemas"]["ReviewStatus"][];
+      /**
+       * Teacher Id
+       * Format: uuid
+       */
+      teacher_id: string;
+      /** Title */
+      title: string;
+    };
+    /** ReviewStatus */
+    ReviewStatus: {
+      /** Automatic */
+      automatic: number;
+      /** Graded */
+      graded: number;
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Maximum */
+      maximum: number;
+      /** Paper */
+      paper: boolean;
+      /** Points */
+      points: number;
+      /** Published */
+      published: boolean;
+      /**
+       * Submitted At
+       * Format: date-time
+       */
+      submitted_at: string;
+      /** Title */
+      title: string;
+      /** Total */
+      total: number;
+    };
     /** RevisionView */
     RevisionView: {
       /**
@@ -31088,7 +31174,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Page_TeacherWorkSummary_"];
+          "application/json": components["schemas"]["Page_ReviewQueueWork_"];
         };
       };
       /** @description Bad Request */

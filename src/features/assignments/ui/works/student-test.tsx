@@ -301,7 +301,9 @@ export function StudentTest({
                         {key.correct_indices.map((index) => question.options[index]).join(", ")}
                       </p>
                     )}
-                    {key?.answer_key && <p>Ответ · {key.answer_key}</p>}
+                    {key?.answer_key && (
+                      <p className="whitespace-pre-line">Ответ · {key.answer_key}</p>
+                    )}
                     {key?.comment && <p className="whitespace-pre-wrap">{key.comment}</p>}
                     {key?.explanation && <RichText value={key.explanation} />}
                   </div>

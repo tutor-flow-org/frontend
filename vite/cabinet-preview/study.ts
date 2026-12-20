@@ -153,6 +153,12 @@ function preview(test: InteractiveTest) {
     })),
   };
 }
+function normalizedAnswer(input: string) {
+  const text = input.trim().replace(/\s+/gu, " ").toLowerCase();
+  return /^[+−-]?[0-9]+(?:[.,][0-9]+)?$/.test(text)
+    ? text.replace(",", ".").replace("−", "-")
+    : text;
+}
 function automatic(item: Item) {
   const scores: Record<string, number> = {};
   if (!item.paper)
@@ -168,7 +174,10 @@ function automatic(item: Item) {
       if (q.answer_type === "short" && q.answer_key)
         scores[q.id] =
           typeof answer === "string" &&
-          answer.trim().toLowerCase() === q.answer_key.trim().toLowerCase()
+          !!answer.trim() &&
+          q.answer_key
+            .split(/\r?\n/)
+            .some((line) => normalizedAnswer(answer) === normalizedAnswer(line))
             ? q.points
             : 0;
     }
@@ -310,7 +319,7 @@ function student(work: Work, detail = false) {
             material: i.material,
             attempt: i.attempt,
             attempt_available: true,
-            result: i.result,
+            result: i.result ?? null,
           })),
         }
       : { items: null, files: [] }),
@@ -562,7 +571,34 @@ export class StudyPreview {
                   i.review.has_unpublished_changes),
             ),
           )
-          .map((w) => summary(w)),
+          .map((w): Schema<"ReviewQueueWork"> => ({
+            ...summary(w),
+            teacher_id: "preview-teacher",
+            reviews: w.items.flatMap((item) => {
+              if (!item.test || !item.attempt?.submitted_at) return [];
+              const published = !!item.review?.published && !item.review.has_unpublished_changes;
+              if (published && url.searchParams.get("pending") !== "false") return [];
+              const points = automatic(item);
+              for (const q of item.test.items)
+                if (!item.paper && item.attempt.answers[q.id] === undefined) points[q.id] = 0;
+              const manual = item.review?.manual_points ?? {};
+              const scores = { ...points, ...manual };
+              return [
+                {
+                  item_id: item.id,
+                  title: item.test.title,
+                  paper: item.paper,
+                  submitted_at: item.attempt.submitted_at,
+                  published,
+                  graded: Object.keys(scores).length,
+                  total: item.test.items.length,
+                  points: Object.values(scores).reduce((a, b) => a + b, 0),
+                  maximum: item.test.items.reduce((a, b) => a + b.points, 0),
+                  automatic: Object.keys(points).filter((id) => manual[id] === undefined).length,
+                },
+              ];
+            }),
+          })),
       );
     if (base === "works") {
       if (!id && method === "POST") return this.assign(body as Schema<"WorkInput">);

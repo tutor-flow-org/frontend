@@ -39,6 +39,7 @@ export function WorkContent({
   renderAnswer,
   renderFeedback,
   showCopy = true,
+  activeIndex,
 }: {
   item: WorkItem;
   files: MaterialFile[];
@@ -48,6 +49,7 @@ export function WorkContent({
   renderAnswer?: (question: QuestionPreview, index: number) => ReactNode;
   renderFeedback?: (question: QuestionPreview, index: number) => ReactNode;
   showCopy?: boolean;
+  activeIndex?: number;
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -99,7 +101,9 @@ export function WorkContent({
     : questions;
   return (
     <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
-      <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
+      {activeIndex === undefined && (
+        <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
+      )}
       {!cardId && showCopy && (
         <div>
           <Button type="button" disabled={saving || saved} onClick={() => void save()}>
@@ -116,14 +120,19 @@ export function WorkContent({
       )}
       {item.test && (
         <>
-          {submission && <p className="text-sm font-bold">Тест сдан</p>}
+          {submission && activeIndex === undefined && (
+            <p className="text-sm font-bold">Тест сдан</p>
+          )}
           <ol className="m-0 grid list-none gap-3 p-0">
             {ordered.map((question, index) => {
+              if (activeIndex !== undefined && index !== activeIndex) return null;
               const answer = submission?.answers[question.id];
               const score = submission?.automatic_points[question.id];
               return (
                 <li key={question.id} className="grid gap-1">
-                  <p className="text-sm font-bold">Вопрос {index + 1}</p>
+                  {activeIndex === undefined && (
+                    <p className="text-sm font-bold">Вопрос {index + 1}</p>
+                  )}
                   <RichText value={question.text} />
                   <SafeLinks links={question.links} />
                   {question.file_ids
@@ -157,8 +166,8 @@ export function WorkContent({
                             : answer?.map((option) => question.options[option]).join(", ") ||
                               "Пропущен"}
                       </p>
-                      {score !== undefined && !renderFeedback && (
-                        <p>Баллы за выбор варианта: {score}</p>
+                      {score !== undefined && !renderFeedback && activeIndex === undefined && (
+                        <p>Автопроверка · {score}</p>
                       )}
                     </div>
                   )}

@@ -83,6 +83,17 @@ export const worksApi = {
     readResponse(
       api.GET("/api/v1/works/{work_id}", { signal, params: { path: { work_id: workId } } }),
     ),
+  allReviews: (signal: AbortSignal) =>
+    allPages<Schema<"ReviewQueueWork">>(
+      (page) =>
+        readResponse(
+          api.GET("/api/v1/work-reviews", {
+            signal,
+            params: { query: { ...page, pending: false } },
+          }),
+        ),
+      signal,
+    ),
   reviewQueue: (pending: boolean, afterId: string | null, signal?: AbortSignal) =>
     readResponse(
       api.GET("/api/v1/work-reviews", {

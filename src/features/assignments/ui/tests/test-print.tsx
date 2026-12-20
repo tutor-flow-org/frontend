@@ -164,7 +164,9 @@ export function TestPrint({
                             ? item.correct_indices
                                 .map((key) => `Вариант ${key + 1} — ${item.options[key]}`)
                                 .join(" · ")
-                            : (item.answer_key ?? "Ручная проверка")}
+                            : item.answer_type === "short" && item.answer_key
+                              ? item.answer_key.split(/\r?\n/).filter(Boolean).join(" или ")
+                              : (item.answer_key ?? "Ручная проверка")}
                           {" · "}
                           {item.points} б.
                         </p>
