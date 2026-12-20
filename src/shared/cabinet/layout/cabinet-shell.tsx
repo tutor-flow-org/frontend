@@ -47,7 +47,10 @@ export function CabinetShell({
             pathname === teacherRoutes.finance && styles.finance,
             isStudio && styles.studio,
             isStudentCabinet && styles.studentNav,
-            (isStudentHome || pathname === studentRoutes.schedule) && styles.studentMain,
+            (isStudentHome ||
+              pathname === studentRoutes.schedule ||
+              pathname === studentRoutes.tasks) &&
+              styles.studentMain,
           )}
         >
           <a className={styles.skip} href="#cabinet-main">

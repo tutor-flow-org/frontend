@@ -1,3 +1,6 @@
+import { StudyFrame } from "@/features/learner/assignments/study-frame";
+import { RussianPractice } from "@/features/learner/assignments/russian-practice";
+import { getStage, stageLink } from "@/features/learner/assignments/queue";
 import { useZonedNow } from "../../shared/dates/use-zoned-now";
 import { LearnerProfileDetails } from "../../features/identity/child-accounts/learner-profile-details";
 import { useSessionQuery } from "../../shared/api/query";
@@ -34,6 +37,13 @@ export function StudentCabinetPage({
   if (pathname === studentRoutes.schedule)
     return <StudentWorkspace section="schedule" displayName={displayName} timezone={timezone} />;
   const params = new URLSearchParams(search);
+  const practice = Number(params.get("practice"));
+  if (pathname === studentRoutes.tasks && [4, 5, 17].includes(practice))
+    return (
+      <StudyFrame name={displayName} href={studentRoutes.tasks} label="К заданиям">
+        <RussianPractice key={practice} initial={practice} />
+      </StudyFrame>
+    );
   const card = params.get("card"),
     work = params.get("work"),
     view = params.get("view");
@@ -57,30 +67,31 @@ export function StudentCabinetPage({
           <MyCardsPage cabinetRole="student" timezone={timezone} />
         </>
       );
-    if (view === "work" && card && work)
+    if (view === "work" && card && work) {
+      const schedule = params.get("from") === "schedule";
+      const tasks = params.get("from") === "tasks";
+      const href = schedule
+        ? studentRoutes.schedule +
+          "?" +
+          new URLSearchParams({ card, lesson: params.get("lesson") ?? "" })
+        : tasks
+          ? stageLink(getStage(params.get("status")))
+          : studentRoutes.home;
       return (
-        <>
-          {params.get("from") === "schedule" ? (
-            <CabinetLink
-              className="text-sm font-bold text-primary"
-              href={
-                studentRoutes.schedule +
-                "?" +
-                new URLSearchParams({ card, lesson: params.get("lesson") ?? "" })
-              }
-            >
-              К расписанию
-            </CabinetLink>
-          ) : (
-            back
-          )}
+        <StudyFrame
+          name={displayName}
+          href={href}
+          label={schedule ? "К расписанию" : tasks ? "К заданиям" : "На главную"}
+        >
           <StudentWorksPage
             cardId={card}
             initialWorkId={work}
             focusedItem={params.get("item") ?? ""}
+            timezone={timezone}
           />
-        </>
+        </StudyFrame>
       );
+    }
   }
   if (card) return <MyCardsPage cabinetRole="student" timezone={timezone} />;
   if (pathname !== studentRoutes.home && pathname !== studentRoutes.tasks)
@@ -135,7 +146,11 @@ function StudentWorkspace({
   if (section === "tasks")
     return (
       worksStatus ?? (
-        <StudentAssignmentsPage cards={cardsQuery.data} works={worksQuery.data ?? []} />
+        <StudentAssignmentsPage
+          timezone={timezone}
+          cards={cardsQuery.data}
+          works={worksQuery.data ?? []}
+        />
       )
     );
   return (

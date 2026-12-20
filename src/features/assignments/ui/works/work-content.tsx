@@ -9,6 +9,23 @@ import { keys } from "../../../../shared/api/query-keys";
 import { WorkImage } from "../work-image";
 import { testImageTypes } from "../../api/attachment-blob";
 
+function LearnerPrompt({ question }: { question: QuestionPreview }) {
+  const { exam_number: number, text } = question;
+  const split = text.indexOf("\n");
+  if ((number === 4 || number === 5 || number === 17) && split > 0)
+    return (
+      <div data-learner-question data-exam={number}>
+        <RichText value={text.slice(0, split)} />
+        <RichText value={text.slice(split + 1)} />
+      </div>
+    );
+  return (
+    <div data-learner-question>
+      <RichText value={text} />
+    </div>
+  );
+}
+
 function SafeLinks({ links }: { links: string[] }) {
   return (
     <ul className="m-0 grid list-none gap-1 p-0">
@@ -40,6 +57,7 @@ export function WorkContent({
   renderFeedback,
   showCopy = true,
   activeIndex,
+  learnerView = false,
 }: {
   item: WorkItem;
   files: MaterialFile[];
@@ -50,6 +68,7 @@ export function WorkContent({
   renderFeedback?: (question: QuestionPreview, index: number) => ReactNode;
   showCopy?: boolean;
   activeIndex?: number;
+  learnerView?: boolean;
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -101,7 +120,7 @@ export function WorkContent({
     : questions;
   return (
     <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
-      {activeIndex === undefined && (
+      {!learnerView && activeIndex === undefined && (
         <h3 className="font-bold">{item.material?.title ?? item.test?.title}</h3>
       )}
       {!cardId && showCopy && (
@@ -133,7 +152,11 @@ export function WorkContent({
                   {activeIndex === undefined && (
                     <p className="text-sm font-bold">Вопрос {index + 1}</p>
                   )}
-                  <RichText value={question.text} />
+                  {learnerView ? (
+                    <LearnerPrompt question={question} />
+                  ) : (
+                    <RichText value={question.text} />
+                  )}
                   <SafeLinks links={question.links} />
                   {question.file_ids
                     .filter((id) => imageIds.has(id))
@@ -179,7 +202,11 @@ export function WorkContent({
         </>
       )}
       {files
-        .filter((file) => fileIds.has(file.id))
+        .filter(
+          (file) =>
+            fileIds.has(file.id) &&
+            (activeIndex === undefined || ordered[activeIndex]?.file_ids.includes(file.id)),
+        )
         .map((file) => (
           <div key={file.id}>
             <Button type="button" onClick={() => void download(file)}>

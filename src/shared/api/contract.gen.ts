@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@d157e8f0e43d7ebccbf6c932760cc2ac0388bea4:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@95919e7a51a44a85565b2e967ca064d710b4940e:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -2966,6 +2966,8 @@ export interface components {
       correct_indices: number[];
       /** Criteria */
       criteria: string | null;
+      /** Exam Number */
+      exam_number?: number | null;
       /** Explanation */
       explanation: string | null;
       /** File Ids */
@@ -4760,6 +4762,8 @@ export interface components {
     /** QuestionPreview */
     QuestionPreview: {
       answer_type: components["schemas"]["AnswerType"];
+      /** Exam Number */
+      exam_number?: number | null;
       /** File Ids */
       file_ids: string[];
       /**
@@ -4846,6 +4850,8 @@ export interface components {
       correct_indices: number[];
       /** Criteria */
       criteria: string | null;
+      /** Exam Number */
+      exam_number?: number | null;
       /** Explanation */
       explanation: string | null;
       /** File Ids */
@@ -5370,6 +5376,11 @@ export interface components {
        * Format: uuid
        */
       item_id: string;
+      /**
+       * Paper
+       * @default false
+       */
+      paper?: boolean;
       /** Started */
       started: boolean;
       /** Total */
