@@ -40,7 +40,7 @@ function LessonLine({ lesson, mark, onOpen, onMark, personOf }: LineProps) {
         <span className={styles.person}>
           <b>{student.name}</b>
           <small>
-            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
               .join(" · ")}
           </small>
@@ -91,14 +91,16 @@ function NextLesson({
         <span className={styles.person}>
           <b>{student.name}</b>
           <small>
-            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin} мин` : ""]
+            {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
               .join(" · ")}
           </small>
         </span>
       </button>
       <div className={styles.nextActions}>
-        <span className={styles.countdown}>{formatCountdown(lesson.minutes)}</span>
+        <span className={styles.countdown}>
+          {lesson.minutes <= 0 ? "Сейчас" : formatCountdown(lesson.minutes)}
+        </span>
         <Button variant="lime" className={styles.detailsButton} onClick={onJoin}>
           {joinLabel ?? text.join}
           <ArrowRight size={16} aria-hidden="true" />

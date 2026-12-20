@@ -22,22 +22,27 @@ export function WeekCard({
   showIcon?: boolean;
 }) {
   const total = weekTotal(week.days);
+  const summary = (
+    <p className={styles.weekTotal}>
+      <strong>{total}</strong>
+      <span>{text.lessons(total)}</span>
+    </p>
+  );
   return (
     <OverviewSection
       title={text.title}
       icon={showIcon ? "weekly-load" : undefined}
       action={
-        showCapacity && (
+        showCapacity ? (
           <Badge className="bg-[var(--main-highlight)] text-primary">
             {text.load(weekLoadPercent(week.days, week.capacity))}
           </Badge>
+        ) : (
+          summary
         )
       }
     >
-      <p className={styles.weekTotal}>
-        <strong>{total}</strong>
-        <span>{text.lessons(total)}</span>
-      </p>
+      {showCapacity && summary}
       <ol className={styles.chart} aria-label={text.chartLabel}>
         {week.days.map((day) => (
           <li key={day.date}>

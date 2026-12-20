@@ -17,6 +17,9 @@
   color-scheme: light;
 
   --color-outer: #1530b4;
+  --brand-blue: #065bfa;
+  --brand-ink: #0b1253;
+  --brand-muted: #526488;
   --color-blue: #2346e6;
   --color-blue-hover: #1a3bd8;
   --color-blue-deep: #1b37c8;
@@ -253,11 +256,11 @@
 [data-landing-theme] {
   --landing-bg: #fafaff;
   --landing-paper: #fff;
-  --landing-ink: #0b1253;
+  --landing-ink: var(--brand-ink);
   --landing-text: #22305f;
   --landing-secondary: #34446f;
-  --landing-muted: #526488;
-  --landing-blue: #065bfa;
+  --landing-muted: var(--brand-muted);
+  --landing-blue: var(--brand-blue);
   --landing-blue-hover: #034ed4;
   --landing-lime: #baf000;
   --landing-teal: #00786c;

@@ -1,3 +1,4 @@
+import "@fontsource/nunito/900.css";
 import { Button as KitButton } from "@/shared/ui/kit/button";
 import { useMemo, useState } from "react";
 import {

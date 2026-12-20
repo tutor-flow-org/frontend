@@ -599,7 +599,7 @@
   width: min(68%, 900px);
   height: 180px;
   background: url("/cabinet/dashboard/header-wave.svg") top right / 100% 100% no-repeat;
-  opacity: 0.46;
+  opacity: 0.29;
   pointer-events: none;
   content: "";
 }
