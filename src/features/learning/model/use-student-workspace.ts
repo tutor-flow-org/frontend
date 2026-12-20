@@ -3,7 +3,7 @@ import { worksApi } from "@/features/assignments/api/works";
 import { useSessionQuery } from "@/shared/api/query";
 import { keys } from "@/shared/api/query-keys";
 
-/** Счётчик меню только наблюдает за запросами главной и раздела заданий. */
+/** Счётчики в меню используют общий запрос кабинета, не загружая данные повторно. */
 export function useStudentWorkspace(enabled = true) {
   const cardsQuery = useSessionQuery(
     keys.learnerCards("student"),

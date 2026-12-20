@@ -25,6 +25,7 @@ import { useZonedNow } from "../../shared/dates/use-zoned-now";
 export function WorksPage() {
   const search = new URLSearchParams(useSearch());
   const context = {
+    materialId: search.get("material") || undefined,
     lessonId: search.get("lesson") || undefined,
     cardId: search.get("card") || undefined,
     groupId: search.get("group") || undefined,
@@ -33,7 +34,7 @@ export function WorksPage() {
   };
   return (
     <ContextWorksPage
-      key={`${context.lessonId}:${context.cardId}:${context.groupId}:${context.testId}:${context.testVersion}`}
+      key={`${context.materialId}:${context.lessonId}:${context.cardId}:${context.groupId}:${context.testId}:${context.testVersion}`}
       context={context}
     />
   );
@@ -121,7 +122,11 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
   const create = (input: WorkInput) =>
     run(async () => {
       const result = await worksApi.create(input);
-      setMessage(`Назначено: ${result.works.length}`);
+      setMessage(
+        input.library_only
+          ? `Материалы отправлены. Получателей — ${result.works.length}`
+          : `Назначено: ${result.works.length}`,
+      );
       await cache.invalidate(keys.works, keys.learner);
     });
   const change = async (
@@ -220,6 +225,9 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
               {visibleRows?.map((item) => (
                 <li key={item.id} className="grid gap-1 rounded-xl border p-3">
                   <b>{item.title}</b>
+                  {item.library_only && (
+                    <span>Материалы без сдачи{item.subject ? ` — ${item.subject}` : ""}</span>
+                  )}
                   <span>
                     {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"},{" "}
                     {workStatus(item, now)}

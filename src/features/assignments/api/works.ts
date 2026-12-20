@@ -6,6 +6,8 @@ export type WorkSource =
   { assignment_id: string } | { test_id: string; test_version?: string; paper?: boolean };
 export type WorkInput = {
   items: WorkSource[];
+  subject?: string;
+  library_only?: boolean;
   card_ids: string[];
   group_ids: string[];
   title: string | null;
@@ -200,6 +202,18 @@ export const worksApi = {
           }),
         ),
       signal,
+    ),
+  markMaterial: (
+    cardId: string,
+    workId: string,
+    itemId: string,
+    body: Schema<"MaterialMarkInput">,
+  ) =>
+    readResponse(
+      api.PUT("/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/library", {
+        params: { path: { card_id: cardId, work_id: workId, item_id: itemId } },
+        body,
+      }),
     ),
   studentDetail: (cardId: string, workId: string, signal?: AbortSignal) =>
     readResponse(

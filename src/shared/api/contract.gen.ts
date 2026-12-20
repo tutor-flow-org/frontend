@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@95919e7a51a44a85565b2e967ca064d710b4940e:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@0f07482ac2c50055dace3b1545853a3b05ad9044:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -2011,6 +2011,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/library": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Mark Material */
+    put: operations["mark_material_api_v1_me_teachers__card_id__works__work_id__items__item_id__library_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/teachers/{card_id}/works/{work_id}/items/{item_id}/test-attempt": {
     parameters: {
       query?: never;
@@ -3962,6 +3979,16 @@ export interface components {
       /** Value */
       value: string;
     };
+    /** MaterialMarkInput */
+    MaterialMarkInput: {
+      /** Favorite */
+      favorite?: boolean | null;
+      /**
+       * Opened
+       * @default false
+       */
+      opened?: boolean;
+    };
     /** MaterialView */
     MaterialView: {
       /** Description */
@@ -4997,6 +5024,11 @@ export interface components {
       /** Lesson Id */
       lesson_id: string | null;
       /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
+      /**
        * Opens At
        * Format: date-time
        */
@@ -5008,6 +5040,8 @@ export interface components {
       progress?: components["schemas"]["TestProgress"][];
       /** Reviews */
       reviews: components["schemas"]["ReviewStatus"][];
+      /** Subject */
+      subject?: string | null;
       /**
        * Teacher Id
        * Format: uuid
@@ -5367,6 +5401,26 @@ export interface components {
       started_at: string | null;
       test?: components["schemas"]["TestPreview"] | null;
     };
+    /** StudentMaterialSummary */
+    StudentMaterialSummary: {
+      /** Favorite */
+      favorite: boolean;
+      /** Filename */
+      filename: string | null;
+      /** Has Links */
+      has_links: boolean;
+      /**
+       * Item Id
+       * Format: uuid
+       */
+      item_id: string;
+      /** Media Type */
+      media_type: string | null;
+      /** Opened */
+      opened: boolean;
+      /** Title */
+      title: string;
+    };
     /** StudentNextTest */
     StudentNextTest: {
       /** Answered */
@@ -5457,12 +5511,21 @@ export interface components {
       latest_result?: components["schemas"]["StudentScore"] | null;
       /** Lesson Id */
       lesson_id: string | null;
+      /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
+      /** Materials */
+      materials?: components["schemas"]["StudentMaterialSummary"][];
       next_test?: components["schemas"]["StudentNextTest"] | null;
       /**
        * Opens At
        * Format: date-time
        */
       opens_at: string;
+      /** Subject */
+      subject?: string | null;
       /**
        * Tests Published
        * @default 0
@@ -5506,12 +5569,21 @@ export interface components {
       latest_result?: components["schemas"]["StudentScore"] | null;
       /** Lesson Id */
       lesson_id: string | null;
+      /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
+      /** Materials */
+      materials?: components["schemas"]["StudentMaterialSummary"][];
       next_test?: components["schemas"]["StudentNextTest"] | null;
       /**
        * Opens At
        * Format: date-time
        */
       opens_at: string;
+      /** Subject */
+      subject?: string | null;
       /**
        * Tests Published
        * @default 0
@@ -5631,6 +5703,11 @@ export interface components {
       /** Lesson Id */
       lesson_id: string | null;
       /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
+      /**
        * Opens At
        * Format: date-time
        */
@@ -5640,6 +5717,8 @@ export interface components {
        * @default []
        */
       progress?: components["schemas"]["TestProgress"][];
+      /** Subject */
+      subject?: string | null;
       /** Title */
       title: string;
     };
@@ -5674,6 +5753,11 @@ export interface components {
       /** Lesson Id */
       lesson_id: string | null;
       /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
+      /**
        * Opens At
        * Format: date-time
        */
@@ -5683,6 +5767,8 @@ export interface components {
        * @default []
        */
       progress?: components["schemas"]["TestProgress"][];
+      /** Subject */
+      subject?: string | null;
       /** Title */
       title: string;
     };
@@ -6067,8 +6153,15 @@ export interface components {
       items: components["schemas"]["SourceInput"][];
       /** Lesson Id */
       lesson_id?: string | null;
+      /**
+       * Library Only
+       * @default false
+       */
+      library_only?: boolean;
       /** Opens At */
       opens_at?: string | null;
+      /** Subject */
+      subject?: string | null;
       /** Title */
       title?: string | null;
     };
@@ -26147,6 +26240,140 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  mark_material_api_v1_me_teachers__card_id__works__work_id__items__item_id__library_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        card_id: string;
+        item_id: string;
+        work_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MaterialMarkInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
         headers: {
           [name: string]: unknown;
         };

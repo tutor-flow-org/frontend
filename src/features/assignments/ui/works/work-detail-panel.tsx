@@ -135,28 +135,32 @@ export function WorkDetailPanel({
               Выбрать всех доступных
             </Button>
           </div>
-          <label className="grid gap-1">
-            Новый срок (пусто — без срока)
-            <input
-              className={field}
-              type="datetime-local"
-              value={due}
-              onChange={(event) => setDue(event.target.value)}
-            />
-          </label>
-          <label className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={allowLate}
-              onChange={(event) => setAllowLate(event.target.checked)}
-            />
-            Разрешить позднюю сдачу
-          </label>
-          <div>
-            <Button disabled={!actual.length} onClick={deadline}>
-              Изменить срок
-            </Button>
-          </div>
+          {!detail.library_only && (
+            <>
+              <label className="grid gap-1">
+                Новый срок (пусто — без срока)
+                <input
+                  className={field}
+                  type="datetime-local"
+                  value={due}
+                  onChange={(event) => setDue(event.target.value)}
+                />
+              </label>
+              <label className="flex gap-2">
+                <input
+                  type="checkbox"
+                  checked={allowLate}
+                  onChange={(event) => setAllowLate(event.target.checked)}
+                />
+                Разрешить позднюю сдачу
+              </label>
+              <div>
+                <Button disabled={!actual.length} onClick={deadline}>
+                  Изменить срок
+                </Button>
+              </div>
+            </>
+          )}
           <label className="grid gap-1">
             Исправляемое задание
             <select
@@ -172,7 +176,11 @@ export function WorkDetailPanel({
               ))}
             </select>
           </label>
-          <SourceSelect choices={choices} value={source} onChange={setSource} />
+          <SourceSelect
+            choices={detail.library_only ? { ...choices, tests: [] } : choices}
+            value={source}
+            onChange={setSource}
+          />
           <p className="text-sm text-muted-foreground">
             Начатые задания не изменятся. Сервер сообщит, какие экземпляры обновлены.
           </p>

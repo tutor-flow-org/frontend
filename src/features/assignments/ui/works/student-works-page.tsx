@@ -60,7 +60,7 @@ function StudentWorks({
   );
   const { refetch } = detailQuery;
   const reload = useCallback(() => refetch(), [refetch]);
-  const rows = focused ? undefined : list.data;
+  const rows = focused ? undefined : list.data?.filter((w) => !w.library_only);
   const detail = workId ? detailQuery.data : undefined;
   const queryError = (focused ? null : list.error) ?? (workId ? detailQuery.error : null);
   const error = queryError ? describeError(queryError) : "";

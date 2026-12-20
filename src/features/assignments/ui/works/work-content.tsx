@@ -1,3 +1,5 @@
+import { Download } from "lucide-react";
+import { MaterialPdf } from "./material-pdf";
 import { RichText } from "../rich-text";
 import { useState, type ReactNode } from "react";
 import { worksApi, type QuestionPreview, type WorkItem } from "../../api/works";
@@ -135,6 +137,12 @@ export function WorkContent({
           {item.material.description && <p>{item.material.description}</p>}
           <RichText value={item.material.text} />
           <SafeLinks links={item.material.links} />
+          {learnerView &&
+            item.material.file_ids
+              .filter((id) => imageIds.has(id))
+              .map((id) => (
+                <WorkImage key={id} workId={workId} itemId={item.id} fileId={id} cardId={cardId} />
+              ))}
         </>
       )}
       {item.test && (
@@ -209,9 +217,13 @@ export function WorkContent({
         )
         .map((file) => (
           <div key={file.id}>
-            <Button type="button" onClick={() => void download(file)}>
+            <Button type="button" onClick={() => void download(file)} icon={Download}>
+              {learnerView && item.material ? "Скачать " : ""}
               {file.filename}
             </Button>
+            {learnerView && item.material && cardId && file.media_type === "application/pdf" && (
+              <MaterialPdf workId={workId} itemId={item.id} cardId={cardId} file={file} />
+            )}
           </div>
         ))}
       {error && (

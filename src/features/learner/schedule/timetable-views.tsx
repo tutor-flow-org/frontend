@@ -5,6 +5,7 @@ import { formatMinutes, toMinutes } from "@/shared/cabinet/model/time";
 import { formatDayMonth, formatLongDay } from "@/shared/dates/dates";
 import { useAccountIdentity } from "@/features/identity/auth/use-account";
 import type { StudentWork } from "@/features/assignments/api/works";
+import { materialHref } from "../materials/library";
 import { workLink } from "@/features/learning/model/next-step";
 import { LessonActions } from "./lesson-actions";
 import { gridWindow, lessonWorks, workStatus, type Entry, type Day } from "./timetable";
@@ -158,24 +159,40 @@ function LessonDetail({
           </p>
         )}
         {worksStatus ??
-          lessonWorks(e, works).map((w) => (
-            <CabinetLink
-              className={styles.work}
-              key={w.id}
-              href={
-                workLink(w, w.next_test?.item_id ?? w.latest_result?.item_id) +
-                "&from=schedule&lesson=" +
-                encodeURIComponent(lesson.id)
-              }
-            >
-              <BookOpen size={19} aria-hidden />
-              <span>
-                <strong>{w.title}</strong>
-                {workStatus(w, now)}
-              </span>
-              <ChevronRight size={18} aria-hidden />
-            </CabinetLink>
-          ))}
+          lessonWorks(e, works).map((w) =>
+            w.library_only ? (
+              w.materials?.map((m) => (
+                <CabinetLink
+                  className={styles.work}
+                  key={w.id + m.item_id}
+                  href={materialHref(w.id, m.item_id)}
+                >
+                  <BookOpen size={19} aria-hidden />
+                  <span>
+                    <strong>{m.title}</strong>Материал к уроку
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </CabinetLink>
+              ))
+            ) : (
+              <CabinetLink
+                className={styles.work}
+                key={w.id}
+                href={
+                  workLink(w, w.next_test?.item_id ?? w.latest_result?.item_id) +
+                  "&from=schedule&lesson=" +
+                  encodeURIComponent(lesson.id)
+                }
+              >
+                <BookOpen size={19} aria-hidden />
+                <span>
+                  <strong>{w.title}</strong>
+                  {workStatus(w, now)}
+                </span>
+                <ChevronRight size={18} aria-hidden />
+              </CabinetLink>
+            ),
+          )}
         <Join entry={e} />
         {e.online && !e.join && (
           <p className={styles.note}>Вход откроется за 5 минут до начала урока</p>

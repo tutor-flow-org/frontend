@@ -1,3 +1,4 @@
+import { StudentMaterials } from "@/features/learner/materials/student-materials";
 import { StudyFrame } from "@/features/learner/assignments/study-frame";
 import { RussianPractice } from "@/features/learner/assignments/russian-practice";
 import { getStage, stageLink } from "@/features/learner/assignments/queue";
@@ -34,6 +35,8 @@ export function StudentCabinetPage({
   timezone: string;
 }) {
   const search = useSearch();
+  if (pathname === studentRoutes.materials)
+    return <StudentWorkspace section="materials" displayName={displayName} timezone={timezone} />;
   if (pathname === studentRoutes.schedule)
     return <StudentWorkspace section="schedule" displayName={displayName} timezone={timezone} />;
   const params = new URLSearchParams(search);
@@ -116,7 +119,7 @@ function StudentWorkspace({
   displayName,
   timezone,
 }: {
-  section: "schedule" | "tasks" | "home";
+  section: "schedule" | "tasks" | "home" | "materials";
   displayName: string;
   timezone: string;
 }) {
@@ -130,27 +133,37 @@ function StudentWorkspace({
     );
   if (!cardsQuery.data) return <StatusPanel tone="loading" title="Загружаем кабинет…" />;
   const worksStatus = worksQuery.isError ? (
-    <LoadFailure title="Не удалось загрузить задания" retry={() => void worksQuery.refetch()} />
+    <LoadFailure
+      title={
+        section === "materials" ? "Не удалось загрузить материалы" : "Не удалось загрузить задания"
+      }
+      retry={() => void worksQuery.refetch()}
+    />
   ) : !worksQuery.data ? (
-    <StatusPanel tone="loading" title="Загружаем задания…" />
+    <StatusPanel
+      tone="loading"
+      title={section === "materials" ? "Загружаем материалы…" : "Загружаем задания…"}
+    />
   ) : null;
+  const all = worksQuery.isError ? [] : (worksQuery.data ?? []);
+  if (section === "materials")
+    return (
+      worksStatus ?? <StudentMaterials works={all} cards={cardsQuery.data} timezone={timezone} />
+    );
+  const tasks = all.filter((work) => !work.library_only);
   if (section === "schedule")
     return (
       <StudentSchedule
         cards={cardsQuery.data}
         timezone={timezone}
-        works={worksQuery.isError ? [] : (worksQuery.data ?? [])}
+        works={all}
         worksStatus={worksStatus}
       />
     );
   if (section === "tasks")
     return (
       worksStatus ?? (
-        <StudentAssignmentsPage
-          timezone={timezone}
-          cards={cardsQuery.data}
-          works={worksQuery.data ?? []}
-        />
+        <StudentAssignmentsPage timezone={timezone} cards={cardsQuery.data} works={tasks} />
       )
     );
   return (
@@ -159,7 +172,7 @@ function StudentWorkspace({
       displayName={displayName}
       timezone={timezone}
       worksStatus={worksStatus}
-      works={worksQuery.isError ? [] : (worksQuery.data ?? [])}
+      works={tasks}
     />
   );
 }

@@ -7,6 +7,7 @@ import { describeError } from "@/shared/api/client";
 import { CabinetDetails } from "@/shared/cabinet/cabinet-details";
 import { Button } from "@/shared/cabinet/ui/button";
 import { CabinetLink } from "@/shared/cabinet/ui/cabinet-link";
+import { workContextHref } from "@/features/assignments/ui/works/work-context";
 import { teacherRoutes } from "@/config/routes";
 import type { LiveLesson } from "../../api/lessons";
 
@@ -66,6 +67,12 @@ function AssignedMaterials({ lesson }: { lesson: LiveLesson }) {
           </CabinetDetails>
         );
       })}
+      <CabinetLink
+        href={workContextHref({ lessonId: lesson.id })}
+        className="block font-bold text-primary"
+      >
+        Прикрепить материалы к уроку
+      </CabinetLink>
       <CabinetLink href={teacherRoutes.tasksBank} className="font-bold text-primary">
         Открыть банк заданий
       </CabinetLink>

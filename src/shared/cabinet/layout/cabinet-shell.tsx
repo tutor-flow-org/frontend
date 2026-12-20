@@ -49,7 +49,8 @@ export function CabinetShell({
             isStudentCabinet && styles.studentNav,
             (isStudentHome ||
               pathname === studentRoutes.schedule ||
-              pathname === studentRoutes.tasks) &&
+              pathname === studentRoutes.tasks ||
+              pathname === studentRoutes.materials) &&
               styles.studentMain,
           )}
         >
