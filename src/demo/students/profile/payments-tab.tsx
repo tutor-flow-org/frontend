@@ -117,7 +117,7 @@ export function PaymentsTab({ student, onAdd }: { student: Student; onAdd: () =>
                   <span className={styles.operationInfo}>
                     <b>{move.title}</b>
                     <span>
-                      {formatShortDate(move.date)} ·{" "}
+                      {formatShortDate(move.date)},{" "}
                       {income ? text.kinds.payment : text.kinds.lesson}
                     </span>
                   </span>

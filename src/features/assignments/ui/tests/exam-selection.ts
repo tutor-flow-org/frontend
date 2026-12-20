@@ -30,9 +30,15 @@ export const topics = [
   "Связь в тексте",
   "Сочинение",
 ];
+// Формат для API и истории выдач. В интерфейсе используем отдельную подпись.
 const prefix = "ФИПИ ЕГЭ · ";
 export const examCode = (source: string | null | undefined) =>
   source?.startsWith(prefix) ? source.slice(prefix.length) : null;
+
+export function sourceLabel(source: string) {
+  const code = examCode(source);
+  return code ? "ФИПИ ЕГЭ " + code : source;
+}
 
 export function toQuestion(q: ExamQuestion, number: number) {
   return {

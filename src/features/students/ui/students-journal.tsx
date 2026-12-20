@@ -388,7 +388,7 @@ export function StudentsJournal({
                   {row.balance === null ? "—" : shortBalance(row.balance)}
                 </span>
                 <small>
-                  Посещ. <Percent value={row.stats?.attendance ?? null} /> · ДЗ{" "}
+                  Посещ. <Percent value={row.stats?.attendance ?? null} />, ДЗ{" "}
                   <Percent value={row.stats?.average ?? null} />
                   {latest && <Mark lesson={latest} compact />}
                 </small>

@@ -81,7 +81,7 @@ function Row({
         <span>
           <strong>{work.title}</strong>
           <small>
-            {owner} · {kind}
+            {owner} ({kind})
           </small>
         </span>
       </span>
@@ -181,7 +181,7 @@ export function IssuedWorks({ query }: { query: string }) {
         <h2>Последние работы</h2>
         <CabinetLink className={s.link} href={teacherRoutes.review}>
           <ClipboardCheck size={17} />
-          На проверке · {pending}
+          На проверке ({pending})
         </CabinetLink>
       </div>
       {!rows.length ? (

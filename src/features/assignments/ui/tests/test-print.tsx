@@ -139,7 +139,7 @@ export function TestPrint({
                 <h1 className="pr-title">{test.title}</h1>
                 {mode === "keys" && "ready" in test ? (
                   <p className="pr-meta">
-                    Лист ключей для преподавателя · Баллов:{" "}
+                    Лист ключей для преподавателя, баллов:{" "}
                     {test.items.reduce((sum, item) => sum + item.points, 0)}
                   </p>
                 ) : (
@@ -163,11 +163,11 @@ export function TestPrint({
                           {isChoice(item.answer_type)
                             ? item.correct_indices
                                 .map((key) => `Вариант ${key + 1} — ${item.options[key]}`)
-                                .join(" · ")
+                                .join(", ")
                             : item.answer_type === "short" && item.answer_key
                               ? item.answer_key.split(/\r?\n/).filter(Boolean).join(" или ")
                               : (item.answer_key ?? "Ручная проверка")}
-                          {" · "}
+                          {", "}
                           {item.points} б.
                         </p>
                         {item.criteria && <p>{item.criteria}</p>}

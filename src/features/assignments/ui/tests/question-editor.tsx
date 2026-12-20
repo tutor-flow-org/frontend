@@ -1,3 +1,4 @@
+import { sourceLabel } from "./exam-selection";
 import { DESCRIPTION_LIMIT } from "../limits";
 import { useState, type ReactNode } from "react";
 import { agentLabel } from "../agent-label";
@@ -78,7 +79,7 @@ export function QuestionEditor({
           {answerLabels[spec.answer_type]}
         </h3>
         <span className="text-xs text-muted-foreground">
-          {questionReady(spec) ? "Баллы · " + spec.points : "Не завершён"}
+          {questionReady(spec) ? "Баллов " + spec.points : "Не завершён"}
         </span>
         <div className="flex flex-wrap gap-1">
           <Button
@@ -120,7 +121,7 @@ export function QuestionEditor({
           {spec.links.map((link, i) => (
             <span key={i}>{link}</span>
           ))}
-          {spec.file_ids.length > 0 && <span>Вложений · {spec.file_ids.length}</span>}
+          {spec.file_ids.length > 0 && <span>Вложений {spec.file_ids.length}</span>}
           {spec.options.map((option, i) => (
             <div
               key={i}
@@ -135,7 +136,7 @@ export function QuestionEditor({
           ))}
           {spec.answer_key && (
             <span className="font-bold">
-              Ответ ·{" "}
+              Ответ{" "}
               {spec.answer_type === "short"
                 ? spec.answer_key.split(/\r?\n/).filter(Boolean).join(" или ")
                 : spec.answer_key}
@@ -348,11 +349,11 @@ export function QuestionEditor({
           loading={replacing}
           onClick={() => void replace()}
         >
-          {agentLabel} · Заменить
+          Заменить вопрос ({agentLabel})
         </Button>
       </div>
       <span className="border-t pt-2 text-xs text-muted-foreground">
-        Источник · {spec.source || "Вручную"}
+        {spec.source ? sourceLabel(spec.source) : "Добавлено вручную"}
       </span>
       {error && <p role="alert">{error}</p>}
     </fieldset>

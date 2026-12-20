@@ -331,7 +331,7 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                   <div>
                     <strong>{name}</strong>
                     <small>
-                      {title} · {schedule.lesson.duration(lesson.durationMinutes)}
+                      {title}, {schedule.lesson.duration(lesson.durationMinutes)}
                     </small>
                   </div>
                   <ChevronRight size={17} aria-hidden="true" />
@@ -401,7 +401,7 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                             {part.name}
                           </a>
                           <span>
-                            {part.profile_subject ? `${part.profile_subject} · ` : ""}
+                            {part.profile_subject ? `${part.profile_subject}, ` : ""}
                             {part.price && `${part.price.amount} ₽`}
                           </span>
                           <span>
@@ -525,7 +525,7 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
             {asking && canCancel && (
               <LessonDialog
                 title="Отменить урок?"
-                description={`${name} · ${formatLongDay(view.date)} · ${view.start}`}
+                description={`${name}, ${formatLongDay(view.date)}, ${view.start}`}
                 busy={busy}
                 back={() => setAsking(null)}
                 action={
@@ -539,7 +539,7 @@ export function LessonSheet({ lesson, card, timeZone, onClose, onChanged, onConf
                 }
               >
                 <label>
-                  {text.sheet.cancelReason} · {text.sheet.cancelReasonHint}
+                  {text.sheet.cancelReason}, {text.sheet.cancelReasonHint}
                   <textarea
                     value={reason}
                     rows={3}

@@ -121,7 +121,7 @@ export function makeAnalogs(task: TaskItem, count: number, seed: number): TaskIt
       ...task,
       id: `${task.id}-ai-${seed}-${index}`,
       source: "ai",
-      sourceLabel: task.number !== undefined ? `Аналог №${task.number} · ИИ` : "Аналог · ИИ",
+      sourceLabel: task.number !== undefined ? `Аналог №${task.number} с ИИ` : "Аналог с ИИ",
       statement,
       answer: { kind: "number", value: answer },
       solution: undefined,

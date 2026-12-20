@@ -120,7 +120,7 @@ export function TestDialog({
           {mode === "assign" ? "Назначить работу" : "Просмотр ученика и PDF"}
         </DialogTitle>
         <DialogDescription>
-          {test.title} · Задач: {test.items.length} · Баллов:{" "}
+          {test.title}, задач: {test.items.length}, баллов:{" "}
           {test.items.reduce((sum, q) => sum + q.points, 0)}
         </DialogDescription>
         {mode === "assign" ? (

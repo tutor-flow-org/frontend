@@ -131,7 +131,7 @@ export function CalendarBlocks({
                 }).format(new Date(block.starts_at))}
               </time>
               <span>
-                {timezoneLabel(block.timezone)} · {block.duration_minutes} мин
+                {timezoneLabel(block.timezone)}, {block.duration_minutes} мин
               </span>
               <Button size="sm" disabled={pending} onClick={() => setEditing(block)}>
                 Изменить блок

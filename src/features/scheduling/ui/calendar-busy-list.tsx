@@ -9,7 +9,7 @@ export function CalendarBusyList({ periods }: { periods: BusyPeriod[] }) {
       <ul className="mt-3 grid list-none gap-2 p-0">
         {periods.map((period) => (
           <li className="text-sm" key={period.id}>
-            {formatLongDay(period.date)} · {period.start}–{period.end}
+            {formatLongDay(period.date)}, {period.start}–{period.end}
           </li>
         ))}
       </ul>

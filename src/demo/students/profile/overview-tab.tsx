@@ -255,8 +255,8 @@ export function OverviewTab({ student, today, onOpenLesson }: Props) {
               <span>
                 {student.schedule.time === cabinet.teacher.students.mixedTime
                   ? summary.mixedTime
-                  : next.start}{" "}
-                · {summary.duration(next.durationMin)}
+                  : next.start}
+                , {summary.duration(next.durationMin)}
               </span>
             </div>
             <button

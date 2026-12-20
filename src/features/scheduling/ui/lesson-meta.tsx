@@ -32,15 +32,15 @@ export function lessonSummary(
   person: { name: string; goal: string },
 ): string {
   const status =
-    lesson.status && lesson.status !== "scheduled" ? ` · ${text.outcome[lesson.status]}` : "";
-  return `${person.name} · ${lessonTime(lesson)}${person.goal ? ` · ${person.goal}` : ""}${status}`;
+    lesson.status && lesson.status !== "scheduled" ? `, ${text.outcome[lesson.status]}` : "";
+  return `${person.name}, ${lessonTime(lesson)}${person.goal ? `, ${person.goal}` : ""}${status}`;
 }
 
 /** Подпись под именем: цель или тема, а у отменённого или отмеченного урока — ещё и итог. */
 export function lessonLine(lesson: ScheduleLesson, goal: string): string {
   const outcome =
     lesson.status && lesson.status !== "scheduled" ? text.outcome[lesson.status] : null;
-  return [goal, outcome].filter(Boolean).join(" · ");
+  return [goal, outcome].filter(Boolean).join(", ");
 }
 
 /** Отменённый урок остаётся в календаре, но перечёркнут — его можно открыть и восстановить. */

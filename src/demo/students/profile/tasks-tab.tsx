@@ -69,7 +69,7 @@ function Meta({ task }: { task: AssignedTask }) {
   if (task.timeMin) parts.push(old.spent(task.timeMin));
   return (
     <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-      {parts.join(" · ")}
+      {parts.join(", ")}
     </span>
   );
 }
@@ -135,7 +135,7 @@ function TaskItem({ task, id }: { task: AssignedTask; id: string }) {
         {task.score && percent !== null ? (
           <Pill
             tone={scoreTone(percent)}
-          >{`${percent}% · ${old.score(task.score.correct, task.score.total)}`}</Pill>
+          >{`${percent}%, ${old.score(task.score.correct, task.score.total)}`}</Pill>
         ) : (
           <Pill tone={statusTones[task.status]}>{old.status[task.status]}</Pill>
         )}
@@ -233,7 +233,7 @@ export function TasksTab({ student, today }: { student: Student; today: string }
             {topics.length > 0 ? (
               topics.map((topic) => (
                 <span key={topic.topic}>
-                  {topic.topic} · {topic.count}
+                  {topic.topic}, {topic.count}
                 </span>
               ))
             ) : (

@@ -40,7 +40,7 @@ function nextLabel({ row, today, timezone, scheduleLoaded }: Summary, compact: b
   const { date, time } = zonedParts(row.next.startsAt, timezone);
   const day =
     date === today ? "Сегодня" : compact ? formatLongDay(date).split(", ")[1] : formatLongDay(date);
-  return day + " · " + time;
+  return day + " в " + time;
 }
 
 type RowProps = { card: TeacherCard; summary: Summary };
@@ -98,7 +98,7 @@ export function StudentSummary({
             <small>Ближайший урок</small>
             <strong>{nextLabel(summary, false)}</strong>
             <span>
-              {next.title || "Урок"} · {next.durationMinutes} мин
+              {next.title || "Урок"}, {next.durationMinutes} мин
             </span>
             <ChevronRight size={18} aria-hidden="true" />
           </button>

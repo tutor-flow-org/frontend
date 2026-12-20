@@ -85,7 +85,7 @@ export function OverviewPage() {
     id: lesson.id,
     kind: "lesson" as const,
     title: people.personOf(toScheduleLesson(lesson, timezone)).name,
-    note: `${whenLabel(lesson.startsAt, timezone)} · ${lesson.durationMinutes} мин`,
+    note: `${whenLabel(lesson.startsAt, timezone)}, ${lesson.durationMinutes} мин`,
     actionLabel: "Отметить",
   }));
   const selected = selectedId ? (lessons.get(selectedId) ?? null) : null;
@@ -198,7 +198,7 @@ export function OverviewPage() {
                     key={lesson.id}
                     onClick={() => setSelectedId(lesson.id)}
                   >
-                    {people.personOf(toScheduleLesson(lesson, timezone)).name} ·{" "}
+                    {people.personOf(toScheduleLesson(lesson, timezone)).name},{" "}
                     {whenLabel(lesson.startsAt, timezone)}
                   </Button>
                 ))}

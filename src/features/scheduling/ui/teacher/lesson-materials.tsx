@@ -60,7 +60,7 @@ function AssignedMaterials({ lesson }: { lesson: LiveLesson }) {
             key={work.id}
             title={[work.title || "Работа", student?.name, work.cancelled_at && "Отменена"]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           >
             <MaterialItems id={work.id} />
           </CabinetDetails>

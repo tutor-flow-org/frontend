@@ -7,7 +7,7 @@ export const overviewBase: OverviewBase = {
     {
       kind: "lesson",
       title: "Отметьте вчерашний урок",
-      note: "Екатерина Орлова · 14:00",
+      note: "Екатерина Орлова, 14:00",
       studentId: "orlova",
     },
     { kind: "review", title: "4 работы на проверку", note: "ИИ уже предложил оценки" },
@@ -15,7 +15,7 @@ export const overviewBase: OverviewBase = {
     {
       kind: "package",
       title: "Пакет заканчивается",
-      note: "Мария Смирнова · остался 1 урок",
+      note: "Мария Смирнова, остался 1 урок",
       studentId: "smirnova",
     },
     {

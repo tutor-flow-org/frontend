@@ -173,7 +173,7 @@ export function ParentsSection({ card }: { card: TeacherCard }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3.5 py-2.5"
               >
                 <span>
-                  {parents.unnamedApplication} ·{" "}
+                  {parents.unnamedApplication},{" "}
                   {text.invite.expires(formatInstant(invitation.expiresAt, timezone))}
                 </span>
                 <Button

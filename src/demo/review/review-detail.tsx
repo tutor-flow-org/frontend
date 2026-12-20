@@ -111,7 +111,7 @@ function AutoPart({ assignment, work }: { assignment: Assignment; work: Work }) 
                   </span>
                   <span className="font-semibold text-muted-foreground">
                     {text.auto.your(responseText(last.answers[task.id]))}
-                    {!result && ` · ${text.auto.correct(answerText(task.answer))}`}
+                    {!result && `, ${text.auto.correct(answerText(task.answer))}`}
                   </span>
                 </span>
               </li>
@@ -155,7 +155,7 @@ export function ReviewDetail({ assignment, work }: { assignment: Assignment; wor
             {work.title}
             {last && (
               <span className="tabular-nums">
-                ·{" "}
+                ,{" "}
                 {text.submitted(
                   formatShortDate(new Date(last.finishedAt).toISOString().slice(0, 10)),
                   minutes,

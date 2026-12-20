@@ -144,7 +144,7 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
             </h1>
             <p>
               {work.title}
-              {work.title !== item.test.title ? " · " + item.test.title : ""}
+              {work.title !== item.test.title ? ", " + item.test.title : ""}
             </p>
           </div>
         </div>
@@ -153,8 +153,8 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
         </span>
       </div>
       <p className={styles.meta}>
-        Сдано {formatInstant(time, timezone)} · {timezoneLabel(timezone, time)}
-        {late ? " · После срока сдачи" : ""}
+        Сдано {formatInstant(time, timezone)} ({timezoneLabel(timezone, time)})
+        {late ? ", после срока сдачи" : ""}
       </p>
       {error && (
         <div className={styles.warn}>
@@ -198,7 +198,7 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
           {next && (
             <>
               <p>
-                Дальше · {next.name} · {next.title}
+                Дальше {next.name}, {next.title}
               </p>
               <Button
                 variant="primary"
@@ -316,7 +316,7 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
               <div className={styles.key}>
                 <KeyRound size={17} />
                 <span>
-                  {spec.answer_type === "free" ? "Образец" : "Ключ"} · {key}
+                  {spec.answer_type === "free" ? "Образец" : "Ключ"} {key}
                 </span>
               </div>
             ) : (
@@ -327,8 +327,8 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
             {spec.criteria && <p className={styles.meta}>{spec.criteria}</p>}
             {auto !== undefined && (
               <p className={styles.meta}>
-                {skipped ? "Ответ пропущен" : "По ключу"} · {auto} из {spec.points}
-                {auto < spec.points && !skipped ? " · Ответ не совпадает с ключом" : ""}
+                {skipped ? "Ответ пропущен" : "По ключу"}, {auto} из {spec.points}
+                {auto < spec.points && !skipped ? ", ответ не совпадает с ключом" : ""}
               </p>
             )}
             <div className={styles.rule}>
@@ -381,7 +381,7 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
             {locked ? (
               <>
                 {value && <p className={styles.message}>{value}</p>}
-                <small>Тема · {draft.topics[id] ?? spec.topic ?? "Не указана"}</small>
+                <small>{draft.topics[id] ?? spec.topic ?? "Тема не указана"}</small>
               </>
             ) : (
               <>
@@ -478,7 +478,7 @@ export function ReviewEditor({ work, item, name, owner, target, reload, next }: 
                 <small className={styles.sync}>
                   <LockKeyhole size={15} />
                   {published
-                    ? `Ученик видит прежний итог · ${published.points} из ${published.maximum_points}`
+                    ? `Ученик видит прежний итог, ${published.points} из ${published.maximum_points}`
                     : "До публикации видите только вы"}
                 </small>
                 {!!manualOnly.size && (

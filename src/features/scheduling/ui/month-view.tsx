@@ -61,7 +61,7 @@ export function MonthView({ lessons: all, date, today, onPick, busy = [] }: Prop
               <span className={styles.monthNumber}>{parseDate(day).getDate()}</span>
               {busyCount > 0 && (
                 <span className={styles.monthBusy} aria-hidden="true">
-                  Занято · {busyCount}
+                  Занято {busyCount}
                 </span>
               )}
               <span className={styles.dots} aria-hidden="true">

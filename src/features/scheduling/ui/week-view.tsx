@@ -96,7 +96,7 @@ export function WeekView({ data, lessons, date, onOpen, onCreate, busy = [] }: P
                     className={styles.busyPeriod}
                     role="note"
                     aria-label={`Личная занятость: ${day}, ${period.start}–${period.end}, ${period.durationMin} мин`}
-                    title={`Личная занятость · ${period.start}–${period.end}`}
+                    title={`Личная занятость ${period.start}–${period.end}`}
                     style={{
                       top: `calc(var(--schedule-hour-height) * ${position.topHours} + 1px)`,
                       height: `max(12px, calc(var(--schedule-hour-height) * ${position.heightHours} - 2px))`,

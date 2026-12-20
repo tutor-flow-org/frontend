@@ -27,7 +27,7 @@ export function LessonProfileSelect({
       {profiles.map((profile) => (
         <option key={profile.id} value={profile.id}>
           {profile.subject || "Профиль"}
-          {profiles.length > 1 && ` · ${profile.price.amount} ₽`}
+          {profiles.length > 1 && `, ${profile.price.amount} ₽`}
         </option>
       ))}
       <option value="none">Без профиля</option>

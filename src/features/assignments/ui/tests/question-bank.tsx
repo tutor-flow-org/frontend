@@ -149,7 +149,7 @@ export function QuestionBank() {
         .map((item) => (
           <div key={item.id} className="grid min-w-0 gap-2 rounded-xl border p-3 break-words">
             <b>
-              {item.title} · {answerLabels[item.answer_type]}
+              {item.title} ({answerLabels[item.answer_type]})
             </b>
             <span>{item.ready ? "Готов к использованию" : "Черновик"}</span>
             <div className="flex flex-wrap gap-2">

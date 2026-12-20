@@ -93,8 +93,7 @@ export function TestEditor({
         <div>
           <h2>Черновик задания</h2>
           <p>
-            Задач · {count} · Баллов ·{" "}
-            {draft.items.reduce((sum, item) => sum + item.spec.points, 0)}
+            Задач {count}, баллов {draft.items.reduce((sum, item) => sum + item.spec.points, 0)}
           </p>
         </div>
         {saved && (
@@ -234,7 +233,7 @@ export function TestEditor({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary p-2"
                 >
                   <span className="min-w-0 break-words text-sm font-bold">
-                    {item.title} · {answerLabels[item.answer_type]}
+                    {item.title} ({answerLabels[item.answer_type]})
                   </span>
                   <Button
                     type="button"

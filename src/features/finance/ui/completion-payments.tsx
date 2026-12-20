@@ -29,7 +29,7 @@ export function CompletionPaymentFields({
   return (
     <fieldset className={styles.settlement}>
       <legend>
-        Оплата · {person.name} · {rub(cents(person.price.amount))}
+        Оплата урока ({person.name}), {rub(cents(person.price.amount))}
       </legend>
       <div className={styles.switch}>
         {(["paid", "later", "partial"] as const).map((mode) => (
@@ -71,7 +71,7 @@ export function CompletionPaymentFields({
         </label>
       )}
       {amount ? (
-        <small>Останется к оплате · {rub(cents(person.price.amount) - cents(amount))}</small>
+        <small>Останется к оплате {rub(cents(person.price.amount) - cents(amount))}</small>
       ) : (
         <small role="alert">Укажите сумму больше нуля и меньше стоимости урока.</small>
       )}

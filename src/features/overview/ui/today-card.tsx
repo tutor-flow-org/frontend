@@ -42,7 +42,7 @@ function LessonLine({ lesson, mark, onOpen, onMark, personOf }: LineProps) {
           <small>
             {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </small>
         </span>
       </button>
@@ -93,7 +93,7 @@ function NextLesson({
           <small>
             {[lesson.goal, lesson.durationMin ? `${lesson.durationMin}\u00a0мин` : ""]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </small>
         </span>
       </button>

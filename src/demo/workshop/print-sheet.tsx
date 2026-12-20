@@ -36,7 +36,7 @@ function TaskBlock({
       <span className="pr-num">{index}.</span>
       <div className="pr-body">
         <span className="pr-place">
-          {taskPlace(task)} · {text.points(task.points)}
+          {taskPlace(task)}, {text.points(task.points)}
         </span>
         <p className="pr-statement">
           <RichText parts={task.statement} />

@@ -128,9 +128,7 @@ export function PaymentEntry({
                 : "Дата не указана"
               : formatInstant(row.starts_at, timezone)}
           </b>
-          <small>
-            {payment ? "Урок · " + formatInstant(row.starts_at, timezone) : "Дата урока"}
-          </small>
+          <small>{payment ? "Урок " + formatInstant(row.starts_at, timezone) : "Дата урока"}</small>
         </div>
         <div>
           <strong>{rub(cents(payment?.received.amount ?? balance?.balance ?? "0"))}</strong>
@@ -188,7 +186,7 @@ export function PaymentEntry({
           <b className="[overflow-wrap:anywhere]">{row.participant_name}</b>
           {!compact && (
             <span className="[overflow-wrap:anywhere] text-sm text-muted-foreground">
-              {row.lesson_title || "Занятие"} · {formatInstant(row.starts_at, timezone)}
+              {row.lesson_title || "Занятие"}, {formatInstant(row.starts_at, timezone)}
             </span>
           )}
           {payment && (

@@ -94,9 +94,9 @@ export function NotificationInbox({ cabinetRole: role }: { cabinetRole: Role }) 
                 <p className="m-0 break-words">{item.title}</p>
                 {start && item.starts_at && (
                   <p className="m-0 text-sm text-muted-foreground">
-                    {item.kind === "lesson_rescheduled" ? "Новое время · " : ""}
+                    {item.kind === "lesson_rescheduled" ? "Новое время " : ""}
                     <time dateTime={item.starts_at}>
-                      {formatLongDay(start.date)} · {start.time}
+                      {formatLongDay(start.date)} в {start.time}
                     </time>
                   </p>
                 )}

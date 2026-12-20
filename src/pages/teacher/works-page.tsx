@@ -221,7 +221,7 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
                 <li key={item.id} className="grid gap-1 rounded-xl border p-3">
                   <b>{item.title}</b>
                   <span>
-                    {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"} ·{" "}
+                    {choices.cards.find((card) => card.id === item.card_id)?.name ?? "Ученик"},{" "}
                     {workStatus(item, now)}
                   </span>
                   <span className="text-sm text-muted-foreground">

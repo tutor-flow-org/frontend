@@ -348,7 +348,7 @@ function LiveProfile({
                 </header>
                 {summary && summary.row.balance !== null && (
                   <p>
-                    К оплате · <b>{formatRubles(summary.row.balance)}</b>
+                    К оплате <b>{formatRubles(summary.row.balance)}</b>
                   </p>
                 )}
                 <p>Откройте занятие ученика, чтобы записать полученную оплату.</p>

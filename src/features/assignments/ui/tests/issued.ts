@@ -48,7 +48,7 @@ export function progressOf(works: TeacherWork[], now: number) {
     review: waiting[0]?.item_id ?? items.find((test) => test.published_at)?.item_id,
   };
   if (first.cancelled_at) return { ...base, review: undefined, status: "Отменена", tone: "gray" };
-  if (pending) return { ...base, status: "Проверить · " + pending, tone: "orange" };
+  if (pending) return { ...base, status: "Проверить (" + pending + ")", tone: "orange" };
   if (done === works.length) return { ...base, status: "Опубликовано", tone: "green" };
   if (Date.parse(first.opens_at) > now) return { ...base, status: "Запланировано", tone: "blue" };
   if (!items.length) return { ...base, status: "Отправлено", tone: "teal" };

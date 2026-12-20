@@ -379,7 +379,7 @@ function Form({
                   {showExtras
                     ? "Свернуть"
                     : extras.length
-                      ? `Ещё учеников · ${extras.length}`
+                      ? `Ещё учеников ${extras.length}`
                       : "Добавить ученика"}
                 </button>
               )
@@ -675,7 +675,7 @@ function Form({
             )}
           </Block>
           <Block icon={BookOpen} title="Детали урока">
-            <Field label={text.topic + " · необязательно"}>
+            <Field label={text.topic + " (необязательно)"}>
               <Input
                 value={draft.title}
                 maxLength={TITLE_MAX}
@@ -699,7 +699,7 @@ function Form({
       <DialogFooter className={styles.footer}>
         <div className={styles.summary} aria-label="Итог урока">
           <b>
-            {draft.date ? formatDayMonth(draft.date) : "Выберите дату"}, {draft.start || "—"} ·{" "}
+            {draft.date ? formatDayMonth(draft.date) : "Выберите дату"}, {draft.start || "—"},{" "}
             {draft.durationMin || "—"} мин
           </b>
           <small>
@@ -707,8 +707,8 @@ function Form({
               ? groups.find((group) => group.id === groupId)?.name
               : linked.find((card) => card.id === draft.cardId)?.name || text.chooseStudent}
             {!groupId && extras.length > 0 && ` + ${extras.length}`}
-            {draft.repeat && " · серия занятий"}
-            {total !== null && ` · ${rubles.format(total)} ₽`}
+            {draft.repeat && ", серия занятий"}
+            {total !== null && `, ${rubles.format(total)} ₽`}
           </small>
         </div>
         <div className={styles.actions}>

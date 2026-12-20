@@ -283,7 +283,7 @@ function examPreps(): ExamPrep[] {
     return [
       {
         studentId: student.id,
-        exam: student.goal.split(" · ")[0] ?? student.goal,
+        exam: student.goal.split(", ")[0] ?? student.goal,
         daysLeft: student.exam.daysLeft,
         weakNumber: student.exam.weak[0],
         inactiveDays: trend?.inactiveDays,

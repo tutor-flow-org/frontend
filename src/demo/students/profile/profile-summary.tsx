@@ -141,7 +141,7 @@ export function ProfileSummary({ student, today, onAssignSchedule }: Props) {
               })}
             </ul>
             <span className="text-sm font-bold text-white/80 tabular-nums">
-              {mixed ? text.mixedTime : schedule.time} · {text.duration(schedule.durationMin)}
+              {mixed ? text.mixedTime : schedule.time}, {text.duration(schedule.durationMin)}
             </span>
           </div>
         ) : (
@@ -204,7 +204,7 @@ export function ProfileSummary({ student, today, onAssignSchedule }: Props) {
               <b className="text-sm font-black tabular-nums">{exam.readiness}%</b>
             </Ring>
             <div className="grid gap-0.5">
-              <b className="text-base font-extrabold">{student.goal.split(" · ")[0]}</b>
+              <b className="text-base font-extrabold">{student.goal.split(", ")[0]}</b>
               <span className="text-sm font-semibold text-muted-foreground tabular-nums">
                 {text.examLine(exam.daysLeft)}
               </span>

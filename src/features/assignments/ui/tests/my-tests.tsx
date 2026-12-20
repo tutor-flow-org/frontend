@@ -127,7 +127,7 @@ export function MyTests({
                   <span>
                     <strong>{currentTitle}</strong>
                     <small>
-                      {editor.error ? "Не сохранено" : "Есть изменения"} · Вопросов ·{" "}
+                      {editor.error ? "Не сохранено" : "Есть изменения"}, вопросов{" "}
                       {editor.draft.items.length}
                     </small>
                   </span>
@@ -169,8 +169,8 @@ export function MyTests({
                       <span>
                         <strong>{stale ? currentTitle : test.title}</strong>
                         <small>
-                          {stale ? (editor.error ? "Не сохранено · " : "Есть изменения · ") : ""}
-                          {selection ? "В подборке" : "Вопросов"} ·{" "}
+                          {stale ? (editor.error ? "Не сохранено, " : "Есть изменения, ") : ""}
+                          {stale ? "вопросов" : selection ? "В подборке" : "Вопросов"}{" "}
                           {stale ? editor.draft.items.length : test.items.length}
                         </small>
                       </span>
@@ -185,7 +185,7 @@ export function MyTests({
                           disabled={locked}
                           className="size-10 border-0 bg-transparent p-0 text-muted-foreground shadow-none"
                           icon={Ellipsis}
-                          aria-label={"Действия · " + test.title}
+                          aria-label={"Действия для " + test.title}
                         />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">

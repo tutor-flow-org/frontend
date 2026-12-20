@@ -428,7 +428,7 @@ export function assignedTasksOf(studentId: string): AssignedTask[] {
         : [];
       return [
         {
-          title: work.kind === "test" ? `${work.title} · тест` : work.title,
+          title: work.kind === "test" ? `${work.title} (тест)` : work.title,
           status: assignment.status,
           assignedAt: assignment.assignedAt,
           due: assignment.due,

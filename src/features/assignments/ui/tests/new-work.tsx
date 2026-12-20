@@ -79,7 +79,7 @@ export function NewWork({ choose, back }: { choose: (method: Method) => void; ba
               <small>
                 {formatInstant(last.startsAt, timezone)}
                 {last.title && (last.group?.name || last.participants?.[0]?.name)
-                  ? " · " + last.title
+                  ? ", " + last.title
                   : ""}
               </small>
             </span>

@@ -83,7 +83,7 @@ export function IncomeReport({
       <div className={styles.stats}>
         <div>
           <Wallet />
-          <small>Получено · {label(selected)}</small>
+          <small>Получено за {label(selected)}</small>
           <strong>{rub(picked.amount)}</strong>
           <small>
             {diff === null ? (
@@ -134,7 +134,7 @@ export function IncomeReport({
           </div>
           <div className={styles.legend}>
             <span>Получено</span>
-            {!!pending && <span>Ждём за текущий месяц · {rub(pending)}</span>}
+            {!!pending && <span>Ждём за текущий месяц {rub(pending)}</span>}
             {scrollable && (
               <div className={styles.step}>
                 <button type="button" aria-label="Ранние месяцы" onClick={() => scroll(-1)}>
@@ -180,7 +180,7 @@ export function IncomeReport({
               В среднем в месяц<b>{rub(Math.round(average))}</b>
             </div>
             <div>
-              Уроки · {label(selected, true)}
+              Уроки за {label(selected, true)}
               <b>{picked.lessons}</b>
             </div>
             <div>
@@ -215,7 +215,7 @@ export function IncomeReport({
                             style={{ width: `${(person.value / (people[0]?.value || 1)) * 100}%` }}
                           />
                         </span>
-                        <small>Платежей · {person.count}</small>
+                        <small>Платежей {person.count}</small>
                       </div>
                     </div>
                   </li>
@@ -228,7 +228,7 @@ export function IncomeReport({
                   aria-expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
-                  {expanded ? "Свернуть" : "Все ученики · " + people.length}
+                  {expanded ? "Свернуть" : "Все ученики " + people.length}
                 </button>
               )}
             </>

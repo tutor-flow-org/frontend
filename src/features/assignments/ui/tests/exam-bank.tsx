@@ -192,7 +192,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
     if (number && batch.length && canEdit)
       editor.append(
         batch.map((q) => toQuestion(q, number)),
-        "Русский язык · Практика ЕГЭ",
+        "Практика ЕГЭ по русскому языку",
       );
   }
   return (
@@ -201,7 +201,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
         <header className={styles.row}>
           <div className={styles.exam}>
             <span>
-              <GraduationCap /> ЕГЭ · 2026
+              <GraduationCap /> ЕГЭ 2026
             </span>
             <h2>Русский язык</h2>
           </div>
@@ -219,7 +219,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
             <button
               type="button"
               key={title}
-              aria-label={`Номер ${i + 1} · ${title}`}
+              aria-label={`Номер ${i + 1} ${title}`}
               title={title}
               aria-pressed={number === i + 1}
               onClick={() => {
@@ -255,7 +255,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
                         <span>{pos}</span>
                         <div>
                           <b>{item.spec.topic || "Задание " + pos}</b>
-                          {code && <small>ФИПИ · {code}</small>}
+                          {code && <small>ФИПИ {code}</small>}
                         </div>
                         <IconButton
                           label={"Убрать из работы № " + pos}
@@ -275,7 +275,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
                   aria-label="Собрать работу"
                 >
                   <span className={styles.desktopLabel}>Собрать работу</span>
-                  <span className={styles.mobileLabel}>Черновик · {items.length}</span>
+                  <span className={styles.mobileLabel}>Черновик ({items.length})</span>
                 </Button>
               </>
             )}
@@ -356,10 +356,10 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
             <>
               <div className={styles.row}>
                 <h2>
-                  № {number} · {topics[number - 1]}
+                  № {number} {topics[number - 1]}
                 </h2>
                 {!!loaded.length && !blocked && (
-                  <small aria-live="polite">Загружено · {questions.length}</small>
+                  <small aria-live="polite">Загружено {questions.length}</small>
                 )}
               </div>
 

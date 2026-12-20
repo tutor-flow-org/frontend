@@ -85,10 +85,10 @@ export function WorkDetailPanel({
       </div>
       <p>
         {workStatus(detail, now)}
-        {detail.archived && " · Карточка в архиве"}
+        {detail.archived && ", карточка в архиве"}
       </p>
       <p>
-        Открытие: {localTime(detail.opens_at, zone)} · Срок:{" "}
+        Открытие: {localTime(detail.opens_at, zone)}, срок:{" "}
         {localTime(detail.due_at, zone) || "без срока"} ({timezoneLabel(zone)})
       </p>
       {detail.items.map((item) => (

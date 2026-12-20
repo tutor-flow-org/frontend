@@ -40,7 +40,7 @@ const example2 = "Найдите 20% от 150.\nОбъясните, как вы�
 function sample(title: string, text: string): Assignment {
   return {
     id: randomUUID(),
-    title: "Пример · " + title,
+    title: "Пример: " + title,
     text,
     description: null,
     files: [],
@@ -59,7 +59,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
   ): QuestionView => ({
     id: randomUUID(),
     text,
-    source: "Демо-агент · " + source,
+    source: "Демо-агент " + source,
     topic,
     answer_key,
     criteria,
@@ -86,7 +86,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
           : repeat
             ? "Решите 4x = 16."
             : "Найдите x, если 2x = 14.",
-        old?.source?.replace(/^Демо-агент · /, "") || "Замена",
+        old?.source?.replace(/^Демо-агент /, "") || "Замена",
         old?.topic || "Уравнения",
         percent ? (repeat ? "8" : "20") : repeat ? "4" : "7",
         "1 балл за точный ответ.",
@@ -99,7 +99,7 @@ function prepare(input: Schema<"PreparationInput">, materials: Assignment[]) {
       const percent = m.text === example2;
       const topic = percent ? "Проценты" : m.text === example1 ? "Уравнения" : m.title;
       const source =
-        m.title + (m.files.length ? " · " + m.files.map((f) => f.filename).join(", ") : "");
+        m.title + (m.files.length ? ", " + m.files.map((f) => f.filename).join(", ") : "");
       if (input.mode === "extract" && m.text.trim()) {
         return m.text
           .split(/\n+/)
@@ -527,7 +527,7 @@ export class StudyPreview {
         const copy = {
           ...structuredClone(current),
           id: randomUUID(),
-          title: current.title + " · копия",
+          title: current.title + " (копия)",
         };
         this.tests.unshift(copy);
         return ok(copy);
@@ -644,8 +644,8 @@ export class StudyPreview {
               topic: q.topic || "Обоснование решения",
               uncertain: item.paper || i === 0,
               comment: item.paper
-                ? "Демо · Сверьте ход решения с оригиналом. Последнюю строку нужно проверить вручную."
-                : "Демо · Недостаточно обоснования. Покажите промежуточный шаг и проверку ответа.",
+                ? "Демо: Сверьте ход решения с оригиналом. Последнюю строку нужно проверить вручную."
+                : "Демо: Недостаточно обоснования. Покажите промежуточный шаг и проверку ответа.",
             })),
         );
     }

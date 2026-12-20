@@ -85,7 +85,7 @@ export function TaskView({
             {taskPlace(task)}
           </span>
           <span className="rounded-md bg-secondary px-2 py-1 text-muted-foreground">
-            {text.answerKinds[task.answer.kind]} · {text.points(task.points)}
+            {text.answerKinds[task.answer.kind]}, {text.points(task.points)}
           </span>
           <span
             className="px-1 tracking-widest text-muted-foreground"
@@ -106,7 +106,7 @@ export function TaskView({
           <Sparkles size={13} className="text-primary" aria-hidden="true" />
         ) : null}
         <span>
-          {task.topic} · {task.sourceLabel}
+          {task.topic}, {task.sourceLabel}
         </span>
         {task.answer.kind !== "extended" && (
           <span

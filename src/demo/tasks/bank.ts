@@ -7,7 +7,7 @@ import type { TaskItem } from "../../features/learning/model/task-types";
 
 type Seed = Omit<TaskItem, "id" | "verified"> & { id?: string };
 
-const FIPI = "ФИПИ · открытый банк";
+const FIPI = "Открытый банк ФИПИ";
 const DEMO = "Демоверсия 2026";
 
 const math = (

@@ -119,7 +119,7 @@ function WorkRow({
           </span>
           <span className="text-xs font-bold text-muted-foreground tabular-nums">
             {text.assigned(assigned)}
-            {average !== null && ` · ${text.average(average)}`} · {formatShortDate(work.createdAt)}
+            {average !== null && `, ${text.average(average)}`}, {formatShortDate(work.createdAt)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

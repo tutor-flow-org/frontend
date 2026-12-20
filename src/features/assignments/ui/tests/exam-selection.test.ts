@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   previewText,
   examCode,
+  sourceLabel,
   selectQuestions,
   sampleQuestions,
   toQuestion,
@@ -42,6 +43,8 @@ describe("ЕГЭ · подбор", () => {
     });
     expect(questionReady(added)).toBe(true);
     expect(examCode(added.source)).toBe(a.code);
+    expect(sourceLabel(added.source)).toBe("ФИПИ ЕГЭ 123ABC");
+    expect(sourceLabel("Задача 3 · 4")).toBe("Задача 3 · 4");
     expect(examCode("Учебник")).toBeNull();
     expect(toQuestion(b, 27).answer_type).toBe("free");
   });

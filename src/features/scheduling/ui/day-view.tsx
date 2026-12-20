@@ -90,7 +90,7 @@ export function DayView({ data, lessons, date, onOpen }: Props) {
                   <b className="block truncate text-sm">{focusStudent.name}</b>
                   <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                     {lessonTime(focus)}
-                    {focusStudent.goal && ` · ${focusStudent.goal}`}
+                    {focusStudent.goal && `, ${focusStudent.goal}`}
                   </span>
                 </div>
               </div>

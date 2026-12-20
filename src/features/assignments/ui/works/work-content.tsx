@@ -167,7 +167,7 @@ export function WorkContent({
                               "Пропущен"}
                       </p>
                       {score !== undefined && !renderFeedback && activeIndex === undefined && (
-                        <p>Автопроверка · {score}</p>
+                        <p>Автопроверка {score}</p>
                       )}
                     </div>
                   )}

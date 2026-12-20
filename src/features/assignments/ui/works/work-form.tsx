@@ -334,7 +334,7 @@ export function WorkForm({
               {selectedCards.length
                 ? "Получат работу (" +
                   selectedCards.length +
-                  ") · " +
+                  "), " +
                   selectedCards.map((c) => c.name).join(", ")
                 : "В выбранных группах нет активных учеников."}
             </p>

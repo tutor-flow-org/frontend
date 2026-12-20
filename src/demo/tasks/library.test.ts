@@ -61,7 +61,7 @@ describe("библиотека заданий", () => {
     });
     expect(assignment && canStart(assignment, work)).toBe(true);
     expect(assignedTasksOf("petrov")[0]).toMatchObject({
-      title: "Проба · тест",
+      title: "Проба (тест)",
       status: "todo",
       due: "2026-11-24",
     });

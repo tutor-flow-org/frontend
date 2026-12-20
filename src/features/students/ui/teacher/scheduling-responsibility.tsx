@@ -32,13 +32,13 @@ export function SchedulingResponsibility({ card }: { card: TeacherCard }) {
       ? [
           {
             id: account.data.account_id,
-            label: `${account.data.display_name || card.name} · ученик`,
+            label: `${account.data.display_name || card.name} (ученик)`,
           },
         ]
       : []),
     ...(adults.data?.access ?? []).map((adult) => ({
       id: adult.id,
-      label: `${adult.parentName || "Взрослый"} · взрослый`,
+      label: `${adult.parentName || "Взрослый"} (взрослый)`,
     })),
   ];
   const queryError = query.error ?? adults.error ?? (card.hasStudentAccount ? account.error : null);

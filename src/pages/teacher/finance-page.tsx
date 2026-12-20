@@ -135,10 +135,10 @@ export function FinancePage() {
         <section className={styles.ribbon}>
           <div>
             <small>
-              <Clock3 size={15} /> Урок закончился · {formatInstant(last.startsAt, timezone)}
+              <Clock3 size={15} /> Урок закончился {formatInstant(last.startsAt, timezone)}
             </small>
             <b>
-              {last.group?.name || last.participants?.map((p) => p.name).join(", ")} ·{" "}
+              {last.group?.name || last.participants?.map((p) => p.name).join(", ")},{" "}
               {last.title || "Занятие"}
             </b>
           </div>
@@ -176,7 +176,7 @@ export function FinancePage() {
       {saved && (
         <div className={styles.notice} role="status">
           <span>
-            <Check size={17} /> {saved.participant_name} · получено{" "}
+            <Check size={17} /> {saved.participant_name}, получено{" "}
             {rub(cents(saved.received.amount))}
           </span>
           <Button icon={Undo2} loading={undoing} size="sm" onClick={() => void undo(saved)}>

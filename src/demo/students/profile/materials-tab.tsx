@@ -21,7 +21,7 @@ export function materialMeta(material: StudentMaterial): string {
     text.sent(formatShortDate(material.sentAt)),
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 }
 
 export function MaterialRow({

@@ -54,7 +54,7 @@ export function Suggestions({
   }
   return (
     <details className={styles.quick}>
-      <summary>{agentLabel} · помощь с проверкой</summary>
+      <summary>{agentLabel} помогает с проверкой</summary>
       <Button loading={busy} onClick={() => void suggest()}>
         Предложить оценку
       </Button>
@@ -62,11 +62,11 @@ export function Suggestions({
       {rows.map((r) => (
         <div key={r.question_id}>
           <b>
-            Вопрос {allowed.get(r.question_id)?.number} · {r.points} б.{" "}
-            {r.uncertain ? "· Требует внимания" : ""}
+            Вопрос {allowed.get(r.question_id)?.number}, {r.points} б.{" "}
+            {r.uncertain ? "Требует внимания" : ""}
           </b>
           <p>
-            {r.topic} · {r.comment}
+            {r.topic}, {r.comment}
           </p>
           <Button onClick={() => accept([r])}>Принять предложение</Button>
         </div>

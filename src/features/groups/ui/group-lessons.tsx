@@ -32,7 +32,7 @@ export function GroupLessons({
   const lesson = selected ? toLesson(selected) : null;
   return (
     <section className="grid gap-3" aria-label="Занятия группы">
-      <h3 className="font-bold">Занятия группы · две недели</h3>
+      <h3 className="font-bold">Занятия группы за две недели</h3>
       <label className="grid w-fit gap-1">
         Начиная с
         <input
@@ -58,8 +58,8 @@ export function GroupLessons({
           key={item.id}
           onClick={() => setSelectedId(item.id)}
         >
-          {whenLabel(item.starts_at, timezone)} · {item.title || item.subject || "Занятие"}
-          {item.cancelled ? " · отменено" : ""}
+          {whenLabel(item.starts_at, timezone)}, {item.title || item.subject || "Занятие"}
+          {item.cancelled ? " (отменено)" : ""}
         </Button>
       ))}
       <LessonSheet

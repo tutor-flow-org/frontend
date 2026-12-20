@@ -157,7 +157,7 @@ export function examsOf(subject: SubjectId): ExamInfo[] {
   return exams.filter((exam) => exam.subject === subject);
 }
 
-/** «Русский язык · ЕГЭ · №9». */
+/** «Русский язык, ЕГЭ, №9». */
 export function taskPlace(task: { subject: SubjectId; exam?: string; number?: number }): string {
   const exam = examOf(task.exam);
   return [
@@ -166,5 +166,5 @@ export function taskPlace(task: { subject: SubjectId; exam?: string; number?: nu
     task.number !== undefined ? `№${task.number}` : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 }

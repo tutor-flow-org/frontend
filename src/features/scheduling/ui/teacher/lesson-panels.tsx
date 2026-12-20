@@ -59,17 +59,17 @@ export function Field({
     <label className="grid gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">
         {label}
-        {hint && <span className="font-semibold"> · {hint}</span>}
+        {hint && <span className="font-semibold"> ({hint})</span>}
       </span>
       {children}
     </label>
   );
 }
 
-/** Момент API на часах зоны: «Понедельник, 23 ноября · 17:00». */
+/** Момент API на часах зоны: «Понедельник, 23 ноября в 17:00». */
 export function whenLabel(iso: string, timeZone: string): string {
   const { date, time } = zonedParts(iso, timeZone);
-  return `${formatLongDay(date)} · ${time}`;
+  return `${formatLongDay(date)} в ${time}`;
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -121,8 +121,8 @@ export function RequestsList({
           <li key={item.id} className="grid gap-1.5 rounded-xl border bg-card p-3">
             <b className="text-sm font-extrabold">
               {lesson.participants?.find((part) => part.card_id === item.cardId)?.name ??
-                "Участник"}{" "}
-              · {item.kind === "cancel" ? "Отмена" : "Перенос"} · {text.requestStatus[item.status]}
+                "Участник"}
+              , {item.kind === "cancel" ? "отмена" : "перенос"} ({text.requestStatus[item.status]})
             </b>
             {item.occurrences.map((occurrence) => (
               <span key={occurrence.lessonId} className="text-sm font-semibold tabular-nums">
@@ -200,7 +200,7 @@ export function NoticesList({
             className="grid gap-1 rounded-xl border bg-[var(--cab-warn-soft)] p-3"
           >
             <b className="text-sm font-extrabold">
-              {text.roles[notice.requesterRole]} · {text.noticeStatus[notice.status]}
+              {text.roles[notice.requesterRole]}, {text.noticeStatus[notice.status]}
             </b>
             {notice.reason && <span className="text-sm">{notice.reason}</span>}
             {notice.canWithdraw && (
@@ -237,7 +237,7 @@ export function HistoryList({
               {item.detail && <span className="text-sm">{item.detail}</span>}
               <span className="text-xs font-semibold text-muted-foreground tabular-nums">
                 {whenLabel(item.occurredAt, timeZone)}
-                {item.who ? ` · ${item.who}` : ""}
+                {item.who ? `, ${item.who}` : ""}
               </span>
             </li>
           ))}
@@ -555,7 +555,7 @@ function MovePanel({
           lesson.title,
         ]
           .filter(Boolean)
-          .join(" · ") || "Занятие"
+          .join(", ") || "Занятие"
       }
       busy={busy}
       back={back}
@@ -572,7 +572,7 @@ function MovePanel({
       <div className={styles.note}>
         <small>Сейчас</small>
         <b>
-          {whenLabel(lesson.startsAt, timeZone)} · {lesson.durationMinutes} мин
+          {whenLabel(lesson.startsAt, timeZone)}, {lesson.durationMinutes} мин
         </b>
       </div>
       <h3>
@@ -609,7 +609,7 @@ function MovePanel({
       </div>
       <p className={styles.hint}>
         {timezoneLabel(timeZone)}
-        {lesson.seriesId && " · Изменится только этот урок серии."}
+        {lesson.seriesId && " Изменится только этот урок серии."}
       </p>{" "}
       {selfBookingEnabled && !lesson.group && (lesson.participants?.length ?? 0) === 1 && (
         <div className="px-4">

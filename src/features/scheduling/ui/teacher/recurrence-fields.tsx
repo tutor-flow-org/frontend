@@ -75,7 +75,7 @@ export function RecurrenceFields({
               return (
                 <div key={weekday} className="grid grid-cols-2 gap-3">
                   <label className={field}>
-                    Время · {name}
+                    Время {name}
                     <Input
                       type="time"
                       required
@@ -84,7 +84,7 @@ export function RecurrenceFields({
                     />
                   </label>
                   <label className={field}>
-                    Минуты · {name}
+                    Минуты {name}
                     <Input
                       type="number"
                       min={MIN_LIVE_DURATION}

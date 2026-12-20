@@ -335,7 +335,7 @@ function SeriesEditor({
             {rule && (
               <p className="m-0 text-sm">
                 Период: {frequencies[rule.frequency].toLowerCase()}, интервал {rule.interval}. Время{" "}
-                {rule.starts_at.slice(0, 5)} · {rule.timezone}.{" "}
+                {rule.starts_at.slice(0, 5)}, {rule.timezone}.{" "}
                 {rule.count
                   ? `Повторений: ${rule.count}.`
                   : rule.until
