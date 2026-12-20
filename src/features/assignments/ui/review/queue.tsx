@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   CalendarClock,
   ChevronRight,
@@ -64,7 +65,14 @@ function Row({ row }: { row: Entry }) {
             <b>
               {item.graded} из {item.total}
             </b>
-            <progress value={item.graded} max={item.total} aria-label="Проверено вопросов" />
+            <progress
+              style={
+                { "--step": 100 / Math.min(10, Math.max(1, item.total)) + "%" } as CSSProperties
+              }
+              value={item.graded}
+              max={item.total}
+              aria-label="Проверено вопросов"
+            />
           </>
         ) : (
           <>

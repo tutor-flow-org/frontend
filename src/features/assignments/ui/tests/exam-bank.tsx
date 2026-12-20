@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Eye,
+  EyeOff,
   GraduationCap,
   LoaderCircle,
   Plus,
@@ -20,6 +22,7 @@ import { keys } from "@/shared/api/query-keys";
 import { studentsApi } from "@/features/students/api/students";
 import { getExamPage, type ExamQuestion } from "../../api/exam";
 import { worksApi } from "../../api/works";
+import { DESCRIPTION_LIMIT } from "../limits";
 import { MAX_QUESTIONS } from "./model";
 import {
   examCode,
@@ -47,6 +50,8 @@ function Result({
   added,
   disabled,
   toggle,
+  answer,
+  onAnswer,
 }: {
   number: number;
   question: ExamQuestion;
@@ -54,15 +59,19 @@ function Result({
   added: boolean;
   disabled: boolean;
   toggle: () => void;
+  answer: string;
+  onAnswer: (key: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const { code, text } = question;
   const visible = previewText(text, number);
   return (
     <article className={styles.result} data-added={added}>
       <header className={styles.row}>
         <div className={styles.labels}>
-          <span>ФИПИ · {code}</span>
+          <span>№ {number}</span>
+          <small>{code}</small>
           {seen && <strong>Уже выдавали</strong>}
         </div>
         <Button
@@ -82,16 +91,58 @@ function Result({
           .split("**")
           .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
       </p>
-      {visible !== text && (
+      <div className={styles.row}>
+        {visible !== text ? (
+          <button
+            type="button"
+            className={styles.more}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <ChevronUp /> : <ChevronDown />}
+            {open ? "Свернуть" : "Условие целиком"}
+          </button>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           className={styles.more}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          aria-expanded={reveal}
+          onClick={() => setReveal(!reveal)}
         >
-          {open ? <ChevronUp /> : <ChevronDown />}
-          {open ? "Свернуть" : "Условие целиком"}
+          {reveal ? <EyeOff /> : <Eye />}
+          {reveal ? "Скрыть ответ" : "Ответ"}
         </button>
+      </div>
+      {reveal && (
+        <div className={styles.key}>
+          {!added ? (
+            <>
+              <span>ФИПИ не передаёт ключ. В черновике можно указать свой ответ.</span>
+              <Button size="sm" disabled={disabled} onClick={toggle}>
+                Добавить в черновик
+              </Button>
+            </>
+          ) : (
+            <label>
+              {number === 27 ? "Образец ответа" : "Ключ для автопроверки"}
+              <textarea
+                className={inputClass}
+                rows={2}
+                maxLength={DESCRIPTION_LIMIT}
+                value={answer}
+                disabled={disabled}
+                onChange={(event) => onAnswer(event.target.value)}
+              />
+              <small>
+                {number === 27
+                  ? "Сочинение проверяет репетитор."
+                  : "Каждый допустимый ответ с новой строки. Без ключа проверка ручная."}
+              </small>
+            </label>
+          )}
+        </div>
       )}
     </article>
   );
@@ -186,7 +237,7 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
       </section>
       <div className={styles.workspace}>
         <aside className={styles.draft} aria-label="Состав черновика">
-          <div className={styles.basket}>
+          <div className={styles.basket} data-empty={items.length === 0 && !editor.error}>
             <div className={styles.row}>
               <h3>Черновик</h3>
               <b aria-live="polite">{items.length}</b>
@@ -217,8 +268,14 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
                   })}
                 </ol>
                 {items.length > 5 && <small>Показаны последние пять</small>}
-                <Button variant="primary" icon={ArrowRight} onClick={onBuild}>
-                  Собрать работу
+                <Button
+                  variant="primary"
+                  icon={ArrowRight}
+                  onClick={onBuild}
+                  aria-label="Собрать работу"
+                >
+                  <span className={styles.desktopLabel}>Собрать работу</span>
+                  <span className={styles.mobileLabel}>Черновик · {items.length}</span>
                 </Button>
               </>
             )}
@@ -302,10 +359,10 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
                   № {number} · {topics[number - 1]}
                 </h2>
                 {!!loaded.length && !blocked && (
-                  <small aria-live="polite">Показано · {questions.length}</small>
+                  <small aria-live="polite">Загружено · {questions.length}</small>
                 )}
               </div>
-              <small>Задания разных лет. Ключи можно добавить в редакторе.</small>
+
               {!blocked &&
                 questions.map((q) => {
                   const entry = items.find((i) => examCode(i.spec.source) === q.code);
@@ -316,6 +373,17 @@ export function ExamBank({ editor, selection, update, onBuild }: Props) {
                       question={q}
                       seen={!!student && seen.has(q.code)}
                       added={!!entry}
+                      answer={entry?.spec.answer_key ?? ""}
+                      onAnswer={(key) =>
+                        editor.change({
+                          ...editor.draft,
+                          items: items.map((item) =>
+                            item === entry
+                              ? { ...item, spec: { ...item.spec, answer_key: key || null } }
+                              : item,
+                          ),
+                        })
+                      }
                       disabled={!canEdit || (!entry && !slots)}
                       toggle={() => (entry ? remove(entry.key) : add([q]))}
                     />

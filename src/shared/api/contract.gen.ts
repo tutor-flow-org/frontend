@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@aa2a6f47c122d2d632271ec142349b69f3e82d44:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@8b3599d5d84e42ca64c7cfbff02b438eaa5092df:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -5726,18 +5726,33 @@ export interface components {
        */
       exam_codes?: string[];
       /**
+       * Has Unpublished Changes
+       * @default false
+       */
+      has_unpublished_changes?: boolean;
+      /**
        * Item Id
        * Format: uuid
        */
       item_id: string;
       /** Maximum Points */
       maximum_points?: number | null;
+      /**
+       * Paper
+       * @default false
+       */
+      paper?: boolean;
       /** Points */
       points?: number | null;
       /** Published At */
       published_at: string | null;
       /** Questions */
       questions: components["schemas"]["QuestionProgress"][];
+      /**
+       * Started
+       * @default false
+       */
+      started?: boolean;
       /** Submitted At */
       submitted_at: string | null;
       /** Title */

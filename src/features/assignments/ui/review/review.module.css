@@ -70,7 +70,7 @@
   max-width: 100%;
 }
 .actions [data-slot="tabs-trigger"] {
-  padding-inline: 13px;
+  padding-inline: 10px;
   gap: 8px;
 }
 .actions [data-slot="tabs-trigger"] span {
@@ -83,11 +83,11 @@
   background: var(--color-paper);
   padding: 0 12px;
   border-radius: var(--radius-input);
-  height: 46px;
+  height: 40px;
   color: var(--color-muted);
   min-width: 0;
   flex: 1 1 190px;
-  max-width: 320px;
+  max-width: 300px;
 }
 .find input {
   border: 0;
@@ -116,7 +116,7 @@
   display: grid;
   grid-template-columns: 1.2fr 1.25fr 0.77fr 0.87fr 18px;
   gap: 17px;
-  padding: 18px 22px;
+  padding: 14px 18px;
   align-items: center;
 }
 .head {
@@ -195,6 +195,11 @@
   color: #8b4b05;
 }
 .progress progress {
+  mask-image: repeating-linear-gradient(
+    to right,
+    #000 0 calc(var(--step) - 3px),
+    transparent calc(var(--step) - 3px) var(--step)
+  );
   max-width: 100%;
   width: 96px;
   height: 6px;

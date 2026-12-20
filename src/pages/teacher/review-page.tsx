@@ -17,7 +17,7 @@ export function ReviewPage() {
   const params = new URLSearchParams(useSearch());
   const id = params.get("work") ?? "";
   const itemId = params.get("item");
-  const [tab, select] = useState<Stage>("pending");
+  const [tab, select] = useState<Stage | null>(null);
   const [search, query] = useState("");
   const works = useSessionQuery(keys.allReviews, worksApi.allReviews);
   const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
@@ -49,7 +49,12 @@ export function ReviewPage() {
     return (
       <ReviewQueue
         rows={rows}
-        tab={tab}
+        tab={
+          tab ??
+          (rows.some((row) => row.stage === "ready") && !rows.some((row) => row.stage === "pending")
+            ? "ready"
+            : "pending")
+        }
         select={(next) => {
           select(next);
           query("");

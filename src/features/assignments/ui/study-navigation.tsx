@@ -2,8 +2,9 @@ import { teacherRoutes } from "../../../config/routes";
 import { CabinetLink } from "../../../shared/cabinet/ui/cabinet-link";
 
 const sections = [
-  ["tests", "Собрать", "Собрать"],
-  ["tasksMine", "Мои задания", "Мои задания"],
+  ["tasksCreate", "Выдано", "Выдано"],
+  ["tasksMine", "Черновики", "Черновики"],
+  ["tasksBank", "Банк", "Банк"],
   ["works", "Назначенные работы", "Работы"],
 ] as const;
 
@@ -11,7 +12,7 @@ export function StudyNavigation({ active }: { active: "works" }) {
   return (
     <nav
       aria-label="Учебная мастерская"
-      className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap rounded-2xl border bg-card p-1 text-sm font-bold"
+      className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap rounded-2xl border bg-card p-1 text-sm font-bold"
     >
       {sections.map(([id, label, shortLabel]) => (
         <CabinetLink

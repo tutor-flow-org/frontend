@@ -260,6 +260,9 @@ function summary(work: Work, includeQuestions = false): TeacherWork {
             {
               title: item.test.title,
               item_id: item.id,
+              paper: item.paper,
+              started: !!item.attempt,
+              has_unpublished_changes: item.review?.has_unpublished_changes ?? false,
               submitted_at: item.attempt?.submitted_at ?? null,
               published_at: item.result?.published_at ?? null,
               questions:
