@@ -42,7 +42,8 @@ export function WorksPage() {
 function ContextWorksPage({ context }: { context: WorkContext }) {
   const { timezone: zone } = useSession();
   const { instant: now } = useZonedNow(zone);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const workId = new URLSearchParams(useSearch()).get("work");
+  const [selectedId, setSelectedId] = useState<string | null>(workId);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [commandError, setError] = useState("");
@@ -141,6 +142,19 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
       setRevision((n) => n + 1);
     });
   };
+  const focused = workId !== null && selectedId === workId;
+  const panel = choices && detail && batch && (
+    <WorkDetailPanel
+      key={detail.id + ":" + revision}
+      detail={detail}
+      batch={batch}
+      choices={choices}
+      zone={zone}
+      busy={busy}
+      onClose={() => setSelectedId(null)}
+      onChange={change}
+    />
+  );
   const visibleRows = rows?.filter((item) => !filter || item.card_id === filter);
   return (
     <section className="grid min-w-0 gap-4 pb-16 [overflow-wrap:anywhere]">
@@ -166,6 +180,7 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
       {(!rows || !choices) && !error && <p role="status">Загружаем работы…</p>}
       {choices && rows && (
         <>
+          {focused && panel}
           {!context.lessonId || recipients.data ? (
             <WorkForm
               choices={choices}
@@ -228,18 +243,7 @@ function ContextWorksPage({ context }: { context: WorkContext }) {
             </ul>
           </section>
           {detailsPending && <p role="status">Загружаем работу…</p>}
-          {detail && batch && (
-            <WorkDetailPanel
-              key={`${detail.id}:${revision}`}
-              detail={detail}
-              batch={batch}
-              choices={choices}
-              zone={zone}
-              busy={busy}
-              onClose={() => setSelectedId(null)}
-              onChange={change}
-            />
-          )}
+          {!focused && panel}
         </>
       )}
     </section>

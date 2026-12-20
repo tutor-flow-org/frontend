@@ -2,7 +2,7 @@ import { useBlocker } from "react-router-dom";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/shared/ui/kit/dialog";
 import { useNotifier } from "@/shared/cabinet/ui/notifications";
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
-import { Library, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { navigate, useSearch } from "@/app/router";
 import { teacherRoutes } from "@/config/routes";
 import { Button } from "@/shared/cabinet/ui/button";
@@ -15,6 +15,13 @@ import { useTestDraft } from "@/features/assignments/ui/tests/use-test-draft";
 import type { InteractiveTest } from "@/features/assignments/api/interactive-tests";
 import styles from "@/features/assignments/ui/tasks.module.css";
 
+import { initialSelection } from "@/features/assignments/ui/tests/exam-selection";
+const ExamBank = lazy(() =>
+  import("@/features/assignments/ui/tests/exam-bank").then((m) => ({ default: m.ExamBank })),
+);
+const IssuedWorks = lazy(() =>
+  import("@/features/assignments/ui/tests/my-tests").then((m) => ({ default: m.IssuedWorks })),
+);
 const MyTests = lazy(() =>
   import("@/features/assignments/ui/tests/my-tests").then((m) => ({ default: m.MyTests })),
 );
@@ -26,8 +33,18 @@ const workspaceRoutes = new Set<string>([
   teacherRoutes.tests,
 ]);
 
-export function TestsPage({ tab }: { tab: TasksTab }) {
-  const source = new URLSearchParams(useSearch()).get("source");
+export function TestsPage({ tab: requested }: { tab: TasksTab }) {
+  const search = new URLSearchParams(useSearch());
+  const source = search.get("source");
+  const tab = source && requested === "issued" ? "create" : requested;
+  const [selection, setSelection] = useState(initialSelection);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const begin = () => {
+    edit(null);
+    setSelection(initialSelection);
+    setConfirmNew(false);
+    navigate(teacherRoutes.tests);
+  };
   const [picker, setPicker] = useState(false);
   const [selected, setSelected] = useState<string[]>(() => (source ? [source] : []));
   const [dialog, setDialog] = useState<{
@@ -61,12 +78,13 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
     if (tab === "create") focusDraft();
     else {
       jump.current = true;
-      navigate(teacherRoutes.tasksCreate, { scroll: false });
+      navigate(teacherRoutes.tests, { scroll: false });
     }
   }
   function edit(test: InteractiveTest | null) {
     if (!test || test.id !== editor.saved?.id) {
       setDelivery(null);
+      setSelection(initialSelection);
       editor.open(test);
       setSelected([]);
       setPicker(false);
@@ -83,8 +101,39 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
     });
   }
   return (
-    <TasksFrame tab={tab}>
-      {tab !== "create" && (count > 0 || editor.dirty) && (
+    <TasksFrame
+      tab={tab}
+      activeDraft={!!count || editor.dirty || !!editor.saved}
+      onCreate={() => {
+        if (editor.busy || editor.dirty) {
+          setConfirmNew(true);
+          return;
+        }
+        begin();
+      }}
+    >
+      {confirmNew && (
+        <Dialog open onOpenChange={setConfirmNew}>
+          <DialogContent>
+            <DialogTitle>Начать новую работу?</DialogTitle>
+            <DialogDescription>
+              {editor.busy
+                ? "Дождитесь сохранения черновика."
+                : "Несохранённые изменения текущей работы будут потеряны."}
+            </DialogDescription>
+            <Button onClick={() => setConfirmNew(false)}>Остаться</Button>
+            <Button disabled={editor.busy} onClick={begin}>
+              Создать новую работу
+            </Button>
+          </DialogContent>
+        </Dialog>
+      )}
+      {tab === "issued" && (
+        <Suspense fallback={<p role="status">Загружаем выдачи…</p>}>
+          <IssuedWorks />
+        </Suspense>
+      )}
+      {tab !== "create" && tab !== "bank" && (count > 0 || editor.dirty) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-3">
           <strong className="text-sm">
             {editor.draft.title || "Черновик"} ·{" "}
@@ -124,26 +173,19 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
         </div>
       </div>
       {tab === "bank" && (
-        <section className="grid justify-items-center gap-3 rounded-3xl border bg-card px-4 py-12 text-center">
-          <Library className="text-primary" size={32} aria-hidden="true" />
-          <h2 className="m-0 text-xl font-extrabold">Общий банк пока пуст</h2>
-          <p className="m-0 max-w-md text-sm text-muted-foreground">
-            Загрузите файл или выберите свои материалы, чтобы собрать работу.
-          </p>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setPicker(true);
-              navigate(teacherRoutes.tasksCreate);
-            }}
-          >
-            К моим материалам
-          </Button>
-        </section>
+        <Suspense fallback={<p role="status">Открываем банк…</p>}>
+          <ExamBank
+            editor={editor}
+            selection={selection}
+            update={setSelection}
+            onBuild={showDraft}
+          />
+        </Suspense>
       )}
       {tab === "mine" && (
         <Suspense fallback={<p role="status">Загружаем задания…</p>}>
           <MyTests
+            materials={search.has("materials")}
             delivery={delivery}
             editor={editor}
             onEdit={edit}
@@ -154,7 +196,7 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
                 return;
               }
               setSelected([...new Set([...selected, id])]);
-              navigate(teacherRoutes.tasksCreate);
+              navigate(teacherRoutes.tests);
             }}
           />
         </Suspense>
@@ -189,6 +231,9 @@ export function TestsPage({ tab }: { tab: TasksTab }) {
       {dialog && (
         <TestDialog
           {...dialog}
+          cardId={
+            selection.cardId && dialog.test.id === editor.saved?.id ? selection.cardId : undefined
+          }
           onClose={(assigned) => {
             if (assigned !== undefined)
               setDelivery({

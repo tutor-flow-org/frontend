@@ -17,6 +17,9 @@ import { describeError } from "@/shared/api/client";
 import { studentsApi } from "@/features/students/api/students";
 import { interactiveTestsApi, type InteractiveTest } from "../../api/interactive-tests";
 import { worksApi } from "../../api/works";
+import { useSession } from "@/shared/cabinet/session/session-context";
+import { useZonedNow } from "@/shared/dates/use-zoned-now";
+import { localTime, workStatus } from "../works/model";
 import { MaterialLibrary } from "../material-library";
 import type { TestAction } from "./test-editor";
 import type { TestDraft } from "./use-test-draft";
@@ -24,7 +27,10 @@ const QuestionBank = lazy(() =>
   import("./question-bank").then((m) => ({ default: m.QuestionBank })),
 );
 
-function IssuedWorks() {
+export function IssuedWorks() {
+  const [query, setQuery] = useState("");
+  const { timezone } = useSession();
+  const { instant } = useZonedNow(timezone);
   const works = useSessionQuery(keys.workList(), (signal) => worksApi.list({}, signal));
   const cards = useSessionQuery(keys.teacherCards, studentsApi.cards);
   if (works.error || cards.error)
@@ -43,52 +49,95 @@ function IssuedWorks() {
     );
   if (!works.data || !cards.data) return <p role="status">Загружаем работы…</p>;
   const names = new Map(cards.data.map((c) => [c.id, c.name]));
-  if (!works.data.length) return <p>Пока нет назначений.</p>;
+  const term = query.trim().toLocaleLowerCase("ru");
+  const rows = works.data
+    .filter((work) =>
+      [work.title, names.get(work.card_id)].join(" ").toLocaleLowerCase("ru").includes(term),
+    )
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   return (
-    <ul className="m-0 grid list-none divide-y p-0">
-      {works.data.map((work) => {
-        const submitted = work.progress?.some((t) => t.submitted_at);
-        const published = work.progress?.some((t) => t.published_at);
-        return (
-          <li
-            key={work.id}
-            className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
-          >
-            <div>
-              <b>{work.title}</b>
-              <p className="m-0 text-muted-foreground">
-                {names.get(work.card_id) ?? "Ученик"} ·{" "}
-                {work.cancelled_at
-                  ? "Отменена"
-                  : published
-                    ? "Результат опубликован"
-                    : submitted
-                      ? "На проверке"
-                      : "Назначена"}
-              </p>
-            </div>
-            {submitted && (
-              <CabinetLink
-                className="font-bold text-primary"
-                href={teacherRoutes.review + "?work=" + work.id}
+    <section className="grid gap-4 [overflow-wrap:anywhere]" aria-label="Выданные работы">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="search"
+          className={inputClass + " sm:max-w-sm"}
+          placeholder="Работа или ученик"
+          aria-label="Работа или ученик"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <CabinetLink className="text-sm font-bold text-primary" href={teacherRoutes.works}>
+          Управление выдачами
+        </CabinetLink>
+      </div>
+      {!rows.length ? (
+        <div className="grid justify-items-center gap-3 rounded-2xl border bg-card p-8 text-center">
+          <ClipboardList className="text-primary" aria-hidden="true" />
+          <h2 className="m-0 text-xl font-extrabold">
+            {term ? "Совпадений нет" : "Выданных работ пока нет"}
+          </h2>
+          {!term && (
+            <CabinetLink className="font-bold text-primary" href={teacherRoutes.tasksBank}>
+              Собрать из банка заданий
+            </CabinetLink>
+          )}
+        </div>
+      ) : (
+        <ul className="m-0 grid min-w-0 list-none divide-y rounded-2xl border bg-card px-4 sm:px-5">
+          {rows.map((work) => {
+            const pending = work.progress?.some((test) => test.submitted_at && !test.published_at);
+            const published = work.progress?.some((test) => test.published_at);
+            const review = !work.cancelled_at && (pending || published);
+            const status = review
+              ? pending
+                ? "На проверке"
+                : "Опубликовано"
+              : workStatus(work, instant);
+            return (
+              <li
+                key={work.id}
+                className="grid items-center gap-3 py-4 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]"
               >
-                {published ? "Результаты" : "Проверить"}
-              </CabinetLink>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                <div>
+                  <h3 className="m-0 text-base font-extrabold">{work.title}</h3>
+                  <b className="text-muted-foreground">{names.get(work.card_id) ?? "Ученик"}</b>
+                </div>
+                <span className="text-muted-foreground">
+                  {work.due_at ? "До " + localTime(work.due_at, timezone) : "Без срока"}
+                </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold">
+                    {status}
+                  </span>
+                  <CabinetLink
+                    className="font-bold text-primary"
+                    href={
+                      (review ? teacherRoutes.review : teacherRoutes.works) +
+                      "?work=" +
+                      encodeURIComponent(work.id)
+                    }
+                  >
+                    {review ? (pending ? "Проверить" : "Результаты") : "Открыть"}
+                  </CabinetLink>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
 export function MyTests({
+  materials,
   editor,
   onEdit,
   onAction,
   delivery,
   onMaterial,
 }: {
+  materials: boolean;
   editor: TestDraft;
   onEdit: (test: InteractiveTest | null) => void;
   onAction: (mode: TestAction, test: InteractiveTest) => void;
@@ -116,6 +165,18 @@ export function MyTests({
       editor.setProcessing(false);
     }
   }
+  if (materials)
+    return (
+      <div className="grid gap-4">
+        <h2 className="m-0 text-xl font-extrabold">Мои материалы</h2>
+        <MaterialLibrary onSelect={(m) => onMaterial(m.id)} />
+        <CabinetDetails title="Личный банк вопросов">
+          <Suspense fallback={<p role="status">Загружаем…</p>}>
+            <QuestionBank />
+          </Suspense>
+        </CabinetDetails>
+      </div>
+    );
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +208,7 @@ export function MyTests({
         <p className="rounded-2xl border border-dashed bg-card p-6 text-center">
           {query
             ? "Ничего не найдено. Измените запрос."
-            : "Здесь появятся работы с вкладки «Собрать»."}
+            : "Здесь появятся ваши сохранённые работы."}
         </p>
       )}
       <ul className="m-0 grid min-w-0 list-none gap-3 p-0">

@@ -2,7 +2,7 @@ import { teacherRoutes } from "../../../config/routes";
 import { CabinetLink } from "../../../shared/cabinet/ui/cabinet-link";
 
 const sections = [
-  ["tasksCreate", "Собрать", "Собрать"],
+  ["tests", "Собрать", "Собрать"],
   ["tasksMine", "Мои задания", "Мои задания"],
   ["works", "Назначенные работы", "Работы"],
 ] as const;

@@ -13,11 +13,13 @@ import type { TestAction } from "./test-editor";
 const TestPreview = lazy(() => import("./test-preview").then((m) => ({ default: m.TestPreview })));
 
 function AssignTest({
+  cardId,
   test,
   busy,
   setBusy,
   done,
 }: {
+  cardId?: string | undefined;
   test: InteractiveTest;
   busy: boolean;
   setBusy: (busy: boolean) => void;
@@ -69,7 +71,13 @@ function AssignTest({
         choices={{ tests: [test], materials: [], cards: cards.data, groups: groups.data }}
         zone={timezone}
         onCreate={create}
-        context={{ testId: test.id, testVersion: test.content_version }}
+        context={{
+          ...(cards.data.some((c) => c.id === cardId && c.status === "active") && cardId
+            ? { cardId }
+            : {}),
+          testId: test.id,
+          testVersion: test.content_version,
+        }}
       />
       {error && (
         <p role="alert" className="m-0 text-sm text-destructive">
@@ -80,11 +88,13 @@ function AssignTest({
   );
 }
 export function TestDialog({
+  cardId,
   mode,
   test,
   onClose,
   returnFocus,
 }: {
+  cardId?: string | undefined;
   mode: TestAction;
   test: InteractiveTest;
   onClose: (count?: number) => void;
@@ -114,7 +124,7 @@ export function TestDialog({
           {test.items.reduce((sum, q) => sum + q.points, 0)}
         </DialogDescription>
         {mode === "assign" ? (
-          <AssignTest test={test} busy={busy} setBusy={setBusy} done={onClose} />
+          <AssignTest cardId={cardId} test={test} busy={busy} setBusy={setBusy} done={onClose} />
         ) : (
           <Suspense fallback={<p role="status">Готовим просмотр…</p>}>
             <TestPreview saved={test} />

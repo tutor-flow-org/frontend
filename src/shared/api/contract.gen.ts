@@ -1,4 +1,4 @@
-// Сгенерировано из tutor-flow-org/backend@4971d014ae042e68d3777fa9efb19c23c3af62dc:openapi.json.
+// Сгенерировано из tutor-flow-org/backend@b322e9d9bfc1aaf849e4e283f79fe54a184f79e7:openapi.json.
 // Обновление: npm run api:generate. Не редактировать вручную.
 
 export interface paths {
@@ -122,6 +122,23 @@ export interface paths {
     head?: never;
     /** Update Collection */
     patch: operations["update_collection_api_v1_assignment_collections__collection_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/assignment-exams/russian": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Russian Exam */
+    get: operations["russian_exam_api_v1_assignment_exams_russian_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/assignment-files": {
@@ -3391,6 +3408,20 @@ export interface components {
       /** Due At */
       due_at: string | null;
     };
+    /** ExamPage */
+    ExamPage: {
+      /** Items */
+      items: components["schemas"]["ExamQuestion"][];
+      /** Next Page */
+      next_page: number | null;
+    };
+    /** ExamQuestion */
+    ExamQuestion: {
+      /** Code */
+      code: string;
+      /** Text */
+      text: string;
+    };
     /** FileView */
     FileView: {
       /** Filename */
@@ -5551,6 +5582,11 @@ export interface components {
     /** TestProgress */
     TestProgress: {
       /**
+       * Exam Codes
+       * @default []
+       */
+      exam_codes?: string[];
+      /**
        * Item Id
        * Format: uuid
        */
@@ -7044,6 +7080,137 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CollectionView"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Method Not Allowed */
+      405: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  russian_exam_api_v1_assignment_exams_russian_get: {
+    parameters: {
+      query: {
+        number: number;
+        page?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamPage"];
         };
       };
       /** @description Bad Request */

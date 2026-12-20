@@ -8,7 +8,7 @@ import { Tag } from "../shared/ui/tag";
 import styles from "./ai-assistant.module.css";
 
 const text = landing.ai;
-const demoHref = env.demoUrl ?? teacherRoutes.tasksCreate;
+const demoHref = env.demoUrl ?? teacherRoutes.tests;
 
 const icons: Record<(typeof text.abilities)[number]["icon"], LucideIcon> = {
   tasks: ClipboardList,

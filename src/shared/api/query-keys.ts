@@ -3,6 +3,7 @@ export const keys = {
   account: ["account"] as const,
   profile: ["account", "profile"] as const,
   accountIdentity: ["account", "identity"] as const,
+  examPage: (number: number, page: number) => ["teacher", "exam", "russian", number, page] as const,
   teacherCards: ["teacher", "students"] as const,
   cardProfiles: (id: string) => ["teacher", "students", id, "profiles"] as const,
   cardParents: (id: string) => ["teacher", "students", id, "parents"] as const,

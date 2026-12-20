@@ -469,6 +469,16 @@
 
 /* FINANCE-UI-1 / TASKS-UI-1 / REVIEW-UI-1: общая граница по ширине сайдбара. */
 .finance .top,
+.studio .main {
+  --font-display: "Nunito", var(--font-body);
+  --color-blue: var(--brand-blue);
+  --color-ink: var(--brand-ink);
+  --color-muted: var(--brand-muted);
+  --primary: var(--brand-blue);
+  --foreground: var(--brand-ink);
+  --muted-foreground: var(--brand-muted);
+  color: var(--color-ink);
+}
 .studio .top {
   display: grid;
   grid-template-columns: calc(var(--cab-side-width) - 24px) minmax(0, 1fr);

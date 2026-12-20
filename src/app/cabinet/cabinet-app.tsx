@@ -46,7 +46,7 @@ const screens: Record<string, () => ReactNode> = {
   [teacherRoutes.schedule]: () => <SchedulePage />,
   [teacherRoutes.students]: () => <StudentsPage />,
   [teacherRoutes.groups]: () => <GroupsPage />,
-  [teacherRoutes.tasksCreate]: () => <TestsPage tab="create" />,
+  [teacherRoutes.tasksCreate]: () => <TestsPage tab="issued" />,
   [teacherRoutes.tasksBank]: () => <TestsPage tab="bank" />,
   [teacherRoutes.tasksMine]: () => <TestsPage tab="mine" />,
   [teacherRoutes.review]: () => <ReviewPage />,

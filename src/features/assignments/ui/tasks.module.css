@@ -1,3 +1,37 @@
+.workspaceHeading,
+.workspaceNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.workspaceHeading h1 {
+  font: 900 var(--fs-3xl)/1.2 var(--font-display);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.workspaceNav .tabs {
+  margin: 0;
+  max-width: 100%;
+}
+.workspaceNav a {
+  min-height: 36px;
+}
+@media (max-width: 550px) {
+  .workspaceNav {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .workspaceHeading h1 {
+    font-size: var(--fs-2xl);
+  }
+  .workspaceNav .tabs [data-slot="tabs-trigger"] {
+    font-size: var(--fs-xs);
+    padding-inline: 9px;
+  }
+}
 .page {
   color: var(--color-ink);
 }

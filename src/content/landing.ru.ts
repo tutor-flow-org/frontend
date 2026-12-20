@@ -93,7 +93,7 @@ const showcase: ShowcaseItem[] = [
     points: ["Банк ЕГЭ и ОГЭ", "Ответы и разбор"],
     image: "/demo/features/ai.webp",
     imageAlt: "Экран «Задания»: ИИ-помощник собрал восемь задач по уравнениям с ответами",
-    href: teacherRoutes.tasksCreate,
+    href: teacherRoutes.tests,
   },
   {
     id: "review",
