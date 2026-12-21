@@ -1,0 +1,51 @@
+name: Teacher overview screenshot
+on:
+  push:
+    branches: [codex/capture-overview-034fbde]
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 034fbde6ff281fb14e178f6ba02cbb16c1fc444d
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.20.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/capture" --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Capture the initial dashboard with the in-memory preview API
+        run: |
+          npm run dev:preview -- --port 4175 --strictPort &
+          for i in {1..60}; do
+            if curl -fsS -o /dev/null http://127.0.0.1:4175/; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import {createRequire} from "node:module";
+          const {chromium}=createRequire(process.env.RUNNER_TEMP+"/capture/package.json")("playwright-core");
+          const browser=await chromium.launch({channel:"chrome"});
+          try {
+            const page=await browser.newPage({viewport:{width:1440,height:1000},locale:"ru-RU",timezoneId:"Asia/Novosibirsk",reducedMotion:"reduce"});
+            page.on("pageerror", e=>console.log(e.message));
+            await page.goto("http://127.0.0.1:4175/teacher",{waitUntil:"networkidle",timeout:60000});
+            await page.getByRole("heading",{name:"Требует внимания"}).waitFor();
+            await page.getByRole("button",{name:"Отметить",exact:true}).first().waitFor();
+            await page.addStyleTag({content:".cabinet-preview-tools { display: none !important; }"});
+            await page.evaluate(()=>document.fonts.ready);
+            console.log(await page.getByRole("main").innerText());
+            await page.screenshot({path:"teacher-home.png",animations:"disabled",fullPage:true});
+          } finally {
+            await browser.close();
+          }
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: teacher-home
+          path: teacher-home.png
+          retention-days: 1
+          if-no-files-found: error
