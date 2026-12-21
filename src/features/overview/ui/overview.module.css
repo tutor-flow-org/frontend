@@ -681,7 +681,9 @@
 .dashboard .attentionCount {
   font-size: 16px;
   border-radius: 20px;
-  width: 28px;
+  min-width: 28px;
+  width: auto;
+  padding-inline: 6px;
   height: 28px;
   background: #ede7ff;
   color: #6332b5;

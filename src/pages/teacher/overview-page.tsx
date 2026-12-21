@@ -27,7 +27,7 @@ import { AttentionCard } from "../../features/overview/ui/attention-card";
 import { WeekCard } from "../../features/overview/ui/week-card";
 import { useSessionCache, useSessionQuery } from "../../shared/api/query";
 import { keys } from "../../shared/api/query-keys";
-import { CabinetDetails } from "../../shared/cabinet/cabinet-details";
+import { PendingLessonsDialog } from "../../features/overview/ui/pending-lessons-dialog";
 import { CabinetLink } from "../../shared/cabinet/ui/cabinet-link";
 import { lessonPayments } from "../../features/finance/api/lesson-payments";
 import { worksApi } from "../../features/assignments/api/works";
@@ -43,13 +43,19 @@ export function OverviewPage() {
   const { state, retry, reload, apply } = useLiveSchedule(range, timezone);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newLessonDate, setNewLessonDate] = useState<string | null>(null);
-  const [since, setSince] = useState("");
-  const pendingFrom = since || range.from;
-  const from = zonedDayStart(pendingFrom, timezone);
+  const [since, setSince] = useState<string | null>(null);
+  const from = zonedDayStart(range.from, timezone);
   const to = zonedDayStart(addDays(today, 1), timezone);
   const completion = useSessionQuery(keys.needsCompletion(from, to), (signal) =>
     lessonsApi.needsCompletion(from, to, signal),
   );
+  const listFrom = since ? zonedDayStart(since, timezone) : from;
+  const filtered = useSessionQuery(
+    keys.needsCompletion(listFrom, to),
+    (signal) => lessonsApi.needsCompletion(listFrom, to, signal),
+    listFrom !== from,
+  );
+  const list = listFrom === from ? completion : filtered;
   const unpaid = useSessionQuery(keys.unpaidLessonCount, lessonPayments.outstandingCount);
   const reviews = useSessionQuery(keys.workReviews(true, null), (signal) =>
     worksApi.reviewQueue(true, null, signal),
@@ -63,12 +69,13 @@ export function OverviewPage() {
   const lessons = useMemo(
     () =>
       new Map(
-        [...(completion.data ?? []), ...(ready?.lessons ?? [])].map((lesson) => [
-          lesson.id,
-          lesson,
-        ]),
+        [
+          ...(completion.data ?? []),
+          ...(ready?.lessons ?? []),
+          ...(listFrom !== from ? (filtered.data ?? []) : []),
+        ].map((lesson) => [lesson.id, lesson]),
       ),
-    [ready?.lessons, completion.data],
+    [ready?.lessons, completion.data, listFrom, from, filtered.data],
   );
   const cards = useMemo(
     () => new Map((ready?.cards ?? []).map((card) => [card.id, card])),
@@ -81,13 +88,14 @@ export function OverviewPage() {
   );
   const data = overviewPresentation(scheduled, today, now, displayName);
   const pending = completion.data ?? [];
-  const attention = pending.map((lesson) => ({
+  const reminder = (lesson: LiveLesson) => ({
     id: lesson.id,
     kind: "lesson" as const,
     title: people.personOf(toScheduleLesson(lesson, timezone)).name,
     note: `${whenLabel(lesson.startsAt, timezone)}, ${lesson.durationMinutes} мин`,
     actionLabel: "Отметить",
-  }));
+  });
+  const attention = pending.map(reminder);
   const selected = selectedId ? (lessons.get(selectedId) ?? null) : null;
   const activeCards = ready?.cards.filter((card) => card.status === "active") ?? [];
   const onboarding = cabinet.teacher.overview.live;
@@ -163,47 +171,25 @@ export function OverviewPage() {
                   <AttentionCard
                     showIcon
                     items={attention}
+                    more={
+                      <PendingLessonsDialog
+                        total={pending.length}
+                        today={today}
+                        since={since}
+                        onSinceChange={setSince}
+                        defaultFrom={range.from}
+                        items={listFrom === from ? attention : list.data?.map(reminder)}
+                        failed={list.isError}
+                        onRetry={() => void list.refetch()}
+                        onSelect={setSelectedId}
+                      />
+                    }
                     onAction={(item) => setSelectedId(item.id ?? null)}
                   />
                 )}
                 <WeekCard week={data.week} today={today} showCapacity={false} showIcon />
               </div>
             </div>
-            <CabinetDetails title="Подробнее: занятия без отметки">
-              <section className="grid gap-3" aria-label="Занятия без результата">
-                <h2 className="text-lg font-bold">
-                  Без отметки: {completion.data ? pending.length : "—"}
-                </h2>
-                <label className="grid w-fit gap-1 text-sm font-bold">
-                  Показывать с даты
-                  <input
-                    type="date"
-                    className="rounded-xl border bg-card p-2"
-                    value={pendingFrom}
-                    min={addDays(today, -61)}
-                    max={today}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      if (value >= addDays(today, -61) && value <= today) setSince(value);
-                    }}
-                  />
-                </label>
-                <p className="text-sm text-muted-foreground">
-                  Закончившиеся занятия без результата за выбранный период. Проведение не отмечается
-                  автоматически.
-                </p>
-                {pending.map((lesson) => (
-                  <Button
-                    className="h-auto min-h-10 max-w-full whitespace-normal text-left"
-                    key={lesson.id}
-                    onClick={() => setSelectedId(lesson.id)}
-                  >
-                    {people.personOf(toScheduleLesson(lesson, timezone)).name},{" "}
-                    {whenLabel(lesson.startsAt, timezone)}
-                  </Button>
-                ))}
-              </section>
-            </CabinetDetails>
           </>
         )}
       </div>
@@ -223,11 +209,13 @@ export function OverviewPage() {
         timeZone={timezone}
         onClose={() => setSelectedId(null)}
         onChanged={(lesson) => {
-          void cache.set<LiveLesson[]>(keys.needsCompletion(from, to), (old) =>
-            old?.filter((item) => item.id !== lesson.id),
-          );
+          for (const start of new Set([from, listFrom])) {
+            void cache.set<LiveLesson[]>(keys.needsCompletion(start, to), (old) =>
+              old?.filter((item) => item.id !== lesson.id),
+            );
+          }
           apply([lesson]);
-          if (lesson.startsAt < from || lesson.startsAt >= to) setSelectedId(null);
+          if (since || lesson.startsAt < from || lesson.startsAt >= to) setSelectedId(null);
         }}
         onConflict={() => void reload()}
       />
