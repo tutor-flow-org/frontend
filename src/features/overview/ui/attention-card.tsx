@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   CircleCheck,
   X,
@@ -41,10 +41,12 @@ const kindStyles: Record<AttentionKind, string> = {
 
 export function AttentionCard({
   items,
+  more,
   onAction,
   showIcon = false,
 }: {
   items: AttentionItem[];
+  more?: ReactNode;
   onAction?: (item: AttentionItem) => void;
   showIcon?: boolean;
 }) {
@@ -57,6 +59,7 @@ export function AttentionCard({
     text.maxItems,
   );
 
+  const count = more && items.length > text.maxItems ? items.length : visible.length;
   const hide = (item: AttentionItem) => setHidden((current) => [...current, item.id ?? item.kind]);
 
   const act = (item: AttentionItem) => {
@@ -77,7 +80,7 @@ export function AttentionCard({
     <OverviewSection
       title={text.title}
       icon={showIcon ? "attention" : undefined}
-      action={<span className={styles.attentionCount}>{visible.length}</span>}
+      action={<span className={styles.attentionCount}>{count}</span>}
     >
       {visible.length === 0 ? (
         <p className="m-0 flex items-center justify-center gap-2 py-6 text-sm font-bold text-muted-foreground">
@@ -121,6 +124,7 @@ export function AttentionCard({
           ))}
         </RowList>
       )}
+      {more}
     </OverviewSection>
   );
 }
