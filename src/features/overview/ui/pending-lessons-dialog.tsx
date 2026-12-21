@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { ChevronRight } from "lucide-react";
 import { cabinet } from "@/shared/cabinet/content/cabinet.ru";
 import { StatusPanel } from "@/shared/cabinet/ui/status-panel";
@@ -35,6 +36,7 @@ export function PendingLessonsDialog({
   onRetry,
   onSelect,
 }: Props) {
+  const dateId = useId();
   const earliest = addDays(today, -61);
   return (
     <Dialog open={since !== null} onOpenChange={(open) => onSinceChange(open ? defaultFrom : null)}>
@@ -53,9 +55,13 @@ export function PendingLessonsDialog({
           <DialogTitle className="text-xl font-black">Занятия без отметки</DialogTitle>
           <DialogDescription>Выберите урок, чтобы отметить его результат.</DialogDescription>
         </div>
-        <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+        <label
+          htmlFor={dateId}
+          className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold"
+        >
           Показывать с даты
           <Input
+            id={dateId}
             type="date"
             className="w-auto max-w-full rounded-xl"
             value={since ?? defaultFrom}
